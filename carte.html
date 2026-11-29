@@ -459,7 +459,9 @@ if(!['both','auto','man'].includes(SRC))SRC='both';
 function reindex(){repBy=new Map();for(const x of reports){let a=repBy.get(x.r);if(!a)repBy.set(x.r,a=[]);a.push(x)}}
 const TAGS={dr:'File au drive',bo:'Bornes toutes prises',pl:'Plus de place assise',le:'Service lent',pe:'Peu de personnel',gr:'Gros groupe (car, équipe…)'};
 function crowd(id,now=Date.now()){const a=repBy.get(id);if(!a)return null;const it=[];
- for(const x of a){const age=now-x.ts;if(age<0||age>WIN)continue;it.push({x,w:.5**(age/HALF)*wG(x),b:bRep(x)})}
+ /* une personne = une voix : on garde seulement sa dernière info (salle et drive à part) */
+ const lastU=new Map();for(const x of a)if(x.u&&x.u!=='moi'){const k=x.u+x.z,p=lastU.get(k);if(!p||x.ts>p.ts)lastU.set(k,x)}
+ for(const x of a){if(x.u&&x.u!=='moi'&&lastU.get(x.u+x.z)!==x)continue;const age=now-x.ts;if(age<0||age>WIN)continue;it.push({x,w:.5**(age/HALF)*wG(x),b:bRep(x)})}
  if(!it.length)return null;
  /* à partir de 3 infos, celle qui contredit nettement les autres compte beaucoup moins */
  if(it.length>=3){const s=[...it].sort((p,q)=>p.b-q.b),tot=s.reduce((t,i)=>t+i.w,0);let acc=0,med=s[0].b;for(const i of s){acc+=i.w;if(acc>=tot/2){med=i.b;break}}for(const i of it)if(Math.abs(i.b-med)>.45)i.w*=.3}
@@ -913,9 +915,9 @@ async function gateOk(lat,lon){if(!meFresh())await getPos();const g=gateOf(lat,l
  if(g.far){toast(`Tu es à ${dTxt(g.far)} : il faut être à moins de 500 m pour donner ton info.`);return false}
  if(g.left>0){noPosAdd();return true}
  toast('Sans ta position, c\'est 2 infos par jour. Active ta position sur place pour continuer.');return false}
-async function send(l,r=sel,extra){if(!r||busy)return;busy=true;const gk=await gateOk(r.lat,r.lon);if(!gk){busy=false;if(view==='detail')renderDetail();return}const doc={v:4,r:r.id,l,z:r===sel?zone:'salle',ts:Date.now(),u:uid||'moi',tg:[],p:0,g:geoFlag(r),w:0,q:0,c:0,...extra};if(r.d)doc.dp=String(r.d).slice(0,3);
- const flash=!reports.some(x=>x.r===r.id&&Date.now()-x.ts<WIN);try{if(mode==='db'){await db.collection('reports').add(doc);zoneAdd(r.d)}else{reports.push(clean(doc));saveLocal()}addPts(ptsOf(doc));moiLog({t:'ff',r:r.id,c:r.city,ts:doc.ts,g:doc.g,w:doc.w,f:flash?1:0,l:doc.l});toast(`Merci ! +${ptsOf(doc)} points. ${BR[r.b].n} ${r.name} : ${LV[l].n}${doc.w?` (attente mesurée : ${doc.w} min)`:''}`);window.NX&&NX('signal',{c:LV[l].c})}
- catch(e){if(e&&e.code==='invalid_argument'){mode='ro'}toast(e&&e.code==='quota_exceeded'?'Base pleine, info non envoyée.':'Info non envoyée, réessaie.')}
+async function send(l,r=sel,extra){if(!r||busy)return;if(mode==='db'&&limWait('f'))return;busy=true;const gk=await gateOk(r.lat,r.lon);if(!gk){busy=false;if(view==='detail')renderDetail();return}const doc={v:4,r:r.id,l,z:r===sel?zone:'salle',ts:Date.now(),u:uid||'moi',tg:[],p:0,g:geoFlag(r),w:0,q:0,c:0,...extra};if(r.d)doc.dp=String(r.d).slice(0,3);
+ const flash=!reports.some(x=>x.r===r.id&&Date.now()-x.ts<WIN);try{if(mode==='db'){await dbAdd('reports',doc,'f');zoneAdd(r.d)}else{reports.push(clean(doc));saveLocal()}addPts(ptsOf(doc));moiLog({t:'ff',r:r.id,c:r.city,ts:doc.ts,g:doc.g,w:doc.w,f:flash?1:0,l:doc.l});toast(`Merci ! +${ptsOf(doc)} points. ${BR[r.b].n} ${r.name} : ${LV[l].n}${doc.w?` (attente mesurée : ${doc.w} min)`:''}`);window.NX&&NX('signal',{c:LV[l].c})}
+ catch(e){if(e&&e.code==='invalid_argument'){mode='ro'}toast(e&&e.code==='quota_exceeded'?'Base pleine, info non envoyée.':e&&e.code==='permission-denied'?'Info refusée : attends quelques secondes et réessaie.':'Info non envoyée, réessaie.')}
  busy=false;refresh()}
 /* détail facultatif ajouté à sa propre info (tags, nombre de personnes) */
 /* détails facultatifs : enregistrés dès qu'on touche un choix, « Valider » referme le bloc et affiche le résumé */
@@ -926,6 +928,11 @@ async function detail(fn){const r=sel,m=r&&mineOf(r);if(!m||busy)return;busy=tru
  try{if(mode==='db'&&m._id)await db.collection('reports').doc(m._id).update(patch);else saveLocal()}
  catch(e){addPts(p0-ptsOf(m));Object.assign(m,old);toast('Détail non enregistré, réessaie.')}
  busy=false;refresh()}
+/* anti-spam : la base refuse 2 infos du même compte à moins de 15 s (règle Firestore + petit document lim/<compte>_<type>, envoyé avec l'info) */
+var LIMT={};const LIMS=15e3;
+function limWait(k){const w=Math.ceil((LIMS-(Date.now()-(LIMT[k]||0)))/1e3);if(w>0){toast(`Doucement 🙂 Attends encore ${w} s avant d'envoyer une autre info.`);return true}return false}
+async function dbAdd(col,doc,k){if(!CFG.firebase||ART||!uid||typeof firebase==='undefined'||!db.batch){await db.collection(col).add(doc);LIMT[k]=Date.now();return}
+ const b=db.batch();b.set(db.collection(col).doc(),doc);b.set(db.collection('lim').doc(uid+'_'+k),{t:firebase.firestore.FieldValue.serverTimestamp()});await b.commit();LIMT[k]=Date.now()}
 /* infos des gens par zone : on écoute les départements regardés (+ position, favoris, resto choisi, chrono), plus les dernières infos de France pour « En direct » */
 var ZON=false,ZOFF=false,ZW=null,ZOK=null,ZFB=null,ZT=0,ZMT=0,HOT=[];const ZL=new Map(),ZD=new Map(),ZU=new Map(),ZX=new Set();
 function zoneMerge(){if(ZOFF)return;clearTimeout(ZMT);ZMT=setTimeout(()=>{if(ZOFF)return;const m=new Map();for(const a of ZD.values())for(const x of a)m.set(x._id||x.r+x.ts,x);for(const x of HOT)m.set(x._id||x.r+x.ts,x);reports=[...m.values()];refresh()},120)}
@@ -1050,7 +1057,7 @@ function probBox(r){let done={};try{done=JSON.parse(store.get('foodloc-pb')||'{}
  return probOpen?`<div class="note" style="margin-top:14px"><b>C'est quoi le problème ?</b><div class="chips" style="margin-bottom:0">${PROBS.slice(1).map((t,i)=>`<button class="chip" data-pk="${i+1}">${t}</button>`).join('')}</div></div>`
   :`<p style="margin:14px 0 0"><button class="lnk" data-pk="0">Signaler un problème sur ce resto</button></p>`}
 async function sendProb(k){const r=sel;if(!r)return;if(!k){probOpen=true;return renderDetail()}probOpen=false;
- try{if(mode==='db')await db.collection('problemes').add({r:r.id,k,ts:Date.now(),u:uid||'moi'})}catch(e){}
+ try{if(mode==='db')await dbAdd('problemes',{r:r.id,k,ts:Date.now(),u:uid||'moi'},'p')}catch(e){}
  let done={};try{done=JSON.parse(store.get('foodloc-pb')||'{}')}catch(e){}done[r.id]=Date.now();store.set('foodloc-pb',JSON.stringify(done));toast('Merci, c\'est noté.');renderDetail()}
 /* ===== appli installable ===== */
 let deferred=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(view==='home')renderHome()});
@@ -1224,10 +1231,10 @@ function rsAskSvc(k){if(!rsConnect.done||rsLocal||!db||rsSvcAsked.has(k))return;
 function rsRefresh(){if(TAB!=='rs')return;rsBuild();if(view==='rsdetail')rsDetail();else if(view==='home')rsHome()}
 let rsBusySend=false;
 async function rsSend(k,s,m,via,sv){const r=rsSel;if(!r||rsBusySend)return;
- const last=JSON.parse(store.get('narabu-rlast')||'{}'),key=r.id+k;if(last[key]&&Date.now()-last[key]<10*60e3)return toast('Tu as déjà donné cette info il y a moins de 10 min.');
+ const last=JSON.parse(store.get('narabu-rlast')||'{}'),key=r.id+k;if(last[key]&&Date.now()-last[key]<10*60e3)return toast('Tu as déjà donné cette info il y a moins de 10 min.');if(db&&!rsLocal&&limWait('r'))return;
   if((via||'place')==='place'){rsBusySend=true;const gk=await gateOk(r.lat,r.lon);rsBusySend=false;if(!gk){if(view==='rsdetail')rsDetail();return}}
  rsBusySend=true;const doc={v:1,r:r.id,t:r.tile,k,s:s||'',m:Math.round(m||0),via:via||'place',sv:sv||'',ts:Date.now(),u:uid||'moi'};
- try{if(db&&!rsLocal)await db.collection('rreports').add(doc);else{rsRep.push(doc);store.set('narabu-rr',JSON.stringify(rsRep.filter(x=>Date.now()-x.ts<60*86400e3)))}
+ try{if(db&&!rsLocal)await dbAdd('rreports',doc,'r');else{rsRep.push(doc);store.set('narabu-rr',JSON.stringify(rsRep.filter(x=>Date.now()-x.ts<60*86400e3)))}
   if(k==='svc'){const a=rsSvc.get(r.id)||[];a.push(doc.m);rsSvc.set(r.id,a)}else if(rsLocal===false&&!rsRep.includes(doc))rsRep.push(doc);
   last[key]=Date.now();store.set('narabu-rlast',JSON.stringify(last));addPts(k==='svc'?5:10);moiLog({t:'rs',r:r.id,c:r.city||'',ts:doc.ts,g:doc.via==='place'?1:0,w:0,n:String(r.name||'').slice(0,60)});toast(k==='svc'?'Merci ! +5 points. Ça aide les gens pressés.':'Merci ! +10 points. Ton info est visible par tout le monde.');window.NX&&NX('signal',{svc:k==='svc'})}
  catch(e){toast('Envoi impossible pour le moment. Réessaie dans un instant.')}

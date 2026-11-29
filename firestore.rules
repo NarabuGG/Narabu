@@ -25,7 +25,9 @@ service cloud.firestore {
         // temps pour avoir sa commande, donné après coup : 1 moins de 3 min ... 5 plus de 15 min
         && request.resource.data.get('d', 0) in [0, 1, 2, 3, 4, 5]
         // département du resto (sert à n'écouter que la zone regardée), facultatif
-        && request.resource.data.get('dp', '') is string && request.resource.data.get('dp', '').size() <= 3;
+        && request.resource.data.get('dp', '') is string && request.resource.data.get('dp', '').size() <= 3
+        // anti-spam : l'info part avec lim/<compte>_f (voir plus bas)
+        && getAfter(/databases/$(database)/documents/lim/$(request.auth.uid + '_f')).data.t == request.time;
       // on ne peut modifier que les détails de sa propre info
       allow update: if request.auth != null
         && resource.data.u == request.auth.uid
@@ -49,7 +51,8 @@ service cloud.firestore {
         && request.resource.data.k in [1, 2, 3, 4, 5]
         && request.resource.data.ts is number
         && request.resource.data.ts > request.time.toMillis() - 300000
-        && request.resource.data.ts < request.time.toMillis() + 300000;
+        && request.resource.data.ts < request.time.toMillis() + 300000
+        && getAfter(/databases/$(database)/documents/lim/$(request.auth.uid + '_p')).data.t == request.time;
     }
     // onglet Restaurants : temps pour être servi (k = 'svc') ou table dispo / attente / complet (k = 'tab')
     match /rreports/{id} {
@@ -66,11 +69,23 @@ service cloud.firestore {
         && request.resource.data.sv in ['', 'midi', 'soir']
         && request.resource.data.ts is number
         && request.resource.data.ts > request.time.toMillis() - 300000
-        && request.resource.data.ts < request.time.toMillis() + 300000;
+        && request.resource.data.ts < request.time.toMillis() + 300000
+        && getAfter(/databases/$(database)/documents/lim/$(request.auth.uid + '_r')).data.t == request.time;
       allow update: if false;
       // ménage : seules les infos de plus de 60 jours peuvent être supprimées
       allow delete: if request.auth != null
         && resource.data.ts < request.time.toMillis() - 5184000000;
+    }
+    // anti-spam : un petit document par compte et par type (f = fast-food, r = restaurants, p = problèmes) avec l'heure du serveur
+    // de la dernière info. Il ne peut être réécrit que 15 s après, et chaque info doit partir en même temps que lui.
+    match /lim/{id} {
+      allow read: if request.auth != null && id in [request.auth.uid + '_f', request.auth.uid + '_r', request.auth.uid + '_p'];
+      allow create, update: if request.auth != null
+        && id in [request.auth.uid + '_f', request.auth.uid + '_r', request.auth.uid + '_p']
+        && request.resource.data.keys().hasOnly(['t'])
+        && request.resource.data.t == request.time
+        && (resource == null || request.time > resource.data.t + duration.value(15, 's'));
+      allow delete: if false;
     }
     // profil public choisi dans la boutique : 2 numéros de mots (pseudo) et un numéro de cadre, rien d'autre
     match /profils/{uid} {
