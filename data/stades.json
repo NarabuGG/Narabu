@@ -13,12 +13,26 @@
 "n": "Allianz Riviera",
 "v": "Nice"
 },
+"16107": {
+"cap": 20484,
+"lat": 43.62222,
+"lon": 3.81194,
+"n": "Stade de la Mosson",
+"v": "Montpellier"
+},
 "16108": {
 "cap": 25178,
 "lat": 49.49889,
 "lon": 0.16972,
 "n": "Stade Océane",
 "v": "Le Havre, France"
+},
+"16110": {
+"cap": 20068,
+"lat": 45.1875,
+"lon": 5.74,
+"n": "Stade des Alpes",
+"v": "Grenoble, France"
 },
 "16131": {
 "cap": 59186,
@@ -27,12 +41,40 @@
 "n": "Groupama Stadium",
 "v": "Lyon, France"
 },
+"16184": {
+"cap": 10607,
+"lat": null,
+"lon": null,
+"n": "Stade Gabriel Montpied",
+"v": "Clermont-Ferrand"
+},
 "16189": {
 "cap": 18541,
 "lat": 47.78675,
 "lon": 3.58866,
 "n": "Stade de l'Abbé Deschamps",
 "v": "Auxerre, France"
+},
+"16243": {
+"cap": 18523,
+"lat": 43.7275,
+"lon": 7.41556,
+"n": "Stade Louis II",
+"v": "Fontvieille, Monaco"
+},
+"16946": {
+"cap": 41965,
+"lat": 45.46083,
+"lon": 4.39028,
+"n": "Stade Geoffroy-Guichard",
+"v": "Saint-Étienne, Loire, France"
+},
+"17390": {
+"cap": 50186,
+"lat": 50.6119,
+"lon": 3.1304,
+"n": "Decathlon Arena - Stade Pierre-Mauroy",
+"v": "Villeneuve-dAscq"
 },
 "17543": {
 "cap": 15931,
@@ -55,6 +97,13 @@
 "n": "Parc des Sports (Annecy)",
 "v": "Annecy, France"
 },
+"18120": {
+"cap": 29230,
+"lat": 48.56,
+"lon": 7.755,
+"n": "Stade de la Meinau",
+"v": "Strasbourg, France"
+},
 "18238": {
 "cap": 33150,
 "lat": 43.58306,
@@ -68,6 +117,27 @@
 "lon": 4.83222,
 "n": "Stade de Gerland",
 "v": "Lyon"
+},
+"18385": {
+"cap": 38223,
+"lat": 50.43278,
+"lon": 2.815,
+"n": "Stade Bollaert-Delelis",
+"v": "Lens, France"
+},
+"18559": {
+"cap": 4933,
+"lat": 51.03556,
+"lon": 2.39028,
+"n": "Stade Marcel-Tribut",
+"v": "Dunkirk, Hauts-de-France, France"
+},
+"19167": {
+"cap": 11303,
+"lat": 47.65194,
+"lon": -2.76111,
+"n": "Stade de la Rabine",
+"v": "Vannes"
 },
 "20364": {
 "cap": 34462,
@@ -125,6 +195,13 @@
 "n": "Stade Jean-Dauger",
 "v": "Bayonne"
 },
+"31368": {
+"cap": 14593,
+"lat": 42.71528,
+"lon": 2.89139,
+"n": "Stade Aimé-Giral",
+"v": "Perpignan"
+},
 "31805": {
 "cap": 3920,
 "lat": null,
@@ -145,6 +222,13 @@
 "lon": null,
 "n": "Stades de Flandres",
 "v": ""
+},
+"31812": {
+"cap": 5516,
+"lat": 45.84746,
+"lon": 1.24336,
+"n": "Palais des sports de Beaublanc",
+"v": "Limoges"
 },
 "31813": {
 "cap": 3000,
@@ -173,5 +257,19 @@
 "lon": 2.5701,
 "n": "Palais des sports Tremblay-en-France",
 "v": "Tremblay-en-France"
+},
+"31957": {
+"cap": 6035,
+"lat": 47.95611,
+"lon": 0.22611,
+"n": "Antarès",
+"v": "Le Mans"
+},
+"31962": {
+"cap": 3103,
+"lat": 49.8487,
+"lon": 3.29424,
+"n": "Palais des sports Pierre Ratte",
+"v": "Saint-Quentin"
 }
 }
