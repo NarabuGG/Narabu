@@ -10,8 +10,14 @@ import json, os, re, unicodedata, html, collections, math
 RAC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://narabugg.github.io/Narabu/'
 MIN = 3
-BR = {'m': "McDonald's", 'b': 'Burger King', 'k': 'KFC', 'q': 'Quick', 'o': "O'Tacos", 'f': 'Five Guys',
-      'p': 'Popeyes', 'c': 'Chicken Street', 't': 'Chamas Tacos', 'i': 'Bioburger'}
+def _ens():
+    t = open(os.path.join(RAC, 'enseignes.js'), encoding='utf-8').read()
+    return json.loads(t[t.index('window.NARABU_ENS=') + len('window.NARABU_ENS='):].strip().rstrip(';'))['br']
+ENS = _ens()
+BR = {e['k']: e['n'] for e in ENS}
+CAT = {e['k']: e['cat'] for e in ENS}
+# type schema.org selon le type d'enseigne
+SCHEMA = {'bo': 'Bakery', 'ca': 'CafeOrCoffeeShop', 'de': 'IceCreamShop' , 'au': 'Restaurant'}
 ORDRE = list(BR)
 e = lambda s: html.escape(str(s), quote=True)
 
@@ -139,7 +145,7 @@ def main():
                 {'@type': 'ListItem', 'position': 3, 'name': ville, 'item': url}]},
             {'@type': 'ItemList', 'name': f'Fast-foods à {ville}', 'numberOfItems': len(l), 'itemListElement': [
                 {'@type': 'ListItem', 'position': i + 1, 'item': {
-                    '@type': 'FastFoodRestaurant', 'name': f"{BR[r['b']]} {r['nom']}", 'brand': {'@type': 'Brand', 'name': BR[r['b']]},
+                    '@type': SCHEMA.get(CAT.get(r['b']), 'FastFoodRestaurant'), 'name': f"{BR[r['b']]} {r['nom']}", 'brand': {'@type': 'Brand', 'name': BR[r['b']]},
                     'address': {'@type': 'PostalAddress', 'streetAddress': r['adr'], 'postalCode': r['cp'], 'addressLocality': r['ville'], 'addressCountry': 'FR'},
                     'geo': {'@type': 'GeoCoordinates', 'latitude': r['lat'], 'longitude': r['lon']},
                     'url': f"{SITE}carte.html#r-{r['id']}"}} for i, r in enumerate(l)]}]}

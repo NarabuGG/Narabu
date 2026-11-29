@@ -35,7 +35,10 @@ vm.runInContext(fs.readFileSync(path.join(RACINE, 'modele.js'), 'utf8') + ';this
 const M = bac.M;
 try { M.setCalendar(lire('data/calendrier.json')); } catch (e) {}
 const restos = lire('data/restos.json'), feat = lire('data/feat.json'), parId = {};
-restos.forEach((o, i) => { parId[o[0] + o[10]] = { f: feat[i] || Array(12).fill(0), z: M.ZONE[o[7]] || null, dr: o[9] }; });
+// type de chaque enseigne (enseignes.js) : la carte et l'apprentissage utilisent le même profil horaire
+const ENS = (() => { try { const t = fs.readFileSync(path.join(RACINE, 'enseignes.js'), 'utf8'); return JSON.parse(t.slice(t.indexOf('window.NARABU_ENS=') + 18).trim().replace(/;$/, '')); } catch (e) { return { br: [] }; } })();
+const CATB = Object.fromEntries(ENS.br.map(e => [e.k, e.cat]));
+restos.forEach((o, i) => { parId[o[0] + o[10]] = { f: feat[i] || Array(12).fill(0), z: M.ZONE[o[7]] || null, dr: o[9], cat: CATB[o[0]] || null }; });
 
 const maintenant = Date.now(), jusque = maintenant - ATTENTE;
 const val = v => v == null ? null : 'integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue : 'stringValue' in v ? v.stringValue

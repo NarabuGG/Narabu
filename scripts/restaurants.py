@@ -32,7 +32,11 @@ out center tags qt;"""
 
 # chaînes déjà dans l'onglet Fast-food : on ne les met pas deux fois
 FAST = ['mcdonald', 'mac do', 'macdo', 'burger king', 'kfc', 'quick', 'o tacos', 'otacos', 'five guys', 'popeyes',
-        'chicken street', 'chamas tacos', 'bioburger', 'subway', 'domino', 'pizza hut', 'starbucks']
+        'chicken street', 'chamas tacos', 'bioburger', 'subway', 'domino', 'pizza hut', 'starbucks',
+        # enseignes ajoutées le 29/11/2026 (enseignes.js)
+        'big fernand', 'black and white burger', 'black & white burger', 'black white burger', 'bchef', 'b chef', 'les burgers de papa', 'steak n shake',
+        'carl s jr', 'carls jr', 'wingstop', 'tasty crousty', 'chicken spot', 'pb poulet braise', 'tacos avenue', 'new school tacos',
+        'enjoy tacos', 'berliner das original', 'nbk', 'pitaya']
 
 def norm(s):
     s = unicodedata.normalize('NFD', s or '').encode('ascii', 'ignore').decode().lower()
