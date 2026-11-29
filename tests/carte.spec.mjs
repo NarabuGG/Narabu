@@ -1,0 +1,88 @@
+// Parcours principaux de la carte et de l'accueil, sur iPhone, Android et ordinateur.
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+
+// Jamais la vraie base : Firebase, Google et le compteur de visites sont coupés.
+async function sansBase(page) {
+  await page.route(u => /gstatic\.com\/firebasejs|googleapis\.com|firebaseapp\.com|apis\.google\.com/.test(u.href), r => r.abort());
+}
+function suivreErreurs(page) {
+  const e = [];
+  page.on('pageerror', x => e.push(String(x)));
+  return e;
+}
+async function ouvrirCarte(page) {
+  await sansBase(page);
+  await page.goto('/carte.html');
+  const ok = page.locator('#okBtn');
+  await ok.waitFor({ state: 'visible', timeout: 15_000 }).catch(() => {});
+  if (await ok.isVisible()) await ok.click();
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible({ timeout: 20_000 });
+}
+
+test('la carte s\'ouvre sans erreur, avec la barre du bas', async ({ page }) => {
+  const err = suivreErreurs(page);
+  await ouvrirCarte(page);
+  await expect(page.locator('#bnav')).toBeVisible();
+  await expect(page.locator('#q')).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(err).toEqual([]);
+});
+
+test('recherche d\'une ville puis fiche d\'un fast-food', async ({ page }) => {
+  const err = suivreErreurs(page);
+  await ouvrirCarte(page);
+  await page.locator('#q').fill('mcdonald rennes');
+  await page.waitForTimeout(600);
+  await page.locator('#q').press('ArrowDown');
+  await page.locator('#q').press('Enter');
+  await expect(page.locator('#pin')).toContainText(/Rennes/, { timeout: 10_000 });
+  // ouvrir le premier resto de la liste, si la recherche a donné une liste
+  await page.getByRole('button', { name: /^McDonald's Rennes/ }).first().click();
+  await expect(page.locator('#pin [data-l]').first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#pin [data-fav]')).toBeVisible();
+  expect(err).toEqual([]);
+});
+
+test('favori ajouté puis visible dans l\'onglet Favoris', async ({ page }) => {
+  await ouvrirCarte(page);
+  await page.locator('#q').fill('mcdonald rennes');
+  await page.waitForTimeout(600);
+  await page.locator('#q').press('ArrowDown');
+  await page.locator('#q').press('Enter');
+  await page.getByRole('button', { name: /^McDonald's Rennes/ }).first().click();
+  await page.locator('#pin [data-fav]').first().click();
+  await expect(page.locator('#pin [data-fav]').first()).toContainText(/favori/i);
+  await page.locator('#bnav [data-nav="fav"]').click();
+  await expect(page.locator('#pin')).toContainText(/McDonald/i);
+});
+
+test('profil : compte, défis de la semaine, installation', async ({ page }) => {
+  const err = suivreErreurs(page);
+  await ouvrirCarte(page);
+  await page.locator('#bnav [data-nav="prof"]').click();
+  await expect(page.locator('#pin')).toContainText('Profil');
+  await expect(page.locator('#pin')).toContainText('Cette semaine');
+  await expect(page.locator('#pin .dfi')).toHaveCount(3);
+  await expect(page.locator('#pin')).toContainText('Ton impact');
+  expect(err).toEqual([]);
+});
+
+test('l\'accueil s\'ouvre et mène à la carte', async ({ page }) => {
+  const err = suivreErreurs(page);
+  await sansBase(page);
+  await page.goto('/');
+  await expect(page.locator('h1')).toContainText('Y a la queue');
+  await expect(page.locator('a.btn.big[href="carte.html"]')).toBeVisible();
+  expect(err).toEqual([]);
+});
+
+test('on reste dans Profil même quand la carte se met à jour', async ({ page }) => {
+  await sansBase(page);
+  await page.goto('/carte.html');
+  const ok = page.locator('#okBtn');
+  if (await ok.isVisible().catch(() => false)) await ok.click();
+  await page.locator('#bnav [data-nav="prof"]').click();       // tout de suite, pendant le chargement
+  await page.waitForTimeout(6000);                                // chargement des données et mises à jour
+  await expect(page.locator('#pin')).toContainText('Cette semaine');
+});

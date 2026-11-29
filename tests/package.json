@@ -1,0 +1,15 @@
+{
+  "name": "narabu-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "carte": "playwright test",
+    "regles": "cp ../firestore.rules firestore.rules && firebase emulators:exec --only firestore --project demo-narabu \"node --test regles.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
+    "@playwright/test": "^1.63.0",
+    "firebase": "^10.14.1",
+    "firebase-tools": "13.29.1"
+  }
+}
