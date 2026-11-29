@@ -44,8 +44,8 @@ const maintenant = Date.now(), jusque = maintenant - ATTENTE;
 const val = v => v == null ? null : 'integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue : 'stringValue' in v ? v.stringValue
   : 'arrayValue' in v ? (v.arrayValue.values || []).map(val) : null;
 const entier = n => ({ integerValue: String(Math.floor(n)) });
-async function chercher(filtres, limite, jeton) {
-  const requete = { structuredQuery: { from: [{ collectionId: 'reports' }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'ASCENDING' }], limit: limite,
+async function chercher(filtres, limite, jeton, col = 'reports') {
+  const requete = { structuredQuery: { from: [{ collectionId: col }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'ASCENDING' }], limit: limite,
     where: { compositeFilter: { op: 'AND', filters: filtres.map(([op, n]) => ({ fieldFilter: { field: { fieldPath: 'ts' }, op, value: entier(n) } })) } } } };
   const r = await fetch(`${DOCS}:runQuery`, { method: 'POST', headers: { 'content-type': 'application/json', ...(jeton ? { authorization: 'Bearer ' + jeton } : {}) }, body: JSON.stringify(requete) });
   if (!r.ok) throw new Error(`Firebase a répondu ${r.status} : ${(await r.text()).slice(0, 300)}`);
@@ -84,6 +84,7 @@ async function apprendre() {
     const r = parId[x.r];
     if (!r || ![1, 2, 3].includes(x.l) || typeof x.ts !== 'number') continue;
     const info = { l: x.l, tg: Array.isArray(x.tg) ? x.tg.filter(t => typeof t === 'string') : [], g: x.g, w: x.w > 0 && x.w <= 90 ? x.w : 0, q: [1, 2, 3, 4].includes(x.q) ? x.q : 0, c: x.c > 0 && x.c <= 300 ? x.c : 0, d: [1, 2, 3, 4, 5].includes(x.d) ? x.d : 0 };
+    if (info.g === -1) continue;      // info donnée à plus de 500 m du resto : elle ne sert pas à corriger l'estimation
     const poids = M.wG(info), ecart = M.bRep(info) - M.auto(r, new Date(x.ts));
     const a = appris.r[x.r] || (appris.r[x.r] = [0, 0, 0, 0]);      // [poids total, somme des écarts, nb de comptages, somme des capacités]
     a[0] += poids; a[1] += poids * ecart;
@@ -134,7 +135,7 @@ async function noms() {
     for (const d of j.documents || []) {
       const f = d.fields || {}, a = val(f.a), b = val(f.n), c = val(f.c), id = d.name.split('/').pop();
       if (![a, b, c].every(Number.isInteger) || a < -1 || a > 11 || b < -1 || b > 11 || c < 0 || c > 5) continue;
-      n[crypto.createHash('sha256').update(id).digest('hex').slice(0, 10)] = [a, b, c];
+      n[crypto.createHash('sha256').update(codeMois(id)).digest('hex').slice(0, 10)] = [a, b, c];
     }
     jeton = j.nextPageToken || ''; pages++;
   } while (jeton && pages < 20);
@@ -144,16 +145,25 @@ async function noms() {
   console.log(`${Object.keys(n).length} pseudo(s) choisi(s) dans la boutique.`);
 }
 
+// code du mois d'un compte, comme carte.html et firestore.rules : SHA-256 de « compte|année-mois » (UTC)
+function codeMois(id) { const d = new Date(); return crypto.createHash('sha256').update(id + '|' + d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1)).digest('hex'); }
+
 // suppression des infos de plus de 60 jours (la base n'accepte les suppressions que d'un visiteur connecté, même anonyme)
 async function menage() {
   if (!apiKey) return;
   const r = await fetch(`${AUTH}/v1/accounts:signUp?key=${apiKey}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) });
   if (!r.ok) { console.log('Ménage sauté : connexion anonyme refusée.'); return; }
   const jeton = (await r.json()).idToken;
-  const vieilles = await chercher([['LESS_THAN', maintenant - GARDE]], 300);
   let n = 0;
-  for (const v of vieilles) { const d = await fetch(`${BASE}/v1/${v._nom}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + jeton } }); if (d.ok) n++; }
+  // infos fast-food, infos de l'onglet Restaurants, problèmes signalés
+  for (const col of ['reports', 'rreports', 'problemes']) {
+    let vieilles = [];
+    try { vieilles = await chercher([['LESS_THAN', maintenant - GARDE]], 300, jeton, col); } catch (e) { console.log(`Ménage ${col} : ${e.message}`); continue; }
+    for (const v of vieilles) { const d = await fetch(`${BASE}/v1/${v._nom}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + jeton } }); if (d.ok) n++; }
+  }
   console.log(`Ménage : ${n} info(s) de plus de 60 jours supprimée(s).`);
+  // le compte anonyme du robot ne sert qu'au ménage : on le supprime aussitôt (pas de comptes qui s'accumulent)
+  try { await fetch(`${AUTH}/v1/accounts:delete?key=${apiKey}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: jeton }) }); } catch (e) {}
 }
 
 await apprendre();
