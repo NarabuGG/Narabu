@@ -47,7 +47,7 @@ mark{background:#ffe9a8;color:#3a2a00;padding:0 3px;border-radius:3px}
 <p>Onglet Restaurants : les chances d'avoir une table sans réserver, le temps de service et le calcul « Ma pause déj » sont aussi des estimations, corrigées par les informations des visiteurs. Narabu ne réserve pas de table et ne garantit pas qu'une table soit libre. En cas de doute, appelle le restaurant.</p>
 
 <h2>Tes données</h2>
-<p>Narabu fonctionne sans compte, sans nom et sans e-mail. Il n'y a ni publicité ni revente de données.</p>
+<p>Narabu fonctionne sans compte, sans nom et sans e-mail. Le compte (avec Google ou avec ton e-mail) est facultatif : il sert seulement à retrouver tes points, badges et favoris sur un autre appareil. Il n'y a ni publicité ni revente de données.</p>
 <table>
 <tr><th>Donnée</th><th>À quoi elle sert</th><th>Combien de temps</th></tr>
 <tr><td>Identifiant anonyme, créé automatiquement à ta première visite</td><td>Rattacher tes signalements entre eux, limiter les abus, calculer le classement</td><td>Tant que tu n'effaces pas les données du site dans ton navigateur</td></tr>
@@ -58,7 +58,8 @@ mark{background:#ffe9a8;color:#3a2a00;padding:0 3px;border-radius:3px}
 <tr><td>Mesure d'audience : nombre de visites par jour (un total, sans identifiant ni adresse IP enregistrée)</td><td>Savoir combien de personnes utilisent Narabu</td><td>13 mois</td></tr>
 <tr><td>Classement : un pseudo tiré au hasard et un nombre de points</td><td>Afficher le classement du mois</td><td>Remis à zéro chaque mois</td></tr>
 <tr><td>Profil public, si tu changes ton pseudo ou son fond dans la boutique : deux numéros de mots (le pseudo) et un numéro de fond, rien d'autre</td><td>Afficher ton pseudo dans le classement et sur les restaurants dont tu es le Gardien</td><td>Tant que ton identifiant anonyme existe, ou jusqu'à ce que tu demandes sa suppression</td></tr>
-<tr><td>Badges, achats de la boutique et liste de tes propres infos</td><td>Calculer tes badges et garder tes achats</td><td>Enregistrés seulement sur ton téléphone, jamais envoyés</td></tr>
+<tr><td>Badges, achats de la boutique, défis de la semaine, favoris et liste de tes propres infos</td><td>Calculer tes badges, tes défis et garder tes achats</td><td>Enregistrés sur ton téléphone ; copiés dans ton compte seulement si tu en crées un</td></tr>
+<tr><td>Compte facultatif : ton adresse e-mail (et, si tu passes par Google, le nom et la photo de ton compte Google, que Narabu n'affiche pas), géré par Firebase Authentication ; une copie de tes points, badges, achats, défis, favoris et de tes 400 dernières infos</td><td>Te connecter et retrouver tout ça sur tes autres appareils. Seul ton compte peut lire ou modifier cette copie</td><td>Tant que tu gardes ton compte ; supprimé sur simple demande par e-mail</td></tr>
 </table>
 <h3>Ta position</h3>
 <p>La position n'est utilisée que si tu l'autorises (boutons « Près de moi » ou « Activer ma position »). Une fois autorisée, Narabu la suit pendant que le site est ouvert, pour te demander en 1 clic s'il y a du monde quand tu es dans un fast-food. Tu peux retirer l'autorisation à tout moment dans les réglages de ton navigateur. Elle reste dans ton téléphone : elle sert à centrer la carte, à calculer les distances et à savoir si tu es dans un restaurant. <b>Elle n'est jamais envoyée ni enregistrée.</b> Seul l'indicateur « sur place », « loin » ou « inconnu » accompagne ton signalement.</p>
@@ -71,14 +72,15 @@ mark{background:#ffe9a8;color:#3a2a00;padding:0 3px;border-radius:3px}
 <p>Pour afficher le site, ton navigateur contacte directement ces services, qui voient ton adresse IP comme n'importe quel site web :</p>
 <ul>
 <li>GitHub Pages : pages du site ;</li>
-<li>Firebase (Google) : identifiant anonyme et signalements ;</li>
+<li>Firebase (Google) : identifiant anonyme, compte facultatif et signalements ;</li>
+<li>Google : seulement si tu choisis « Continuer avec Google » pour créer ton compte ;</li>
 <li>OpenFreeMap : fond de carte ;</li>
 <li>Open-Meteo : météo du moment ;</li>
-<li>cdnjs, jsDelivr et Google Fonts : outils d'affichage et police d'écriture.</li>
+<li>cdnjs, jsDelivr et Google Fonts : outils d'affichage, QR codes et police d'écriture.</li>
 </ul>
 
 <h2>Tes droits</h2>
-<p>Tu peux demander à consulter, corriger ou supprimer les données qui te concernent en écrivant à <a href="mailto:narabu.fr@gmail.com">narabu.fr@gmail.com</a>. Comme Narabu ne connaît pas ton identité, indique l'appareil et la période concernés. Tu peux aussi saisir la CNIL (cnil.fr) si tu estimes que tes droits ne sont pas respectés.</p>
+<p>Tu peux demander à consulter, corriger ou supprimer les données qui te concernent en écrivant à <a href="mailto:narabu.fr@gmail.com">narabu.fr@gmail.com</a>. Comme Narabu ne connaît pas ton identité, indique l'appareil et la période concernés (ou, si tu as créé un compte, l'adresse e-mail de ce compte). Tu peux aussi saisir la CNIL (cnil.fr) si tu estimes que tes droits ne sont pas respectés.</p>
 <p>Fondement du traitement : l'intérêt légitime de faire fonctionner un service d'information collaboratif, et ton accord pour la position.</p>
 
 <h2>Sources et licences</h2>
