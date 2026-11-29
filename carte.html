@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Narabu</title>
+<title>Narabu · La carte de l'affluence dans les fast-foods</title>
 <meta name="description" content="Y a la queue ou pas ? L'affluence en direct dans les fast-foods.">
 <meta property="og:title" content="Narabu · Y a la queue ou pas ?">
 <meta property="og:description" content="Regarde s'il y a du monde au fast-food avant d'y aller.">
@@ -365,6 +365,8 @@ details.more>summary::-webkit-details-marker{display:none}
 .maplibregl-ctrl-attrib.maplibregl-compact-show{font-size:10.5px;line-height:1.5;padding:1px 26px 1px 8px;min-height:20px}
 .maplibregl-ctrl-attrib-inner{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
+<link rel="canonical" href="https://narabugg.github.io/Narabu/carte.html">
+<meta property="og:url" content="https://narabugg.github.io/Narabu/carte.html">
 </head>
 <body>
 <div class="top">
@@ -1501,7 +1503,7 @@ Promise.all([load('restos.json'),load('deps-noms.json'),load('feat.json'),load('
  TOWNS=Object.values(tw).map(t=>({n:t.n,key:t.key,d:t.d,lat:t.la/t.k,lon:t.lo/t.k,k:t.k,cp:[...t.cp]}));
  const style=await styleP;
  /* la carte s'ouvre là où on regardait (moins de tuiles à charger qu'avec toute la France) */
- const VUE0=(()=>{if(/^#r(s)?-/.test(location.hash))return null;try{const v=JSON.parse(store.get('narabu-vue')||'null');return v&&Array.isArray(v.c)&&v.c.length===2&&v.c.every(Number.isFinite)&&v.z>=4&&v.z<=18.5&&v.c[0]>-62&&v.c[0]<56&&v.c[1]>-22&&v.c[1]<52?v:null}catch(e){return null}})();
+ const VUE0=(()=>{if(/^#r(s)?-/.test(location.hash))return null;const hc=location.hash.match(/^#c-(-?[\d.]+),(-?[\d.]+),([\d.]+)$/);try{const v=hc?{c:[+hc[2],+hc[1]],z:+hc[3]}:JSON.parse(store.get('narabu-vue')||'null');return v&&Array.isArray(v.c)&&v.c.length===2&&v.c.every(Number.isFinite)&&v.z>=4&&v.z<=18.5&&v.c[0]>-62&&v.c[0]<56&&v.c[1]>-22&&v.c[1]<52?v:null}catch(e){return null}})();
  map=new maplibregl.Map({container:'map',style,...(VUE0?{center:VUE0.c,zoom:VUE0.z}:{bounds:[[-4.8,42.3],[8.3,51.1]],fitBoundsOptions:{padding:20}}),minZoom:4,maxZoom:18.5,dragRotate:false,pitchWithRotate:false,attributionControl:{compact:true}});
  map.touchZoomRotate.disableRotation();
  map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
