@@ -722,15 +722,15 @@ function rowLive(r){const c=crowd(r.id);if(!c)return'';const lv=lvOf(c.b);return
 /* activité : montrer que d'autres se servent de Narabu (infos du jour, visites du jour, gens en ce moment) */
 const ACT={j:null,vis:null,t:0};
 function parisMidnight(){const n=new Date(),o={};for(const x of new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(n))o[x.type]=+x.value;return n.getTime()-((o.hour*60+o.minute)*60+o.second)*1e3-n.getMilliseconds()}
-async function actLoad(force){if(!CFG.firebase||ART||(!force&&Date.now()-ACT.t<4*60e3))return;ACT.t=Date.now();const f=CFG.firebase,B=`https://firestore.googleapis.com/v1/projects/${f.projectId}/databases/(default)/documents`,jour=new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris'}).format(new Date());
+async function actLoad(force){if(!CFG.firebase||ART||(!force&&Date.now()-ACT.t<8*60e3))return;ACT.t=Date.now();const f=CFG.firebase,B=`https://firestore.googleapis.com/v1/projects/${f.projectId}/databases/(default)/documents`,jour=new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris'}).format(new Date());
  try{const [a,b]=await Promise.all([fetch(`${B}:runAggregationQuery?key=${f.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredAggregationQuery:{structuredQuery:{from:[{collectionId:'reports'}],where:{fieldFilter:{field:{fieldPath:'ts'},op:'GREATER_THAN_OR_EQUAL',value:{integerValue:String(parisMidnight())}}}},aggregations:[{alias:'n',count:{}}]}})}).then(r=>r.ok?r.json():null).catch(()=>null),
    fetch(`${B}/stats/${jour}?key=${f.apiKey}`).then(r=>r.ok?r.json():null).catch(()=>null)]);
   const n=a&&a[0]&&a[0].result&&a[0].result.aggregateFields&&a[0].result.aggregateFields.n;if(n)ACT.j=+n.integerValue||0;
-  if(b&&b.fields)ACT.vis=+((b.fields.c||{}).integerValue||0);if(view==='home'&&TAB!=='rs')renderHome()}catch(e){}}
-setInterval(()=>{if(!document.hidden)actLoad()},5*60e3);
+  if(CFG.zone!==false)ACT.n90=await actCount(B,f,Date.now()-WIN);if(b&&b.fields)ACT.vis=+((b.fields.c||{}).integerValue||0);if(view==='home'&&TAB!=='rs')renderHome()}catch(e){}}
+setInterval(()=>{if(!document.hidden)actLoad()},10*60e3);
 function actBox(){const now=Date.now(),me=uid||'moi',rec=reports.filter(x=>now-x.ts<WIN&&byId[x.r]),ppl=new Set(rec.map(x=>x.u||x.r+x.ts)).size,rs=new Set(rec.map(x=>x.r)).size,
   j=Math.max(ACT.j||0,reports.filter(x=>x.ts>=parisMidnight()).length),s=n=>n>1?'s':'',bits=[];
- if(rec.length)bits.push(`<b>${ppl} personne${s(ppl)}</b> ${ppl>1?'ont':'a'} donné une info sur <b>${rs} resto${s(rs)}</b> ces 90 dernières minutes`);
+ if(CFG.zone!==false&&!ZOFF&&ACT.n90!=null){const n9=Math.max(ACT.n90,rec.length);if(n9)bits.push(`<b>${n9} info${s(n9)}</b> donnée${s(n9)} en France ces 90 dernières minutes`)}else if(rec.length)bits.push(`<b>${ppl} personne${s(ppl)}</b> ${ppl>1?'ont':'a'} donné une info sur <b>${rs} resto${s(rs)}</b> ces 90 dernières minutes`);
  if(j)bits.push(`<b>${j} info${s(j)}</b> envoyée${s(j)} aujourd'hui`);
  if(ACT.vis>=20)bits.push(`<b>${ACT.vis} personnes</b> ont regardé la carte aujourd'hui`);
  if(!bits.length)return `<div class="act act0"><i class="pulse"></i><span>Personne n'a encore donné d'info aujourd'hui. Sois le premier : 1 clic sur un fast-food où tu es.</span></div>`;
@@ -915,8 +915,8 @@ async function gateOk(lat,lon){if(!meFresh())await getPos();const g=gateOf(lat,l
  if(g.far){toast(`Tu es à ${dTxt(g.far)} : il faut être à moins de 500 m pour donner ton info.`);return false}
  if(g.left>0){noPosAdd();return true}
  toast('Sans ta position, c\'est 2 infos par jour. Active ta position sur place pour continuer.');return false}
-async function send(l,r=sel,extra){if(!r||busy)return;busy=true;const gk=await gateOk(r.lat,r.lon);if(!gk){busy=false;if(view==='detail')renderDetail();return}const doc={v:4,r:r.id,l,z:r===sel?zone:'salle',ts:Date.now(),u:uid||'moi',tg:[],p:0,g:geoFlag(r),w:0,q:0,c:0,...extra};
- const flash=!reports.some(x=>x.r===r.id&&Date.now()-x.ts<WIN);try{if(mode==='db'){await db.collection('reports').add(doc);prune()}else{reports.push(clean(doc));saveLocal()}addPts(ptsOf(doc));moiLog({t:'ff',r:r.id,c:r.city,ts:doc.ts,g:doc.g,w:doc.w,f:flash?1:0,l:doc.l});toast(`Merci ! +${ptsOf(doc)} points. ${BR[r.b].n} ${r.name} : ${LV[l].n}${doc.w?` (attente mesurée : ${doc.w} min)`:''}`);window.NX&&NX('signal',{c:LV[l].c})}
+async function send(l,r=sel,extra){if(!r||busy)return;busy=true;const gk=await gateOk(r.lat,r.lon);if(!gk){busy=false;if(view==='detail')renderDetail();return}const doc={v:4,r:r.id,l,z:r===sel?zone:'salle',ts:Date.now(),u:uid||'moi',tg:[],p:0,g:geoFlag(r),w:0,q:0,c:0,...extra};if(r.d)doc.dp=String(r.d).slice(0,3);
+ const flash=!reports.some(x=>x.r===r.id&&Date.now()-x.ts<WIN);try{if(mode==='db'){await db.collection('reports').add(doc);zoneAdd(r.d)}else{reports.push(clean(doc));saveLocal()}addPts(ptsOf(doc));moiLog({t:'ff',r:r.id,c:r.city,ts:doc.ts,g:doc.g,w:doc.w,f:flash?1:0,l:doc.l});toast(`Merci ! +${ptsOf(doc)} points. ${BR[r.b].n} ${r.name} : ${LV[l].n}${doc.w?` (attente mesurée : ${doc.w} min)`:''}`);window.NX&&NX('signal',{c:LV[l].c})}
  catch(e){if(e&&e.code==='invalid_argument'){mode='ro'}toast(e&&e.code==='quota_exceeded'?'Base pleine, info non envoyée.':'Info non envoyée, réessaie.')}
  busy=false;refresh()}
 /* détail facultatif ajouté à sa propre info (tags, nombre de personnes) */
@@ -928,7 +928,25 @@ async function detail(fn){const r=sel,m=r&&mineOf(r);if(!m||busy)return;busy=tru
  try{if(mode==='db'&&m._id)await db.collection('reports').doc(m._id).update(patch);else saveLocal()}
  catch(e){addPts(p0-ptsOf(m));Object.assign(m,old);toast('Détail non enregistré, réessaie.')}
  busy=false;refresh()}
-async function prune(){try{const old=await db.collection('reports').where('ts','<',Date.now()-60*86400e3).limit(20).get();for(const d of old.docs)await db.collection('reports').doc(d.id).delete()}catch(e){}}
+/* infos des gens par zone : on écoute les départements regardés (+ position, favoris, resto choisi, chrono), plus les dernières infos de France pour « En direct » */
+var ZON=false,ZOFF=false,ZW=null,ZOK=null,ZFB=null,ZT=0,ZMT=0,HOT=[];const ZL=new Map(),ZD=new Map(),ZU=new Map(),ZX=new Set();
+function zoneMerge(){if(ZOFF)return;clearTimeout(ZMT);ZMT=setTimeout(()=>{if(ZOFF)return;const m=new Map();for(const a of ZD.values())for(const x of a)m.set(x._id||x.r+x.ts,x);for(const x of HOT)m.set(x._id||x.r+x.ts,x);reports=[...m.values()];refresh()},120)}
+function zoneOk(){if(ZOK){ZOK();ZOK=null}mode=ZW===false?'ro':'db'}
+function zoneFail(e){if(ZOFF)return;ZOFF=true;try{console.warn('zone : retour à toute la France',e&&(e.code||e.message))}catch(x){}for(const u of ZL.values())try{u()}catch(x){}ZL.clear();ZD.clear();if(ZFB)ZFB()}
+function zoneSub(d){if(ZOFF||ZL.has(d))return;ZD.set(d,[]);
+ ZL.set(d,db.collection('reports').where('dp','==',d).where('ts','>=',Date.now()-2*3600e3).onSnapshot(s=>{ZD.set(d,s.docs.map(x=>clean(x.data(),x.id)).filter(Boolean));if(!s.metadata.fromCache)zoneOk();zoneMerge()},zoneFail))}
+function zoneWant(){const s=new Set(ZX),add=r=>{if(r&&r.d)s.add(String(r.d))};add(sel);if(CH)add(byId[CH.r]);for(const f of FAV)if(f.k==='ff')add(byId[f.id]);
+ if(ME)for(const r of R)if(Math.abs(r.lat-ME.lat)<.2&&Math.abs(r.lon-ME.lon)<.28)add(r);
+ if(map){try{const b=map.getBounds(),v=new Set();for(const r of R)if(b.contains([r.lon,r.lat]))v.add(String(r.d));if(v.size<=30)for(const d of v)s.add(d)}catch(e){}}
+ return s}
+function zoneSync(){if(!ZON||ZOFF||!db||!R.length)return;const now=Date.now(),W=zoneWant();for(const d of W){ZU.set(d,now);zoneSub(d)}
+ let gone=false;for(const [d,u] of ZL)if(!W.has(d)&&(now-(ZU.get(d)||0)>10*60e3||ZL.size>40)){try{u()}catch(e){}ZL.delete(d);ZD.delete(d);ZU.delete(d);gone=true}if(gone)zoneMerge()}
+function zoneAdd(d){if(ZON&&d){ZX.add(String(d));zoneSync()}}
+async function zoneHot(){if(!ZON||ZOFF||!db)return;try{const s=await db.collection('reports').where('ts','>=',Date.now()-WIN).orderBy('ts','desc').limit(4).get();HOT=s.docs.map(x=>clean(x.data(),x.id)).filter(Boolean);zoneOk();zoneMerge()}catch(e){zoneFail(e)}}
+function zoneStart(w,ok,fb){ZON=true;ZW=w;ZOK=ok;ZFB=fb;zoneHot();zoneSync();setInterval(zoneSync,4e3);if(map)map.on('moveend',()=>{clearTimeout(ZT);ZT=setTimeout(zoneSync,400)});
+ setInterval(()=>{if(!document.hidden&&view==='home')zoneHot()},10*60e3)}
+async function actCount(B,f,since){try{const r=await fetch(`${B}:runAggregationQuery?key=${f.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredAggregationQuery:{structuredQuery:{from:[{collectionId:'reports'}],where:{fieldFilter:{field:{fieldPath:'ts'},op:'GREATER_THAN_OR_EQUAL',value:{integerValue:String(since)}}}},aggregations:[{alias:'n',count:{}}]}})});
+ if(!r.ok)return null;const a=await r.json(),n=a&&a[0]&&a[0].result&&a[0].result.aggregateFields&&a[0].result.aggregateFields.n;return n?+n.integerValue||0:null}catch(e){return null}}
 function saveLocal(){store.set('foodloc-r',JSON.stringify(reports.filter(r=>Date.now()-r.ts<60*86400e3)))}
 
 function refresh(){reindex();const now=Date.now();let ch=false;
@@ -1075,7 +1093,7 @@ async function connect(){
    firebase.initializeApp(CFG.firebase);db=firebase.firestore();const au=firebase.auth();AU=au;
    if(CFG.emulateur){db.useEmulator('127.0.0.1',8080);au.useEmulator('http://127.0.0.1:9099',{disableWarnings:true})}
    let ok=true;try{const u0=await new Promise(res=>{const un=au.onAuthStateChanged(u=>{un();res(u)})});uid=(u0||(await au.signInAnonymously()).user).uid}catch(e){ok=false}
-   learn();listen(ok?null:false);if(ok)setTimeout(()=>accInit(au),0);return}
+   learn();if(CFG.zone===false)listen(ok?null:false);else zoneStart(ok?null:false,()=>clearTimeout(t),()=>listen(ok?null:false));if(ok)setTimeout(()=>accInit(au),0);return}
   if(!ART){clearTimeout(t);return local()}
   const user=await claude.use('user');db=await claude.use('db');if(user)uid=await user.id();
   if(!db){clearTimeout(t);return local()}
@@ -1191,8 +1209,8 @@ function rsLegend(){const el=document.querySelector('.legend');if(!el||!RS_ON)re
   :`<span><i class="lp" style="--c:#1e9e5a"></i>Calme</span><span><i class="lp" style="--c:#e07b0a"></i>Du monde</span><span><i class="lp" style="--c:#d93025"></i>Blindé</span><span><i class="lp" style="--c:#9aa1a9"></i>Fermé ou pas d'info</span><span class="mut">Pâle = estimé</span>`}
 if(RS_ON&&TAB==='rs')rsLegend();
 async function rsInit(){if(!RS_ON||!map)return;try{await rsPins()}catch(e){}if(!RSI){try{const x=await fetch('data/rs/index.json');RSI=x.ok?await x.json():{t:{},n:0}}catch(e){RSI={t:{},n:0}}}
- rsLayers();rsBind();rsShow();if(TAB==='rs'){rsLoad();if(!rsSel)rsHome()}rsConnect()}
-function setTab(t){if(!RS_ON||t===TAB)return;TAB=t;store.set('narabu-tab',t);if(t==='ff'){rsSetSel(null);PAUSE=null}else{setSel(null)}
+ rsLayers();rsBind();rsShow();if(TAB==='rs'){rsLoad();if(!rsSel)rsHome();rsConnect()}}
+function setTab(t){if(!RS_ON||t===TAB)return;TAB=t;store.set('narabu-tab',t);if(t==='rs')rsConnect();if(t==='ff'){rsSetSel(null);PAUSE=null}else{setSel(null)}
  document.body.classList.remove('det');setHash('');filters();rsShow();if(t==='rs'){rsLoad();rsHome()}else renderHome();
  if(map&&t==='rs'&&map.getZoom()<10.5)toast('Zoome sur une ville ou cherche-la pour voir ses restaurants');window.NX&&NX('onglet',{t})}
 
