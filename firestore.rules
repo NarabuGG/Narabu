@@ -3,12 +3,23 @@ rules_version = '2';
 // Tout le monde peut lire les infos. Pour en envoyer, il faut être connecté (connexion anonyme automatique).
 service cloud.firestore {
   match /databases/{database}/documents {
+    // code du mois : empreinte SHA-256 de « compte|année-mois » (heure UTC). C'est lui qui part avec les infos publiques,
+    // jamais le compte lui-même : on ne peut pas suivre une personne d'un mois à l'autre.
+    function codeMois() {
+      return hashing.sha256(request.auth.uid + '|' + string(request.time.year()) + '-' + string(request.time.month())).toHexString().lower();
+    }
+    function jour() {
+      return string(request.time.year()) + '-' + string(request.time.month()) + '-' + string(request.time.day());
+    }
+    function lim(k) {
+      return getAfter(/databases/$(database)/documents/lim/$(request.auth.uid + k)).data;
+    }
     match /reports/{id} {
       allow read: if true;
       // une info = un resto, un niveau 1 à 3, l'heure du moment, et rien d'autre
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['v','r','l','z','ts','u','tg','p','g','w','q','c','d','dp'])
-        && request.resource.data.u == request.auth.uid
+        && request.resource.data.u == codeMois()
         && request.resource.data.r is string && request.resource.data.r.size() < 40
         && request.resource.data.l in [1, 2, 3]
         && request.resource.data.z in ['salle', 'drive']
@@ -26,11 +37,13 @@ service cloud.firestore {
         && request.resource.data.get('d', 0) in [0, 1, 2, 3, 4, 5]
         // département du resto (sert à n'écouter que la zone regardée), facultatif
         && request.resource.data.get('dp', '') is string && request.resource.data.get('dp', '').size() <= 3
-        // anti-spam : l'info part avec lim/<compte>_f (voir plus bas)
-        && getAfter(/databases/$(database)/documents/lim/$(request.auth.uid + '_f')).data.t == request.time;
+        // anti-abus : l'info part avec lim/<compte>_f (15 s), lim/<compte>_q_<resto> (10 min) et le compteur du jour (voir plus bas)
+        && lim('_f').t == request.time
+        && lim('_q_' + request.resource.data.r).t == request.time
+        && lim('_j').t == request.time;
       // on ne peut modifier que les détails de sa propre info
       allow update: if request.auth != null
-        && resource.data.u == request.auth.uid
+        && resource.data.u == codeMois()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tg', 'p', 'q', 'c', 'd'])
         && request.resource.data.tg is list && request.resource.data.tg.size() <= 6
         && request.resource.data.p in [0, 1, 2, 3, 4, 5]
@@ -43,7 +56,8 @@ service cloud.firestore {
     }
     // problèmes signalés sur un resto : on peut en envoyer, personne ne peut les lire depuis le site (tu les lis dans la console Firebase)
     match /problemes/{id} {
-      allow read: if false;
+      // lecture impossible depuis le site, sauf les vieux signalements (plus de 60 jours) que le robot de ménage supprime
+      allow read: if request.auth != null && resource.data.ts < request.time.toMillis() - 5184000000;
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['r', 'k', 'ts', 'u'])
         && request.resource.data.u == request.auth.uid
@@ -52,14 +66,16 @@ service cloud.firestore {
         && request.resource.data.ts is number
         && request.resource.data.ts > request.time.toMillis() - 300000
         && request.resource.data.ts < request.time.toMillis() + 300000
-        && getAfter(/databases/$(database)/documents/lim/$(request.auth.uid + '_p')).data.t == request.time;
+        && lim('_p').t == request.time;
+      allow delete: if request.auth != null
+        && resource.data.ts < request.time.toMillis() - 5184000000;
     }
     // onglet Restaurants : temps pour être servi (k = 'svc') ou table dispo / attente / complet (k = 'tab')
     match /rreports/{id} {
       allow read: if true;
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['v', 'r', 't', 'k', 's', 'm', 'via', 'sv', 'ts', 'u'])
-        && request.resource.data.u == request.auth.uid
+        && request.resource.data.u == codeMois()
         && request.resource.data.r is string && request.resource.data.r.size() < 40
         && request.resource.data.t is string && request.resource.data.t.size() < 20
         && request.resource.data.k in ['svc', 'tab']
@@ -70,7 +86,8 @@ service cloud.firestore {
         && request.resource.data.ts is number
         && request.resource.data.ts > request.time.toMillis() - 300000
         && request.resource.data.ts < request.time.toMillis() + 300000
-        && getAfter(/databases/$(database)/documents/lim/$(request.auth.uid + '_r')).data.t == request.time;
+        && lim('_r').t == request.time
+        && lim('_j').t == request.time;
       allow update: if false;
       // ménage : seules les infos de plus de 60 jours peuvent être supprimées
       allow delete: if request.auth != null
@@ -79,12 +96,29 @@ service cloud.firestore {
     // anti-spam : un petit document par compte et par type (f = fast-food, r = restaurants, p = problèmes) avec l'heure du serveur
     // de la dernière info. Il ne peut être réécrit que 15 s après, et chaque info doit partir en même temps que lui.
     match /lim/{id} {
-      allow read: if request.auth != null && id in [request.auth.uid + '_f', request.auth.uid + '_r', request.auth.uid + '_p'];
+      allow read: if request.auth != null && (id in [request.auth.uid + '_f', request.auth.uid + '_r', request.auth.uid + '_p', request.auth.uid + '_j']
+        || id.matches(request.auth.uid + '_q_.+'));
+      // 15 s entre deux infos d'un même type
       allow create, update: if request.auth != null
         && id in [request.auth.uid + '_f', request.auth.uid + '_r', request.auth.uid + '_p']
         && request.resource.data.keys().hasOnly(['t'])
         && request.resource.data.t == request.time
         && (resource == null || request.time > resource.data.t + duration.value(15, 's'));
+      // une seule info par resto toutes les 10 minutes (lim/<compte>_q_<resto>)
+      allow create, update: if request.auth != null
+        && id.matches(request.auth.uid + '_q_[A-Za-z0-9:_-]{1,40}')
+        && request.resource.data.keys().hasOnly(['t'])
+        && request.resource.data.t == request.time
+        && (resource == null || request.time > resource.data.t + duration.value(10, 'm'));
+      // 40 infos par jour au plus (lim/<compte>_j : jour UTC et nombre d'infos)
+      allow create, update: if request.auth != null
+        && id == request.auth.uid + '_j'
+        && request.resource.data.keys().hasOnly(['t', 'j', 'n'])
+        && request.resource.data.t == request.time
+        && request.resource.data.j == jour()
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 40
+        && (((resource == null || resource.data.j != jour()) && request.resource.data.n == 1)
+            || (resource != null && resource.data.j == jour() && request.resource.data.n == resource.data.n + 1));
       allow delete: if false;
     }
     // profil public choisi dans la boutique : 2 numéros de mots (pseudo) et un numéro de cadre, rien d'autre

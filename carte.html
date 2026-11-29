@@ -446,6 +446,8 @@ async function setTheme(t){if(t===THEME)return;THEME=t;store.set('foodloc-theme'
  view==='detail'?renderDetail():view==='rsdetail'?rsDetail():NAV==='prof'?($('pin').innerHTML=profView()):NAV==='carte'?renderHome():0}
 /* réglages (config.js) : base Firebase, type de carte, météo, position */
 const CFG=Object.assign({firebase:null,carte:'openfreemap',meteo:true,position:true,photo:false},window.FOODLOC_CONFIG||{}),ART=typeof claude!=='undefined'&&!!claude.use;
+/* position : la personne peut couper Narabu de sa position (Profil > Réglages), choix gardé sur ce téléphone */
+const POS0=!!CFG.position,NOGEO=()=>{try{return localStorage.getItem('narabu-nogeo')==='1'}catch(e){return false}};if(NOGEO())CFG.position=false;
 let LEARNED=null,WX={},ME=null,meMk=null,watchId=null;const asked={},DEPC={};
 async function load(n,opt){try{const r=await fetch('data/'+n);if(!r.ok)throw 0;return await r.json()}catch(e){if(opt)return null;throw e}}
 
@@ -878,6 +880,7 @@ $('panel').addEventListener('click',e=>{const t=e.target;
  if(t.closest('[data-share]')){e.preventDefault();return share(sel)}
  const pk=t.closest('[data-pk]');if(pk)return sendProb(+pk.dataset.pk);
  if(t.closest('[data-geo]'))return geoOn();
+ if(t.closest('[data-nogeo]'))return geoToggle();
  if(t.closest('[data-gx]')){store.set('narabu-geo-x','1');return renderHome()}
  if(t.closest('[data-inst]')&&deferred){deferred.prompt();deferred=null;return NAV==='prof'&&view==='prof'?($('pin').innerHTML=profView()):renderHome()}
  if(t.closest('[data-gate-me]')){getPos().then(ok=>{if(!ok)toast('Position refusée ou indisponible sur cet appareil.');filters();view==='rsdetail'?rsDetail():view==='detail'?renderDetail():0});return}
@@ -897,7 +900,12 @@ function locate(){if(!navigator.geolocation)return toast('Position non disponibl
   e=>toast(e.code===1?'Position refusée : autorise-la dans ton navigateur.':'Position introuvable pour l\'instant.'),{enableHighAccuracy:true,timeout:10e3,maximumAge:30e3})}
 /* position : si elle est déjà autorisée, on la suit sans rien demander (la question « Tu es au … ? » arrive toute seule) */
 let GEO='?';
-function startWatch(){if(watchId==null&&navigator.geolocation)watchId=navigator.geolocation.watchPosition(setMe,e=>{if(e.code===1){GEO='denied';if(view==='home')renderHome()}},{enableHighAccuracy:true,maximumAge:20e3})}
+let GEOBG=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){if(watchId!=null&&navigator.geolocation){navigator.geolocation.clearWatch(watchId);watchId=null;GEOBG=1}}else if(GEOBG){GEOBG=0;if(CFG.position&&GEO==='granted')startWatch()}});
+function geoToggle(){const off=!NOGEO();try{localStorage.setItem('narabu-nogeo',off?'1':'')}catch(e){}
+ if(off){if(watchId!=null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);watchId=null;GEOBG=0;ME=null;if(meMk){try{meMk.remove()}catch(e){}meMk=null}CFG.position=false;toast('Position coupée : Narabu ne l\'utilise plus sur ce téléphone.')}
+ else{CFG.position=POS0;toast('Position réautorisée. Elle reste sur ton téléphone, elle n\'est jamais envoyée.')}
+ filters();if(NAV==='prof'&&view==='prof')$('pin').innerHTML=profView()}
+function startWatch(){if(!CFG.position)return;if(watchId==null&&navigator.geolocation)watchId=navigator.geolocation.watchPosition(setMe,e=>{if(e.code===1){GEO='denied';if(view==='home')renderHome()}},{enableHighAccuracy:true,maximumAge:20e3})}
 /* l'état de l'autorisation est lu tout de suite (sans rien demander) ; le suivi démarre une fois la carte prête */
 const geoState=(async()=>{if(!navigator.geolocation||!CFG.position||ART)return GEO='denied';
  try{const p=await navigator.permissions.query({name:'geolocation'});GEO=p.state;p.onchange=()=>{GEO=p.state;if(GEO==='granted')startWatch();if(view==='home'&&TAB!=='rs')renderHome()}}catch(e){GEO='prompt'}return GEO})();
@@ -910,7 +918,7 @@ function nearest(){if(!meFresh())return null;let best=null,bd=1e9;for(const r of
  return best&&bd<=Math.max(90,Math.min(ME.acc,150))?best:null}
 /* si tu es dans un resto, l'appli te pose la question : 1 clic et c'est envoyé */
 function nearPrompt(){const el=$('near'),r=nearest();
- if(!r||asked[r.id]||r.st.closed||mode==='ro'||reports.some(x=>x.r===r.id&&x.u===(uid||'moi')&&Date.now()-x.ts<20*60e3)){el.style.display='none';return hint()}
+ if(!r||asked[r.id]||r.st.closed||mode==='ro'||reports.some(x=>x.r===r.id&&(x.u===(uid||'moi')||(myU&&x.u===myU))&&Date.now()-x.ts<20*60e3)){el.style.display='none';return hint()}
  el.innerHTML=`<div class="nt"><b>Tu es au ${esc(BR[r.b].n)} ${esc(r.name)} ? Ça attend combien ?</b><button class="nx" data-nx="${r.id}" aria-label="Fermer">×</button></div><div class="nb">${LV.slice(1).map((l,i)=>`<button data-nl="${i+1}" data-nr="${r.id}" style="background:${l.c}">${l.n}</button>`).join('')}</div>`;
  el.style.display='block';hint()}
 $('near').addEventListener('click',e=>{const x=e.target.closest('[data-nx]');if(e.target.closest('[data-chf]'))return chStop(true);if(e.target.closest('[data-chx]'))return chStop(false);
@@ -951,9 +959,9 @@ async function gateOk(lat,lon){if(!meFresh())await getPos();const g=gateOf(lat,l
  if(g.far){toast(`Tu es à ${dTxt(g.far)} : il faut être à moins de 500 m pour donner ton info.`);return false}
  if(g.left>0){noPosAdd();return true}
  toast('Sans ta position, c\'est 2 infos par jour. Active ta position sur place pour continuer.');return false}
-async function send(l,r=sel,extra){if(!r||busy)return;if(mode==='db'&&limWait('f'))return;busy=true;const gk=await gateOk(r.lat,r.lon);if(!gk){busy=false;if(view==='detail')renderDetail();return}const doc={v:4,r:r.id,l,z:r===sel?zone:'salle',ts:Date.now(),u:uid||'moi',tg:[],p:0,g:geoFlag(r),w:0,q:0,c:0,...extra};if(r.d)doc.dp=String(r.d).slice(0,3);
+async function send(l,r=sel,extra){if(!r||busy)return;if(mode==='db'&&limWait('f'))return;busy=true;const gk=await gateOk(r.lat,r.lon);if(!gk){busy=false;if(view==='detail')renderDetail();return}if(mode==='db'&&limResto(r.id)){busy=false;return}const doc={v:4,r:r.id,l,z:r===sel?zone:'salle',ts:Date.now(),u:mode==='db'?await codeU():'moi',tg:[],p:0,g:geoFlag(r),w:0,q:0,c:0,...extra};if(r.d)doc.dp=String(r.d).slice(0,3);
  const flash=!reports.some(x=>x.r===r.id&&Date.now()-x.ts<WIN);try{if(mode==='db'){await dbAdd('reports',doc,'f');zoneAdd(r.d)}else{reports.push(clean(doc));saveLocal()}addPts(ptsOf(doc));moiLog({t:'ff',r:r.id,c:r.city,ts:doc.ts,g:doc.g,w:doc.w,f:flash?1:0,l:doc.l});toast(`Merci ! +${ptsOf(doc)} points. ${BR[r.b].n} ${r.name} : ${LV[l].n}${doc.w?` (attente mesurée : ${doc.w} min)`:''}`);window.NX&&NX('signal',{c:LV[l].c})}
- catch(e){if(e&&e.code==='invalid_argument'){mode='ro'}toast(e&&e.code==='quota_exceeded'?'Base pleine, info non envoyée.':e&&e.code==='permission-denied'?'Info refusée : attends quelques secondes et réessaie.':'Info non envoyée, réessaie.')}
+ catch(e){if(e&&e.code==='invalid_argument'){mode='ro'}toast(e&&e.code==='narabu-max'?'Tu as déjà donné 40 infos aujourd\'hui, merci ! Reviens demain.':e&&e.code==='quota_exceeded'?'Base pleine, info non envoyée.':e&&e.code==='permission-denied'?'Info refusée : attends quelques secondes et réessaie.':'Info non envoyée, réessaie.')}
  busy=false;refresh()}
 /* détail facultatif ajouté à sa propre info (tags, nombre de personnes) */
 /* détails facultatifs : enregistrés dès qu'on touche un choix, « Valider » referme le bloc et affiche le résumé */
@@ -966,9 +974,15 @@ async function detail(fn){const r=sel,m=r&&mineOf(r);if(!m||busy)return;busy=tru
  busy=false;refresh()}
 /* anti-spam : la base refuse 2 infos du même compte à moins de 15 s (règle Firestore + petit document lim/<compte>_<type>, envoyé avec l'info) */
 var LIMT={};const LIMS=15e3;
+var LIMQ={},JN=null;const jourU=()=>{const d=new Date();return d.getUTCFullYear()+'-'+(d.getUTCMonth()+1)+'-'+d.getUTCDate()};
+function limResto(id){const w=Math.ceil((10*60e3-(Date.now()-(LIMQ[id]||0)))/60e3);if(w>0){toast(`Tu as déjà donné ton info sur ce resto. Tu pourras en redonner une dans ${w} min.`);return true}return false}
+async function jourN(){const j=jourU();if(!JN||JN.j!==j){JN={j,n:0};try{const s=await db.collection('lim').doc(uid+'_j').get();if(s.exists&&s.data().j===j)JN.n=s.data().n||0}catch(e){}}return JN}
 function limWait(k){const w=Math.ceil((LIMS-(Date.now()-(LIMT[k]||0)))/1e3);if(w>0){toast(`Doucement 🙂 Attends encore ${w} s avant d'envoyer une autre info.`);return true}return false}
 async function dbAdd(col,doc,k){if(!CFG.firebase||ART||!uid||typeof firebase==='undefined'||!db.batch){await db.collection(col).add(doc);LIMT[k]=Date.now();return}
- const b=db.batch();b.set(db.collection(col).doc(),doc);b.set(db.collection('lim').doc(uid+'_'+k),{t:firebase.firestore.FieldValue.serverTimestamp()});await b.commit();LIMT[k]=Date.now()}
+ const T=firebase.firestore.FieldValue.serverTimestamp(),b=db.batch();b.set(db.collection(col).doc(),doc);b.set(db.collection('lim').doc(uid+'_'+k),{t:T});
+ let J=null;if(k==='f'||k==='r'){J=await jourN();if(J.n>=40){const e=new Error('max');e.code='narabu-max';throw e}b.set(db.collection('lim').doc(uid+'_j'),{t:T,j:J.j,n:J.n+1})}
+ if(k==='f')b.set(db.collection('lim').doc(uid+'_q_'+doc.r),{t:T});
+ await b.commit();LIMT[k]=Date.now();if(J)J.n++;if(k==='f')LIMQ[doc.r]=Date.now()}
 /* infos des gens par zone : on écoute les départements regardés (+ position, favoris, resto choisi, chrono), plus les dernières infos de France pour « En direct » */
 var ZON=false,ZOFF=false,ZW=null,ZOK=null,ZFB=null,ZT=0,ZMT=0,HOT=[];const ZL=new Map(),ZD=new Map(),ZU=new Map(),ZX=new Set();
 function zoneMerge(){if(ZOFF)return;clearTimeout(ZMT);ZMT=setTimeout(()=>{if(ZOFF)return;const m=new Map();for(const a of ZD.values())for(const x of a)m.set(x._id||x.r+x.ts,x);for(const x of HOT)m.set(x._id||x.r+x.ts,x);reports=[...m.values()];refresh()},120)}
@@ -1033,11 +1047,12 @@ $('panel').addEventListener('click',e=>{const t=e.target;
 /* profil : points, classement, réglages, installer, sources */
 function profView(){const vu=store.get('narabu-news-vu')||'',f=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
  let h='<h2>Profil</h2>'+accBox()+ptsBox()+weekBox()+histBox()+'<h3>Nouveautés</h3>'+NEWS.slice(0,2).map(n=>`<div class="news"><small>${f(n.d)}</small>${n.d>vu?'<span class="new">Nouveau</span>':''}<b>${esc(n.t)}</b><p>${esc(n.p)}</p></div>`).join('')+'<p style="margin:8px 0 0"><button class="lnk" data-newsall>Toutes les nouveautés</button></p>';
- h+=`<h3>Réglages</h3><p style="margin:0">${thBtn()}</p><p class="mut" style="font-size:13px;margin:10px 0 4px">Couleurs de la carte :</p>${srcBox()}`;
+ h+=`<h3>Réglages</h3><p style="margin:0">${thBtn()}</p>${navigator.geolocation&&POS0&&!ART?`<p class="mut" style="font-size:13px;margin:10px 0 4px">Ma position : ${NOGEO()?'coupée, Narabu ne l\'utilise pas.':'utilisée seulement si tu l\'autorises, elle reste sur ton téléphone.'}</p><button class="chip" data-nogeo>${NOGEO()?'Réautoriser ma position':'Ne plus utiliser ma position'}</button>`:''}<p class="mut" style="font-size:13px;margin:10px 0 4px">Couleurs de la carte :</p>${srcBox()}`;
  h+=instBox();if(!ART)h+=`<h3>Fais découvrir Narabu</h3><div class="shr"><button class="chip" data-shareapp>Partager le lien</button><button class="chip" data-qrapp>QR code de l'appli</button></div>`;
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-helpme>Comment ça marche ?</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2026-11-29',t:'Plus de confidentialité',p:'Tes infos ne portent plus ton identifiant mais un code qui change chaque mois. Tu peux couper ta position dans Profil > Réglages, et elle n\'est plus suivie quand tu changes d\'appli.'},
  {d:'2026-11-29',t:'Classement de ta ville',p:'Dans Profil, le classement du mois aussi pour ta ville, pas seulement la France. Et après une info, un bouton pour prévenir tes potes.'},
  {d:'2026-11-29',t:'Défis de la semaine',p:'3 défis chaque lundi (+30 points chacun), ta série de jours, ton impact et l\'historique de tes infos : tout est dans Profil.'},
  {d:'2026-11-29',t:'Compte Narabu',p:'Connecte-toi avec Google ou ton e-mail : tes points, badges, défis et favoris te suivent sur tous tes appareils.'},
@@ -1080,8 +1095,13 @@ addEventListener('hashchange',route);
 const mois=()=>ymd(new Date()).slice(0,7);
 let PTS={m:mois(),p:0,t:0};try{const s=JSON.parse(store.get('foodloc-pts')||'null');if(s&&typeof s.t==='number')PTS={m:s.m,p:s.m===mois()?s.p:0,t:s.t}}catch(e){}
 function addPts(n){if(!n)return;const nx0=PTS.t;if(PTS.m!==mois())PTS={m:mois(),p:0,t:PTS.t};PTS.p=Math.max(0,PTS.p+n);PTS.t=Math.max(0,PTS.t+n);store.set('foodloc-pts',JSON.stringify(PTS));cloudPush();window.NX&&NX('points',{a:nx0,b:PTS.t})}
-let RANK=null,myH=null;
-async function hashUid(){try{if(!uid||uid==='moi'||!crypto.subtle)return;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(uid));myH=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,10);if(view==='home')renderHome()}catch(e){}}
+let RANK=null,myH=null,myU=null;
+/* code du mois : empreinte (SHA-256) du compte + mois. C'est lui, et non le compte, qui part avec les infos publiques ;
+   il change chaque mois (comme le classement). Firebase vérifie qu'il correspond bien au compte connecté. */
+const moisU=()=>{const d=new Date();return d.getUTCFullYear()+'-'+(d.getUTCMonth()+1)};
+const hex=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+let myUm='';async function codeU(){try{if(!uid||uid==='moi'||!crypto.subtle)return uid||'moi';const m=moisU();if(!myU||myUm!==m){myU=await hex(uid+'|'+m);myUm=m}return myU}catch(e){return uid||'moi'}}
+async function hashUid(){try{if(!uid||uid==='moi'||!crypto.subtle)return;myH=(await hex(await codeU())).slice(0,10);if(view==='home')renderHome()}catch(e){}}
 function ptsBox(){const i=NIVEAUX.findLastIndex(n=>PTS.t>=n[0]),nx=NIVEAUX[i+1];
  let h=profBtn()+`<h3>Tes points</h3><div class="pts"><b>${PTS.t}</b> point${PTS.t>1?'s':''} · niveau <b>${NIVEAUX[i][1]}</b></div><p class="mut" style="margin:2px 0 0;font-size:13px">${nx?`Encore ${nx[0]-PTS.t} points pour passer ${nx[1]}.`:'Niveau maximum.'} Une info = 10 points, plus si tu es sur place ou si tu chronomètres.</p>`;
  h+=rankBox();
@@ -1269,11 +1289,11 @@ let rsBusySend=false;
 async function rsSend(k,s,m,via,sv){const r=rsSel;if(!r||rsBusySend)return;
  const last=JSON.parse(store.get('narabu-rlast')||'{}'),key=r.id+k;if(last[key]&&Date.now()-last[key]<10*60e3)return toast('Tu as déjà donné cette info il y a moins de 10 min.');if(db&&!rsLocal&&limWait('r'))return;
   if((via||'place')==='place'){rsBusySend=true;const gk=await gateOk(r.lat,r.lon);rsBusySend=false;if(!gk){if(view==='rsdetail')rsDetail();return}}
- rsBusySend=true;const doc={v:1,r:r.id,t:r.tile,k,s:s||'',m:Math.round(m||0),via:via||'place',sv:sv||'',ts:Date.now(),u:uid||'moi'};
+ rsBusySend=true;const doc={v:1,r:r.id,t:r.tile,k,s:s||'',m:Math.round(m||0),via:via||'place',sv:sv||'',ts:Date.now(),u:db&&!rsLocal?await codeU():'moi'};
  try{if(db&&!rsLocal)await dbAdd('rreports',doc,'r');else{rsRep.push(doc);store.set('narabu-rr',JSON.stringify(rsRep.filter(x=>Date.now()-x.ts<60*86400e3)))}
   if(k==='svc'){const a=rsSvc.get(r.id)||[];a.push(doc.m);rsSvc.set(r.id,a)}else if(rsLocal===false&&!rsRep.includes(doc))rsRep.push(doc);
   last[key]=Date.now();store.set('narabu-rlast',JSON.stringify(last));addPts(k==='svc'?5:10);moiLog({t:'rs',r:r.id,c:r.city||'',ts:doc.ts,g:doc.via==='place'?1:0,w:0,n:String(r.name||'').slice(0,60)});toast(k==='svc'?'Merci ! +5 points. Ça aide les gens pressés.':'Merci ! +10 points. Ton info est visible par tout le monde.');window.NX&&NX('signal',{svc:k==='svc'})}
- catch(e){toast('Envoi impossible pour le moment. Réessaie dans un instant.')}
+ catch(e){toast(e&&e.code==='narabu-max'?'Tu as déjà donné 40 infos aujourd\'hui, merci ! Reviens demain.':'Envoi impossible pour le moment. Réessaie dans un instant.')}
  rsBusySend=false;rsBuild();rsDetail()}
 
 /* panneau */
