@@ -5,6 +5,7 @@
 //    Gardiens : pour chaque resto, la personne qui a donné le plus d'infos fiables ce mois-ci (les infos données de loin ne comptent pas).
 //    Pseudos choisis dans la boutique : lus dans la collection « profils » (2 numéros de mots + un numéro de cadre).
 // 3. Ménage (une fois par nuit) : supprime de la base les infos de plus de 60 jours.
+// 4. Attentes : moyenne des attentes chronométrées et des temps de commande donnés, par resto et par heure (data/attentes.json).
 // Chaque info n'est lue qu'une fois, donc ça ne consomme presque rien du quota gratuit.
 process.env.TZ = 'Europe/Paris';            // le modèle raisonne en heure française
 import fs from 'node:fs';
@@ -30,7 +31,7 @@ const DOCS = `${BASE}/v1/projects/${projet}/databases/(default)/documents`;
 
 // même modèle que le site
 const bac = vm.createContext({});
-vm.runInContext(fs.readFileSync(path.join(RACINE, 'modele.js'), 'utf8') + ';this.M={auto,ZONE,setCalendar,bRep,wG,BL,PB,ptsOf}', bac);
+vm.runInContext(fs.readFileSync(path.join(RACINE, 'modele.js'), 'utf8') + ';this.M={auto,ZONE,setCalendar,bRep,wG,BL,PB,ptsOf,DMID:typeof DMID==="undefined"?null:DMID}', bac);
 const M = bac.M;
 try { M.setCalendar(lire('data/calendrier.json')); } catch (e) {}
 const restos = lire('data/restos.json'), feat = lire('data/feat.json'), parId = {};
@@ -64,6 +65,10 @@ async function apprendre() {
   // on atténue un peu l'ancien avant d'ajouter le nouveau
   const heures = appris.maj ? Math.max(0, (jusque - appris.maj) / 3600e3) : 0, k = Math.pow(OUBLI, heures);
   for (const id in appris.r) { appris.r[id] = appris.r[id].map(x => x * k); if (appris.r[id][0] < 0.05) delete appris.r[id]; }
+  // attentes par heure : même oubli progressif
+  let att; try { att = lire('data/attentes.json'); } catch (e) { att = {}; }
+  if (!att.r) att = { maj: 0, r: {} };
+  for (const id in att.r) { for (const h in att.r[id]) { const s = att.r[id][h].map(x => x * k); if (s[0] < 0.05) delete att.r[id][h]; else att.r[id][h] = s; } if (!Object.keys(att.r[id]).length) delete att.r[id]; }
 
   // classement du mois : remis à zéro quand le mois change
   const moisDe = ts => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
@@ -82,6 +87,8 @@ async function apprendre() {
     const personnes = info.c || (M.PB[x.p] ? M.PB[x.p][1] : 0);      // comptage sur photo, sinon milieu de la fourchette
     if (personnes) { a[2] += 1; a[3] += personnes / Math.max(0.2, M.bRep(info)); }
     prises++;
+    const minutes = info.w || (info.d && M.DMID ? M.DMID[info.d] : 0);      // chrono (le plus précis), sinon temps de commande donné
+    if (minutes > 0) { const pa = info.w ? 1 : 0.6, h = new Date(x.ts).getHours(), e = att.r[x.r] || (att.r[x.r] = {}), s = e[h] || (e[h] = [0, 0]); s[0] += pa; s[1] += pa * minutes; }
     if (typeof x.u === 'string' && x.u.length > 5 && moisDe(x.ts) === rang.mois) {
       const cleU = x.u + '|' + x.r;
       if (!dernier[cleU] || x.ts - dernier[cleU] >= 30 * 60e3) {
@@ -95,6 +102,9 @@ async function apprendre() {
   for (const id in appris.r) appris.r[id] = appris.r[id].map(v => Math.round(v * 1000) / 1000);
   appris.maj = jusque;
   ecrire('data/appris.json', appris);
+  for (const id in att.r) for (const h in att.r[id]) att.r[id][h] = att.r[id][h].map(v => Math.round(v * 100) / 100);
+  att.maj = jusque;
+  ecrire('data/attentes.json', att);
   rang.maj = jusque;
   gardiens(rang);
   ecrire('data/classement.json', rang);
