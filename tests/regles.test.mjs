@@ -1,22 +1,34 @@
 // Tests des règles de sécurité Firestore (firestore.rules), avec l'émulateur : ce qui doit passer passe, le reste est refusé.
 import { test, before, after, beforeEach } from 'node:test';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, getDocs, query, where, setDoc, updateDoc, deleteDoc, addDoc, collection, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore';
 
 let env;
 before(async () => {
   env = await initializeTestEnvironment({ projectId: 'demo-narabu', firestore: { rules: fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8080 } });
 });
 after(async () => { await env.cleanup(); });
-beforeEach(async () => { await env.clearFirestore(); });
+beforeEach(async () => { await env.clearFirestore(); N.clear(); });
 
 const anonyme = uid => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'anonymous' } }).firestore();
 const compte = uid => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'password' }, email: uid + '@exemple.fr' }).firestore();
 const personne = () => env.unauthenticatedContext().firestore();
-// une info part toujours avec son document anti-spam lim/<compte>_<type> (f fast-food, r restaurants, p problèmes)
-const envoi = (uid, col, data, k = 'f', db = anonyme(uid)) => { const b = writeBatch(db); b.set(doc(collection(db, col)), data); b.set(doc(db, 'lim/' + uid + '_' + k), { t: serverTimestamp() }); return b.commit(); };
-const info = (u, x = {}) => ({ v: 4, r: 'm1013', l: 2, z: 'salle', ts: Date.now(), u, tg: [], p: 0, g: 1, ...x });
+// code du mois publié à la place du compte : SHA-256 de « compte|année-mois » (UTC), comme carte.html
+const now = new Date(), MOIS = now.getUTCFullYear() + '-' + (now.getUTCMonth() + 1), JOUR = MOIS + '-' + now.getUTCDate();
+const code = uid => crypto.createHash('sha256').update(uid + '|' + MOIS).digest('hex');
+// une info part toujours avec ses documents anti-abus : lim/<compte>_<type> (15 s), lim/<compte>_q_<resto> (10 min, fast-food)
+// et le compteur du jour lim/<compte>_j (40 max, fast-food et restaurants)
+const N = new Map();
+const envoi = (uid, col, data, k = 'f', db = anonyme(uid), n) => {
+  const b = writeBatch(db); b.set(doc(collection(db, col)), data); b.set(doc(db, 'lim/' + uid + '_' + k), { t: serverTimestamp() });
+  if (k === 'f' || k === 'r') { const v = n ?? (N.get(uid) || 0) + 1; N.set(uid, v); b.set(doc(db, 'lim/' + uid + '_j'), { t: serverTimestamp(), j: JOUR, n: v }); }
+  if (k === 'f') b.set(doc(db, 'lim/' + uid + '_q_' + data.r), { t: serverTimestamp() });
+  return b.commit();
+};
+const info = (u, x = {}) => ({ v: 4, r: 'm1013', l: 2, z: 'salle', ts: Date.now(), u: code(u), tg: [], p: 0, g: 1, ...x });
+const rinfo = (u, x = {}) => ({ v: 1, r: 'n1', t: 'c1', k: 'tab', s: 'direct', m: 0, via: 'place', sv: '', ts: Date.now(), u: code(u), ...x });
 
 test('infos : une info correcte passe, lecture publique', async () => {
   await assertSucceeds(envoi('a', 'reports', info('a')));
@@ -72,9 +84,9 @@ test('compteur de visites : +1 maximum par écriture, jamais supprimé', async (
   await assertFails(setDoc(doc(personne(), 'stats/pas-une-date'), { c: 1 }));
 });
 test('infos restaurants : correctes passent, inconnues refusées, pas de modification', async () => {
-  const rr = { v: 1, r: 'n123', t: 'c1', k: 'tab', s: 'direct', m: 0, via: 'place', sv: 'midi', ts: Date.now(), u: 'a' };
+  const rr = rinfo('a', { r: 'n123', sv: 'midi' });
   await assertSucceeds(envoi('a', 'rreports', rr, 'r'));
-  await assertFails(envoi('b', 'rreports', { ...rr, u: 'b', s: 'faux' }, 'r'));
+  await assertFails(envoi('b', 'rreports', rinfo('b', { s: 'faux' }), 'r'));
   await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'rreports/x'), rr));
   await assertFails(updateDoc(doc(anonyme('a'), 'rreports/x'), { m: 5 }));
 });
@@ -83,15 +95,54 @@ test('anti-spam : 2 infos du même compte à moins de 15 s refusées, info seule
   await assertFails(envoi('s', 'reports', info('s')));
   await assertFails(addDoc(collection(anonyme('s2'), 'reports'), info('s2')));
   const db = anonyme('s3'), b = writeBatch(db);
-  b.set(doc(collection(db, 'reports')), info('s3')); b.set(doc(db, 'lim/s3_f'), { t: Timestamp.fromMillis(Date.now()) });
+  b.set(doc(collection(db, 'reports')), info('s3')); b.set(doc(db, 'lim/s3_f'), { t: Timestamp.fromMillis(Date.now()) }); b.set(doc(db, 'lim/s3_j'), { t: serverTimestamp(), j: JOUR, n: 1 }); b.set(doc(db, 'lim/s3_q_m1013'), { t: serverTimestamp() });
   await assertFails(b.commit());
-  await assertFails(envoi('s4', 'reports', info('s4'), 'f', anonyme('s4')).then(() => envoi('s4', 'rreports', { v: 1, r: 'n1', t: 'c1', k: 'tab', s: 'direct', m: 0, via: 'place', sv: '', ts: Date.now(), u: 's4' }, 'f')));
+  await assertFails(envoi('s4', 'reports', info('s4'), 'f', anonyme('s4')).then(() => envoi('s4', 'rreports', rinfo('s4'), 'f')));
   await assertFails(setDoc(doc(anonyme('s5'), 'lim/autre_f'), { t: serverTimestamp() }));
   await assertFails(getDoc(doc(anonyme('s5'), 'lim/s_f')));
 });
 test('anti-spam : après 15 s on peut renvoyer, et les types sont séparés', async () => {
   await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'lim/v_f'), { t: Timestamp.fromMillis(Date.now() - 20000) }));
   await assertSucceeds(envoi('v', 'reports', info('v')));
-  await assertSucceeds(envoi('v', 'rreports', { v: 1, r: 'n1', t: 'c1', k: 'tab', s: 'direct', m: 0, via: 'place', sv: '', ts: Date.now(), u: 'v' }, 'r'));
+  await assertSucceeds(envoi('v', 'rreports', rinfo('v'), 'r'));
   await assertSucceeds(envoi('v', 'problemes', { r: 'm1013', k: 1, ts: Date.now(), u: 'v' }, 'p'));
+});
+
+test('confidentialité : le compte brut ou le code d\'un autre mois est refusé dans une info publique', async () => {
+  await assertFails(envoi('c1', 'reports', info('c1', { u: 'c1' })));
+  await assertFails(envoi('c2', 'reports', info('c2', { u: crypto.createHash('sha256').update('c2|2020-1').digest('hex') })));
+  await assertFails(envoi('c3', 'rreports', rinfo('c3', { u: 'c3' }), 'r'));
+  await assertSucceeds(envoi('c4', 'reports', info('c4')));
+});
+test('faux signalements : une seule info par resto toutes les 10 minutes', async () => {
+  const vieux = ms => ({ t: Timestamp.fromMillis(Date.now() - ms) });
+  await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await setDoc(doc(f, 'lim/q1_f'), vieux(60e3)); await setDoc(doc(f, 'lim/q1_q_m1013'), vieux(5 * 60e3)); });
+  await assertFails(envoi('q1', 'reports', info('q1')));
+  N.clear();
+  await assertSucceeds(envoi('q1', 'reports', info('q1', { r: 'xsub:n123' })));
+  await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await setDoc(doc(f, 'lim/q2_f'), vieux(60e3)); await setDoc(doc(f, 'lim/q2_q_m1013'), vieux(11 * 60e3)); });
+  await assertSucceeds(envoi('q2', 'reports', info('q2')));
+  await assertFails(setDoc(doc(anonyme('q3'), 'lim/q4_q_m1013'), { t: serverTimestamp() }));
+});
+test('faux signalements : 40 infos par jour au plus, compteur remis à zéro le lendemain', async () => {
+  const pose = (uid, d) => env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'lim/' + uid + '_j'), { t: Timestamp.fromMillis(Date.now() - 60e3), ...d }));
+  await pose('j1', { j: JOUR, n: 40 });
+  await assertFails(envoi('j1', 'reports', info('j1'), 'f', anonyme('j1'), 41));
+  await assertFails(envoi('j1', 'reports', info('j1'), 'f', anonyme('j1'), 1));
+  await pose('j2', { j: JOUR, n: 39 });
+  await assertSucceeds(envoi('j2', 'reports', info('j2'), 'f', anonyme('j2'), 40));
+  await pose('j3', { j: '2020-1-1', n: 40 });
+  await assertSucceeds(envoi('j3', 'reports', info('j3'), 'f', anonyme('j3'), 1));
+  await assertFails(envoi('j4', 'reports', info('j4'), 'f', anonyme('j4'), 5));
+  await pose('j5', { j: JOUR, n: 40 });
+  await assertFails(envoi('j5', 'rreports', rinfo('j5'), 'r', anonyme('j5'), 41));
+});
+test('ménage : les problèmes signalés de plus de 60 jours peuvent être supprimés, pas les récents', async () => {
+  await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await setDoc(doc(f, 'problemes/v'), { r: 'm1', k: 1, ts: Date.now() - 61 * 86400e3, u: 'a' }); await setDoc(doc(f, 'problemes/n'), { r: 'm1', k: 1, ts: Date.now(), u: 'a' }); });
+  await assertFails(getDoc(doc(anonyme('robot'), 'problemes/n')));
+  await assertSucceeds(getDoc(doc(anonyme('robot'), 'problemes/v')));
+  await assertSucceeds(getDocs(query(collection(anonyme('robot'), 'problemes'), where('ts', '<', Date.now() - 60 * 86400e3))));
+  await assertFails(getDocs(query(collection(anonyme('robot'), 'problemes'), where('ts', '<', Date.now()))));
+  await assertSucceeds(deleteDoc(doc(anonyme('robot'), 'problemes/v')));
+  await assertFails(deleteDoc(doc(anonyme('robot'), 'problemes/n')));
 });
