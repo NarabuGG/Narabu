@@ -138,7 +138,7 @@ h3{font-size:15px;margin:20px 0 8px;font-weight:800}
  .logo{font-size:18px}
  .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:'m';position:relative}
  .mapbox{position:absolute;inset:0}
- #panel{position:absolute;left:0;right:0;bottom:0;height:40%;border-right:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -4px 20px #0002;transition:height .2s}
+ #panel{position:absolute;left:0;right:0;bottom:0;height:var(--pm,40%);border-right:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -4px 20px #0002;transition:height .2s}
  #panel.big{height:64%}
  #panel.reduit{height:66px;overflow:hidden}
  #panel.drag{transition:none}
@@ -149,7 +149,7 @@ h3{font-size:15px;margin:20px 0 8px;font-weight:800}
  .pin-in{padding-top:2px}
  .legend{bottom:auto;top:56px;left:10px}
  .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{display:none}
- .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:var(--ph,40%)}
+ .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:var(--ph,var(--pm,40%))}
 }
 .pin.off{opacity:.45}
 .lp{width:11px;height:11px;background:var(--c);border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:inline-block;flex:none;margin:0 2px}
@@ -360,6 +360,12 @@ details.more>summary::-webkit-details-marker{display:none}
 </style>
 <link rel="stylesheet" href="anim.css">
 <style>:root[data-theme=dark]{--grad:linear-gradient(180deg,#ffd55c,#ffb21a)}#modal .mas{display:block;width:84px;height:84px;border-radius:22px;margin:0 auto 10px;box-shadow:0 8px 20px rgba(200,80,0,.3)}.btn,.geob,.tabs button[aria-selected=true]{text-shadow:none}</style>
+<style>
+@media (max-width:600px){:root{--pm:31%}}
+@media (max-width:440px){.f .fl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.f:has(.fl){padding:0 10px;min-width:40px;justify-content:center}}
+.maplibregl-ctrl-attrib.maplibregl-compact-show{font-size:10.5px;line-height:1.5;padding:1px 26px 1px 8px;min-height:20px}
+.maplibregl-ctrl-attrib-inner{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
 </head>
 <body>
 <div class="top">
@@ -592,7 +598,7 @@ function hint(){const h=$('hint');if(!map||$('near').style.display==='block'){h.
 function selName(){const k=F.sel;if(!k)return'';const c=Object.keys(CATS).find(c=>brOf(c).join()===k.join());return c?CATS[c].n:k.length===1?BR[k[0]].n:k.map(x=>BR[x].n).join(', ')}
 function filters(){if(TAB==='rs'){$('filters').innerHTML=rsFilters();return}const same=c=>F.sel&&brOf(c).join()===F.sel.join(),custom=F.sel&&!Object.keys(CATS).some(same);
  const n=(F.sel?1:0)+(F.open?1:0),act=(F.sel?`<button class="f" data-f="all" aria-pressed="true" aria-label="Retirer le filtre ${esc(selName())}">${F.sel.length===1?badge(F.sel[0],0):''}${esc(selName())}<span class="x">×</span></button>`:'')+(F.open?`<button class="f" data-f="open" aria-pressed="true" aria-label="Retirer le filtre Ouvert">Ouvert<span class="x">×</span></button>`:'');
- $('filters').innerHTML=rsTabs()+(CFG.position&&!ART&&navigator.geolocation?`<button class="f me-f" data-f="me" aria-pressed="${!!ME}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Près de moi</button>`:'')+fMore(n)
+ $('filters').innerHTML=rsTabs()+(CFG.position&&!ART&&navigator.geolocation?`<button class="f me-f" data-f="me" aria-pressed="${!!ME}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="fl">Près de moi</span></button>`:'')+fMore(n)
   +(FOPEN?`<button class="f" data-f="all" aria-pressed="${!F.sel}">Tout</button>`
   +Object.entries(CATS).map(([c,v])=>`<button class="f" data-f="c-${c}" aria-pressed="${!!same(c)}">${v.n}</button>`).join('')
   +`<button class="f" data-f="pick">Une enseigne…</button><button class="f" data-f="open" aria-pressed="${F.open}">Ouvert maintenant</button>`:act)}
@@ -696,7 +702,8 @@ function pick(x){$('res').style.display='none';$('q').value='';$('clr').style.di
  let pts=tw?R.filter(r=>norm(r.city)===tw.key&&r.d===tw.d):R.filter(r=>r.d===x.v);
  if(x.town){const f=pts.filter(visible);if(f.length)pts=f}
  if(pts.length===1)map.flyTo({center:[pts[0].lon,pts[0].lat],zoom:15});else{const bb=new maplibregl.LngLatBounds();for(const r of pts)bb.extend([r.lon,r.lat]);map.fitBounds(bb,{padding:pad(),maxZoom:14.5})}back()}
-const pad=()=>innerWidth<=820?{top:60,bottom:innerHeight*.42,left:30,right:30}:60;
+const PMF=()=>innerWidth<=600?.31:.4;
+const pad=()=>innerWidth<=820?{top:60,bottom:innerHeight*(PMF()+.02),left:30,right:30}:60;
 $('q').addEventListener('input',()=>search());$('q').addEventListener('focus',()=>search());
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&hits[0]&&$('q').value.trim())pick(hits[0]);if(e.key==='Escape')$('res').style.display='none'});
 $('res').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)pick(+b.dataset.i<0?null:hits[+b.dataset.i])});
@@ -810,12 +817,12 @@ function glow(t){if(!sel||!map||!map.getLayer('selc')){glowOn=false;try{map&&map
 /* panneau du bas (téléphone) : réduit (on voit toute la carte), moyen ou grand. On le tire avec la poignée ou on tape dessus. */
 const PS=['mini','mid','big'];let dragged=false;
 function setPanel(st){const p=$('panel');p.classList.remove('drag');p.style.height='';p.classList.toggle('reduit',st==='mini');p.classList.toggle('big',st==='big');
- if(st==='mini')p.scrollTop=0;document.body.style.setProperty('--ph',st==='mini'?'66px':st==='big'?'64%':'40%');try{map&&setTimeout(()=>map.resize(),220)}catch(e){}}
+ if(st==='mini')p.scrollTop=0;document.body.style.setProperty('--ph',st==='mini'?'66px':st==='big'?'64%':'var(--pm,40%)');try{map&&setTimeout(()=>map.resize(),220)}catch(e){}}
 (()=>{const h=$('handle'),p=$('panel');let y0=0,h0=0,on=false;
  h.addEventListener('pointerdown',e=>{if(innerWidth>820)return;on=true;dragged=false;y0=e.clientY;h0=p.getBoundingClientRect().height;p.classList.add('drag');try{h.setPointerCapture(e.pointerId)}catch(_){}});
  h.addEventListener('pointermove',e=>{if(!on)return;const dy=e.clientY-y0;if(Math.abs(dy)>6)dragged=true;if(!dragged)return;const H=p.parentElement.clientHeight;p.classList.remove('reduit');p.style.height=Math.max(66,Math.min(H*.86,h0-dy))+'px'});
  const end=e=>{if(!on)return;on=false;p.classList.remove('drag');if(!dragged){p.style.height='';return}
-  const H=p.parentElement.clientHeight,dy=e.clientY-y0,cur=h0-dy,snaps=[66,H*.4,H*.64];
+  const H=p.parentElement.clientHeight,dy=e.clientY-y0,cur=h0-dy,snaps=[66,H*PMF(),H*.64];
   let i=snaps.reduce((b,v,j)=>Math.abs(v-cur)<Math.abs(snaps[b]-cur)?j:b,0);const i0=snaps.reduce((b,v,j)=>Math.abs(v-h0)<Math.abs(snaps[b]-h0)?j:b,0);
   if(i===i0&&Math.abs(dy)>30)i=Math.max(0,Math.min(2,i0+(dy>0?-1:1)));setPanel(PS[i])};
  h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end)})();
@@ -1303,7 +1310,7 @@ function rsClick(t){const a=t.closest('[data-rsr]');if(a){rsOpenR(rsById[a.datas
  const rv=t.closest('[data-rv]');if(rv){rsSend('svc','',+rv.dataset.rv,'place');return true}
  return false}
 function rsTabs(){return RS_ON?`<span class="tabs" role="tablist"><button role="tab" data-tab="ff" aria-selected="${TAB==='ff'}">Fast-food</button><button role="tab" data-tab="rs" aria-selected="${TAB==='rs'}">Restaurants</button></span>`:''}
-function rsFilters(){const me=CFG.position&&!ART&&navigator.geolocation?`<button class="f me-f" data-f="me" aria-pressed="${!!ME}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Près de moi</button>`:'';
+function rsFilters(){const me=CFG.position&&!ART&&navigator.geolocation?`<button class="f me-f" data-f="me" aria-pressed="${!!ME}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="fl">Près de moi</span></button>`:'';
  const n=(RF.ok?1:0)+(RF.ty?1:0)+(RF.open?1:0),act=(RF.ok?`<button class="f" data-f="rs-ok" aria-pressed="true">Table dispo<span class="x">×</span></button>`:'')+(RF.ty?`<button class="f" data-f="rs-all" aria-pressed="true">${RT[RF.ty]}<span class="x">×</span></button>`:'')+(RF.open?`<button class="f" data-f="rs-open" aria-pressed="true">Ouvert<span class="x">×</span></button>`:'');
  return rsTabs()+me+`<button class="f" data-f="rs-pause" aria-pressed="${!!PAUSE}">⏱ Pause déj</button>`+fMore(n)+(FOPEN?`<button class="f" data-f="rs-ok" aria-pressed="${RF.ok}">Table dispo</button><button class="f" data-f="rs-all" aria-pressed="${!RF.ty}">Tout</button>`
   +RTF.map(k=>`<button class="f" data-f="rs-t-${k}" aria-pressed="${RF.ty===k}">${RT[k]}</button>`).join('')+`<button class="f" data-f="rs-open" aria-pressed="${RF.open}">Ouvert maintenant</button>`:act)}
