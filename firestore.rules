@@ -81,6 +81,18 @@ service cloud.firestore {
         && request.resource.data.ts is number;
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
+    // compte Narabu (Google ou e-mail) : un seul document par personne, lu et modifié seulement par elle.
+    // Contient ses points, badges, défis, favoris et son journal d'infos, pour les retrouver sur un autre appareil.
+    match /users/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && request.resource.data.keys().hasOnly(['pts', 'shop', 'moi', 'fav', 'ts'])
+        && request.resource.data.moi is list && request.resource.data.moi.size() <= 400
+        && request.resource.data.fav is list && request.resource.data.fav.size() <= 30
+        && request.resource.data.pts is map && request.resource.data.shop is map
+        && request.resource.data.ts is number;
+    }
     // compteur de visites : un total par jour (a = accueil, c = carte, n = nouveaux). Chaque visite ne peut ajouter que 1.
     match /stats/{jour} {
       allow read: if true;

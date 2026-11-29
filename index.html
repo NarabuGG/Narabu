@@ -5,10 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Narabu · Y a la queue ou pas ?</title>
 <meta name="description" content="Narabu montre s'il y a du monde dans les fast-foods de France (McDo, Burger King, KFC, Quick, O'Tacos…) et tes chances d'avoir une table au restaurant sans réserver, avant que tu y ailles. Gratuit.">
-<meta name="theme-color" content="#c6060a">
+<meta name="theme-color" content="#fd8b03">
 <meta property="og:title" content="Narabu · Y a la queue ou pas ?">
 <meta property="og:description" content="Regarde s'il y a du monde au fast-food avant d'y aller.">
-<meta property="og:image" content="img/epingle_chrono.webp">
+<meta property="og:image" content="https://narabugg.github.io/Narabu/img/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Le logo Narabu, un burger avec une épingle, et la phrase : Y a la queue ou pas ?">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -38,7 +42,7 @@ h2 em{font-style:normal;color:var(--hl)}
 .top b span{color:var(--yel)}
 .top .sp{flex:1}
 .top a.lk{color:#fff;text-decoration:none;font-weight:600;font-size:15px;opacity:.9;margin-right:6px}
-.top.sc{background:var(--red);box-shadow:0 2px 14px rgba(0,0,0,.18)}
+.top.sc{background:#e85d00;box-shadow:0 2px 14px rgba(0,0,0,.18)}
 @media (max-width:700px){.top a.lk{display:none}}
 
 /* boutons */
@@ -53,16 +57,33 @@ h2 em{font-style:normal;color:var(--hl)}
 
 /* haut de page */
 .hero{position:relative;overflow:hidden;color:#fff;text-align:center;padding:84px 0 0;
- background:radial-gradient(ellipse 70% 60% at 50% 38%,#e3141a 0%,var(--red) 45%,var(--red2) 100%)}
+ background:radial-gradient(ellipse 80% 70% at 50% 30%,#ffd23f 0%,#ffa31a 38%,#fd7a02 70%,#f05a00 100%)}
 .hero:before{content:"";position:absolute;inset:0;opacity:.13;pointer-events:none;
  background-image:radial-gradient(circle at 20% 30%,#fff 0 2px,transparent 3px),radial-gradient(circle at 75% 60%,#fff 0 2px,transparent 3px);background-size:90px 90px,130px 130px}
 .mas{width:min(330px,72vw);margin:0 auto -6px;animation:flotte 4s ease-in-out infinite;filter:drop-shadow(0 18px 24px rgba(60,0,0,.35))}
 @keyframes flotte{50%{transform:translateY(-10px) rotate(-1.5deg)}}
-.hero h1{font-size:clamp(52px,11vw,96px);font-weight:900;letter-spacing:-2.5px;line-height:.95;margin:0}
-.hero h1 span{color:var(--yel)}
+.hero h1{font-size:clamp(46px,10.5vw,88px);font-weight:900;letter-spacing:-2px;line-height:.98;margin:0;text-shadow:0 3px 0 #c84a00,0 10px 30px rgba(120,40,0,.35)}
+.hero h1 span{color:#fff3b0}
 .hero .tag{font-size:clamp(22px,4.4vw,32px);font-weight:800;margin:8px 0 10px}
 .hero p.lead{max-width:540px;margin:0 auto 26px;font-size:18px;opacity:.93}
-.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.cta{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.logo-h{width:min(210px,52vw);margin:0 auto 18px;border-radius:24%;box-shadow:0 0 0 6px rgba(255,255,255,.55),0 22px 40px rgba(130,40,0,.45);animation:flotte 4s ease-in-out infinite}
+.marque{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.55);border-radius:999px;padding:4px 14px;font-weight:900;font-size:18px;letter-spacing:-.3px;margin-bottom:12px}
+.marque span{color:#fff}
+.top b span{color:#fff}.top .btn.y{background:#fff;color:#c84a00;box-shadow:0 4px 0 #f0b27a}
+.hero p.lead{margin-top:12px;font-weight:600;text-shadow:0 1px 8px rgba(160,60,0,.35)}
+.btn.big{font-size:21px;padding:18px 34px;background:#d6281f;color:#fff;box-shadow:0 7px 0 #8f0f09,0 16px 30px rgba(120,20,0,.35)}
+.btn.big:active{transform:translateY(4px);box-shadow:0 3px 0 #8f0f09}
+.btn.big svg{width:22px;height:22px}
+.av3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:760px;margin:30px auto 0;text-align:left}
+.av3 div{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.45);border-radius:18px;padding:14px 16px}
+.av3 b{display:block;font-size:17px;font-weight:900;line-height:1.2}
+.av3 i{font-style:normal;width:36px;height:36px;border-radius:11px;background:#fff;display:grid;place-items:center;font-size:19px;flex:none;box-shadow:0 3px 0 rgba(160,60,0,.25)}
+.av3 small{display:block;font-size:14px;opacity:.95;margin-top:3px;line-height:1.35}
+.cta a.lien{color:#fff;font-weight:700;font-size:16px;text-underline-offset:4px;align-self:center}
+@media (max-width:640px){.av3{grid-template-columns:1fr;gap:8px;margin-top:24px}.av3 div{align-items:center;padding:10px 14px}.av3 b{font-size:16px}.btn.big{width:100%;justify-content:center}.hero{padding-top:74px}.logo-h{width:min(170px,44vw);margin-bottom:14px}}
+@media (prefers-reduced-motion:reduce){.logo-h{animation:none}}
+
 .vague{display:block;width:100%;height:70px;margin-top:56px}
 .vague path{fill:var(--bg)}
 
@@ -176,7 +197,7 @@ figure{margin:0}
 .fin h2{color:#4a0a00}.fin h2 em{color:var(--red)}
 .fin p{font-size:18px;margin:0 0 24px;opacity:.85}
 .badge{width:min(320px,70vw);aspect-ratio:1;border-radius:50%;margin:30px auto;background:radial-gradient(circle at 50% 40%,#e3141a,var(--red) 55%,var(--red2));display:grid;place-items:center;box-shadow:0 0 0 10px rgba(255,255,255,.45),0 24px 50px rgba(140,60,0,.3);overflow:hidden}
-.badge img{width:92%;margin-top:6%}
+.badge img{width:100%;height:100%;object-fit:cover;margin:0}
 .fin .tx{padding:44px 0}
 @media (max-width:700px){.fin .in{grid-template-columns:1fr;text-align:center}.fin .tx{padding:44px 0 0}.badge{width:230px;margin:10px auto 40px}}
 footer{padding:28px 0 40px;color:var(--mut);font-size:14px}
@@ -206,13 +227,17 @@ footer a{color:var(--mut)}
 
 <div class="hero">
  <div class="in">
-  <img class="mas" src="img/mascotte_rond.webp" alt="La mascotte Narabu, un chrono qui tient un burger" width="719" height="760">
-  <h1>Nara<span>bu</span></h1>
-  <div class="tag">Y a la queue ou pas ?</div>
-  <p class="lead">Regarde s'il y a du monde au McDo, au Burger King, au KFC, au Quick ou à O'Tacos avant d'y aller. Une carte simple, mise à jour par les gens sur place. Gratuit.</p>
+  <img class="logo-h" src="icons/icon-512.png" alt="Le logo Narabu : un burger avec une épingle de carte" width="512" height="512">
+  <h1>Y a la queue<br>ou pas ?</h1>
+  <p class="lead">Regarde s'il y a du monde au McDo, au Burger King, au KFC ou à O'Tacos <b>avant</b> d'y aller.</p>
   <div class="cta">
-   <a class="btn y" href="carte.html">Ouvrir la carte</a>
-   <a class="btn g" href="#comment">Comment ça marche</a>
+   <a class="btn big" href="carte.html">Voir la carte<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+   <a class="lien" href="#comment">Comment ça marche ?</a>
+  </div>
+  <div class="av3">
+   <div><i>⏱️</i><span><b>Évite la queue</b><small>Vois où c'est calme avant de partir.</small></span></div>
+   <div><i>📍</i><span><b>Infos des gens sur place</b><small>Chaque info compte 1 h 30, puis disparaît.</small></span></div>
+   <div><i>🎁</i><span><b>Gratuit, sans pub</b><small>S'installe comme une appli, sans store.</small></span></div>
   </div>
  </div>
  <svg class="vague" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C240 80 480 0 720 30 S1200 70 1440 25 V70 H0Z"/></svg>
@@ -223,7 +248,7 @@ footer a{color:var(--mut)}
   <div><b>3 660</b><small>fast-foods en France</small></div>
   <div><b>92 091</b><small>restaurants et brasseries</small></div>
   <div><b>1 clic</b><small>pour dire ce que tu vois</small></div>
-  <div><b>0 €</b><small>pas de compte, pas de pub</small></div>
+  <div><b>0 €</b><small>pas de pub, compte facultatif</small></div>
  </div>
  <div class="ens rv">
   <span style="--c:#ffc72c">McDonald's</span><span style="--c:#1f4e9c">Burger King</span><span style="--c:#222">KFC</span><span style="--c:#d7192d">Quick</span><span style="--c:#ffd200">O'Tacos</span><span style="--c:#7a1f1f">Five Guys</span><span style="--c:#e35205">Popeyes</span><span style="--c:#5b2a86">Chicken Street</span><span style="--c:#0f8f7e">Chamas Tacos</span><span style="--c:#2e7d32">Bioburger</span>
@@ -356,7 +381,7 @@ footer a{color:var(--mut)}
   <p>3 660 restos sur la carte. Trouve le plus calme près de toi.</p>
   <a class="btn r" href="carte.html">Ouvrir la carte</a>
  </div>
- <div class="badge rv"><img src="img/mascotte_rond.webp" alt="" loading="lazy"></div>
+ <div class="badge rv"><img src="icons/icon-512.png" alt="" loading="lazy"></div>
 </div></div>
 
 <footer><div class="in">

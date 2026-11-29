@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Narabu</title>
 <meta name="description" content="Y a la queue ou pas ? L'affluence en direct dans les fast-foods.">
-<meta name="theme-color" content="#d6281f">
+<meta property="og:title" content="Narabu · Y a la queue ou pas ?">
+<meta property="og:description" content="Regarde s'il y a du monde au fast-food avant d'y aller.">
+<meta property="og:image" content="https://narabugg.github.io/Narabu/img/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Le logo Narabu, un burger avec une épingle, et la phrase : Y a la queue ou pas ?">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fd8b03">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -159,7 +166,7 @@ h3{font-size:15px;margin:20px 0 8px;font-weight:800}
 .cf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .pts{font-size:15px}.pts b:first-child{font-size:22px;color:var(--red)}
 .rank{list-style:none;margin:0;padding:0;counter-reset:r}.rank li{counter-increment:r;display:flex;justify-content:space-between;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:14px}
-.rank li span::before{content:counter(r) ". ";color:var(--mut)}.rank .me2{font-weight:800}
+.rank li span::before{content:counter(r) ". ";color:var(--mut)}.rank li span span::before{content:none}.rank .me2{font-weight:800}
 .lnk{color:var(--mut);text-decoration:underline;font-size:13px;min-height:36px}
 .conn+p a{color:inherit}
 .go a{font-size:14px}
