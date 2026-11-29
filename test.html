@@ -753,6 +753,15 @@ const dTxt=d=>d==null?'':d<1000?`${Math.max(10,Math.round(d/10)*10)} m`:`${(d/10
 const walkTxt=d=>d==null?'':d<=2500?`${Math.max(1,Math.round(d/80))} min à pied`:'';
 function rowR(r){const d=dOf(r);return `<button class="row" data-r="${r.id}">${stBadge(r)}<span class="t"><b>${esc(BR[r.b].n)} ${esc(r.name)}</b><small>${stTxt(r.st)}${d!=null?' · '+dTxt(d):''}</small></span></button>`}
 /* les restos les plus proches de toi, avec tes filtres (enseigne, type, ouvert) */
+/* les plus calmes : 5 fast-foods ouverts les moins chargés maintenant, autour de toi (3 km) ou dans la zone affichée */
+function calmBox(){const z=map?map.getZoom():0;let pts;
+ if(ME)pts=R.filter(visible).map(r=>[r,dOf(r)]).filter(x=>x[1]<3000);
+ else if(z>=12.5){const b=map.getBounds(),c=map.getCenter();pts=R.filter(r=>visible(r)&&b.contains([r.lon,r.lat])).map(r=>[r,c.distanceTo(new maplibregl.LngLat(r.lon,r.lat))])}
+ else return'';
+ const l=pts.filter(([r])=>r.st&&!r.st.closed&&r.st.cur).sort((a,b)=>(a[0].st.cur-b[0].st.cur)||(a[1]-b[1])).slice(0,5);
+ if(l.length<3)return'';
+ return `<h3 style="margin-top:14px">Les plus calmes ${ME?'autour de toi':'dans cette zone'} <span class="mut" style="font-weight:400;font-size:13px">en ce moment</span></h3>`
+  +l.map(([r,d])=>`<button class="row" data-r="${r.id}">${stBadge(r)}<span class="t"><b>${esc(BR[r.b].n)} ${esc(r.name)}</b><small>${stTxt(r.st)}</small></span>${ME?`<span class="dist"><b>${dTxt(d)}</b>${walkTxt(d)?'<small>'+walkTxt(d)+'</small>':''}</span>`:''}</button>`).join('')}
 function nearBox(){if(!ME)return'';const l=R.filter(visible).map(r=>[r,dOf(r)]).filter(x=>x[1]<15000).sort((a,b)=>a[1]-b[1]).slice(0,8);
  const what=F.sel?selName():'Fast-foods';
  return `<h3 style="margin-top:14px">${esc(what)} près de toi</h3>`+(l.length?l.map(([r,d])=>`<button class="row" data-r="${r.id}">${stBadge(r)}<span class="t"><b>${esc(BR[r.b].n)} ${esc(r.name)}</b><small>${stTxt(r.st)}</small></span><span class="dist"><b>${dTxt(d)}</b>${walkTxt(d)?'<small>'+walkTxt(d)+'</small>':''}</span></button>`).join(''):'<p class="note">Aucun resto à moins de 15 km avec tes filtres.</p>')}
@@ -776,8 +785,8 @@ function actBox(){const now=Date.now(),me=uid||'moi',rec=reports.filter(x=>now-x
 function renderHome(){if(TAB==='rs')return rsHome();view='home';navSet('carte');const z=map?map.getZoom():0;let h='';
  if(z>=10.5){const b=map.getBounds(),ctr=map.getCenter(),dist=r=>ctr.distanceTo(new maplibregl.LngLat(r.lon,r.lat)),conf=r=>r.st.cur&&!r.st.est?1:0;const list=R.filter(r=>visible(r)&&b.contains([r.lon,r.lat]));
   list.sort((a,b)=>(conf(b)-conf(a))||dist(a)-dist(b));
-  h+=`<div class="hrow"><h2>${list.length} resto${list.length>1?'s':''} ici</h2></div>${favHome()}${geoCard()}${nearBox()}${ME?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
- else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div><p class="mut" style="margin:0">Choisis une ville ou zoome sur la carte.</p>${favHome()}${geoCard()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
+  h+=`<div class="hrow"><h2>${list.length} resto${list.length>1?'s':''} ici</h2></div>${favHome()}${geoCard()}${calmBox()}${nearBox()}${ME||calmBox()?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
+ else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div><p class="mut" style="margin:0">Choisis une ville ou zoome sur la carte.</p>${favHome()}${geoCard()}${calmBox()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
  const now=Date.now(),hot=[...new Set(reports.filter(x=>now-x.ts<WIN&&byId[x.r]).sort((a,b)=>b.ts-a.ts).map(x=>x.r))].slice(0,3);
  const ab=actBox();h+=`<h3>En direct, par les gens</h3>${ab}`+(hot.length?hot.map(id=>rowLive(byId[id])).join(''):ab.includes('act0')?'':'<p class="note">Rien ces 90 dernières minutes. Tu es dans un fast-food ? Clique dessus et dis-le.</p>');
  $('pin').innerHTML=(view==='home'?newsBan():'')+h;hint()}
@@ -818,19 +827,19 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
  <div style="display:flex;gap:8px;align-items:center">${badge(r.b,0,'s')}<span class="brand" style="color:${BR[r.b].t}">${BR[r.b].n}</span></div><h2>${esc(r.name)}</h2>${favBtn('ff',r.id)}
  <div class="mut">${esc(r.addr)}${r.addr?', ':''}${esc(r.cp)} ${esc(r.city)}${ME?` · <b style="color:var(--ink)">à ${dTxt(dOf(r))}</b>${walkTxt(dOf(r))?' ('+walkTxt(dOf(r))+')':''}`:''}</div>
  <div class="mut" style="margin-top:2px">${oh?`<b style="color:${oh.o?'var(--ok)':'var(--bad)'}">${oh.t}</b>`:'Horaires inconnus'}${r.dr?' · Drive':''}</div>
- ${prof.length?`<div>${prof.map(p=>`<span class="tagl">${p}</span>`).join('')}</div>`:''}
  <div class="st${st.est?' est':''}" style="--c:${col};background:${col}"><strong>${head[0]}</strong><small>${head[1]}</small></div>
- ${st.cur&&!st.closed&&SRC!=='auto'?crowdLines(st.c)+agreeLine(r):''}
- ${src?`<p class="srcl">${src}${fia?` Fiabilité : <b>${fia}</b>.`:''}</p>`:''}
- ${tg.length||(c&&c.lc&&SRC!=='auto')?`<div>${c.lc&&SRC!=='auto'?`<span class="tagl w">${c.lc.c} personne${c.lc.c>1?'s':''} comptée${c.lc.c>1?'s':''} sur photo ${ago(c.lc.ts)}</span>`:''}${tg.map(([k,n])=>`<span class="tagl w">${TAGS[k]}${n>1?' ×'+n:''}</span>`).join('')}</div>`:''}
- ${tp?`<p class="tip">${tp} <span class="mut" style="font-weight:400">(estimation)</span></p>`:''}
- ${matchLine(r)}
  <h3>Tu y es ? Ça attend combien ?</h3>
  ${c&&can&&SRC!=='auto'?`<p class="note cf">Quelqu'un a dit « ${LV[lvOf(c.b)].n} » ${ago(c.last)}. Toujours vrai ? <button class="chip" data-l="${lvOf(c.b)}">Oui, pareil</button><button class="chip" data-nope>Non, c'est différent</button></p>`:''}
  ${r.dr?`<div class="seg"><button data-z="salle" aria-pressed="${zone==='salle'}">En salle</button><button data-z="drive" aria-pressed="${zone==='drive'}">Au drive</button></div>`:''}
  ${can?gateNote(r.lat,r.lon):''}<div class="lvl">${LV.slice(1).map((l,i)=>`<button class="lv" data-l="${i+1}" style="color:${l.c}" ${can&&gateCan(r.lat,r.lon)?'':'disabled'}><span class="dot" style="background:${l.c};width:18px;height:18px"></span><span style="color:var(--ink)"><b>${l.n}</b><small>${l.w}</small></span></button>`).join('')}</div>
  ${chrono}
  ${extras}
+ ${prof.length?`<div>${prof.map(p=>`<span class="tagl">${p}</span>`).join('')}</div>`:''}
+ ${st.cur&&!st.closed&&SRC!=='auto'?crowdLines(st.c)+agreeLine(r):''}
+ ${src?`<p class="srcl">${src}${fia?` Fiabilité : <b>${fia}</b>.`:''}</p>`:''}
+ ${tg.length||(c&&c.lc&&SRC!=='auto')?`<div>${c.lc&&SRC!=='auto'?`<span class="tagl w">${c.lc.c} personne${c.lc.c>1?'s':''} comptée${c.lc.c>1?'s':''} sur photo ${ago(c.lc.ts)}</span>`:''}${tg.map(([k,n])=>`<span class="tagl w">${TAGS[k]}${n>1?' ×'+n:''}</span>`).join('')}</div>`:''}
+ ${tp?`<p class="tip">${tp} <span class="mut" style="font-weight:400">(estimation)</span></p>`:''}
+ ${matchLine(r)}
  <div class="go"><a href="https://waze.com/ul?ll=${r.lat},${r.lon}&navigate=yes" target="_blank" rel="noopener">Y aller avec Waze</a><a href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}" target="_blank" rel="noopener">Google Maps</a>${ART?'':'<a href="#" data-share role="button">Partager</a>'}</div>
  <details class="more"${MORE?' open':''}><summary>Plus d'infos</summary>${reasons.length?`<p class="srcl">Pourquoi : ${reasons.join(' · ')}.</p>`:''}${SRC!=='man'?`<h3>Aujourd'hui, heure par heure <span class="mut" style="font-weight:400">(estimation)</span></h3>${dayChart(r)}`:''}${attBox(r)}${gardBox(r)}${ART?'':'<p style="margin:14px 0 0"><button class="lnk" data-qr>QR code de ce resto (à imprimer ou envoyer)</button></p>'}${mode==='ro'?'':probBox(r)}</details>`;
  hint()}
@@ -1052,6 +1061,7 @@ function profView(){const vu=store.get('narabu-news-vu')||'',f=d=>new Date(d+'T1
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-helpme>Comment ça marche ?</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2026-11-29',t:'Les plus calmes autour de toi',p:'Sur la carte, les 5 fast-foods ouverts les moins chargés en ce moment près de toi (ou dans la zone affichée). Et sur la fiche d\'un resto, la question « Tu y es ? » arrive tout de suite.'},
  {d:'2026-11-29',t:'Plus de confidentialité',p:'Tes infos ne portent plus ton identifiant mais un code qui change chaque mois. Tu peux couper ta position dans Profil > Réglages, et elle n\'est plus suivie quand tu changes d\'appli.'},
  {d:'2026-11-29',t:'Classement de ta ville',p:'Dans Profil, le classement du mois aussi pour ta ville, pas seulement la France. Et après une info, un bouton pour prévenir tes potes.'},
  {d:'2026-11-29',t:'Défis de la semaine',p:'3 défis chaque lundi (+30 points chacun), ta série de jours, ton impact et l\'historique de tes infos : tout est dans Profil.'},
