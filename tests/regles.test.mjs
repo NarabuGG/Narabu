@@ -28,6 +28,14 @@ test('infos : refusées si mauvaise personne, niveau faux, heure fausse, champ i
   await assertFails(addDoc(collection(anonyme('a'), 'reports'), info('a', { w: 500 })));
   await assertFails(addDoc(collection(personne(), 'reports'), info('a')));
 });
+test('infos : le département (dp) est accepté, mais court et non modifiable', async () => {
+  await assertSucceeds(addDoc(collection(anonyme('a'), 'reports'), info('a', { dp: '35' })));
+  await assertSucceeds(addDoc(collection(anonyme('a'), 'reports'), info('a', { dp: '974' })));
+  await assertFails(addDoc(collection(anonyme('a'), 'reports'), info('a', { dp: 'bretagne' })));
+  await assertFails(addDoc(collection(anonyme('a'), 'reports'), info('a', { dp: 35 })));
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'reports/r2'), info('a', { dp: '35' })));
+  await assertFails(updateDoc(doc(anonyme('a'), 'reports/r2'), { dp: '13' }));
+});
 test('infos : on ne modifie que les détails de sa propre info', async () => {
   await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'reports/r1'), info('a')));
   await assertSucceeds(updateDoc(doc(anonyme('a'), 'reports/r1'), { q: 2, d: 3 }));
