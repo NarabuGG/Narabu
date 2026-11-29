@@ -1,4 +1,5 @@
-# Une fois par semaine : met à jour la liste des restaurants (OpenStreetMap) pour l'onglet Restaurants.
+# Une fois par semaine : met à jour la liste des restaurants (OpenStreetMap) pour l'onglet Restaurants,
+# et les fast-foods des enseignes qui ne sont que dans OpenStreetMap (data/osm-enseignes.json, lu par scripts/restos.py).
 # Source : extraits OpenStreetMap de Geofabrik, région par région (France métropolitaine + outre-mer),
 # téléchargés 6 par 6 et filtrés avec osmium. (Overpass est trop souvent saturé pour toute la France.)
 # Le site est remis en ligne par la mise à jour horaire qui suit.
@@ -26,7 +27,7 @@ jobs:
           n=$1
           for essai in 1 2 3; do
             if curl -fsSL --max-time 1500 -w "$n : %{size_download} octets en %{time_total} s\n" -o $n.osm.pbf "https://download.geofabrik.de/europe/france/$n/$n-latest.osm.pbf"; then
-              osmium tags-filter $n.osm.pbf nwr/amenity=restaurant -o $n-r.osm.pbf -O &&
+              osmium tags-filter $n.osm.pbf nwr/amenity=restaurant,fast_food -o $n-r.osm.pbf -O &&
               osmium export $n-r.osm.pbf --geometry-types=point,polygon --attributes=type,id -f geojsonseq -o $n.geojsonseq -O &&
               { rm -f $n.osm.pbf; echo "$n : $(wc -l < $n.geojsonseq) restos"; exit 0; }
             fi
@@ -40,8 +41,9 @@ jobs:
                guadeloupe martinique guyane reunion mayotte | tr ' ' '\n' | xargs -P 6 -I{} bash un.sh {}
           ls *.echec 2>/dev/null && { echo "Des régions manquent : on garde l'ancienne liste"; exit 1; } || true
       - run: MINI=20000 python3 scripts/restaurants.py /tmp/osm/*.geojsonseq
+      - run: python3 scripts/enseignes_osm.py /tmp/osm/*.geojsonseq   # fast-foods des enseignes absentes des sites officiels (enseignes.js)
       - run: |
           git config user.name "Narabu robot"
           git config user.email "actions@users.noreply.github.com"
-          git add -A data/rs
+          git add -A data/rs data/osm-enseignes.json
           git diff --cached --quiet || (git commit -m "Mise à jour de la liste des restaurants" && git push)
