@@ -6,6 +6,13 @@
 "n": "Parc des Princes",
 "v": "Paris, France"
 },
+"16104": {
+"cap": 29778,
+"lat": 48.1075,
+"lon": -1.71278,
+"n": "Roazhon Park",
+"v": "Rennes, France"
+},
 "16106": {
 "cap": 36178,
 "lat": 43.70528,
@@ -54,6 +61,13 @@
 "lon": 3.58866,
 "n": "Stade de l'Abbé Deschamps",
 "v": "Auxerre, France"
+},
+"16192": {
+"cap": 20400,
+"lat": 48.30756,
+"lon": 4.09846,
+"n": "Stade de l'Aube",
+"v": "Troyes"
 },
 "16243": {
 "cap": 18523,
@@ -181,6 +195,13 @@
 "n": "Stade Marie-Marvingt",
 "v": "Le Mans"
 },
+"27345": {
+"cap": 67394,
+"lat": 43.26972,
+"lon": 5.39583,
+"n": "Orange Vélodrome",
+"v": "Marseille, Bouches-du-Rhône, France"
+},
 "29067": {
 "cap": 18752,
 "lat": 47.46046,
@@ -202,12 +223,26 @@
 "n": "Stade Aimé-Giral",
 "v": "Perpignan"
 },
+"31784": {
+"cap": 4200,
+"lat": 48.83528,
+"lon": 2.25611,
+"n": "Stade Pierre-de-Coubertin Paris",
+"v": "Paris"
+},
 "31805": {
 "cap": 3920,
 "lat": null,
 "lon": null,
 "n": "Le Colisée",
 "v": "28 rue Danièle Casanova, Chartres"
+},
+"31806": {
+"cap": 5000,
+"lat": null,
+"lon": null,
+"n": "Glaz Arena",
+"v": "Parc du Bois de la Justice"
 },
 "31807": {
 "cap": 5795,
@@ -223,6 +258,13 @@
 "n": "Stades de Flandres",
 "v": ""
 },
+"31809": {
+"cap": 4397,
+"lat": null,
+"lon": null,
+"n": "Palais des Sports Andre-Brouat",
+"v": ""
+},
 "31812": {
 "cap": 5516,
 "lat": 45.84746,
@@ -236,6 +278,20 @@
 "lon": null,
 "n": "Palais des sports Rene-Bougnol",
 "v": "1000 Av. du Val de Montferrand, 34090 Montpellier"
+},
+"31814": {
+"cap": 8500,
+"lat": null,
+"lon": null,
+"n": "Arena du Pays Aix",
+"v": ""
+},
+"31815": {
+"cap": 2500,
+"lat": null,
+"lon": null,
+"n": "Palais des sports Jean-Francois-Krakowski",
+"v": ""
 },
 "31817": {
 "cap": 2300,
