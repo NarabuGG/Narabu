@@ -76,6 +76,13 @@
 "n": "Stade Louis II",
 "v": "Fontvieille, Monaco"
 },
+"16416": {
+"cap": 15459,
+"lat": 47.32444,
+"lon": 5.06833,
+"n": "Stade Gaston-Gérard",
+"v": "Dijon, France"
+},
 "16946": {
 "cap": 41965,
 "lat": 45.46083,
@@ -131,6 +138,13 @@
 "lon": 4.83222,
 "n": "Stade de Gerland",
 "v": "Lyon"
+},
+"18273": {
+"cap": 6800,
+"lat": 44.35167,
+"lon": 2.56361,
+"n": "Stade Paul Lignon",
+"v": "Rodez, France"
 },
 "18385": {
 "cap": 38223,
