@@ -142,6 +142,9 @@ async function apprendre() {
   gardiens(rang);
   ecrire('data/classement.json', rang);
   ecrire('data/fiabilite.json', fia);
+  // archive des points vérifiés de chaque mois (mêmes empreintes que le classement) : sert à vérifier les achats visibles par tous
+  let arch; try { arch = lire('data/points.json'); } catch (e) { arch = {}; }
+  arch[rang.mois] = rang.pts; ecrire('data/points.json', arch);
   console.log(`${prises} info(s) apprise(s), ${Object.keys(appris.r).length} resto(s) ajusté(s), ${Object.keys(rang.pts).length} personne(s) au classement.`);
 }
 
@@ -158,6 +161,9 @@ function gardiens(rang) {
 async function noms() {
   let rang; try { rang = lire('data/classement.json'); } catch (e) { return; }
   const n = {}; let jeton = '', pages = 0;
+  // achats visibles par tous (pseudo choisi, fond du pseudo) : affichés seulement si le compte a gagné assez de points vérifiés
+  let arch; try { arch = lire('data/points.json'); } catch (e) { arch = {}; }
+  const verifies = id => Object.entries(arch).reduce((t, [m, pts]) => { const [y, mo] = m.split('-'); const c = crypto.createHash('sha256').update(id + '|' + y + '-' + Number(mo)).digest('hex'); return t + (pts[crypto.createHash('sha256').update(c).digest('hex').slice(0, 10)] || 0); }, 0);
   do {
     const r = await fetch(`${DOCS}/profils?pageSize=300${apiKey ? '&key=' + apiKey : ''}${jeton ? '&pageToken=' + encodeURIComponent(jeton) : ''}`);
     if (!r.ok) { console.log(`Pseudos sautés : Firebase a répondu ${r.status}.`); return; }
@@ -165,6 +171,8 @@ async function noms() {
     for (const d of j.documents || []) {
       const f = d.fields || {}, a = val(f.a), b = val(f.n), c = val(f.c), id = d.name.split('/').pop();
       if (![a, b, c].every(Number.isInteger) || a < -1 || a > 11 || b < -1 || b > 11 || c < 0 || c > 5) continue;
+      const cout = (a >= 0 && b >= 0 ? NOM_PRIX : 0) + CADRE_PRIX[c];
+      if (cout && !createur(id) && verifies(id) < cout) continue;      // achat non couvert par de vrais points : pseudo et fond par défaut
       n[crypto.createHash('sha256').update(codeMois(id)).digest('hex').slice(0, 10)] = [a, b, c];
     }
     jeton = j.nextPageToken || ''; pages++;
@@ -175,6 +183,10 @@ async function noms() {
   console.log(`${Object.keys(n).length} pseudo(s) choisi(s) dans la boutique.`);
 }
 
+// prix de la boutique (comme carte.html) : pseudo choisi, puis fonds cad0 à cad5
+const NOM_PRIX = 100, CADRE_PRIX = [0, 80, 130, 180, 260, 420];
+// compte du créateur du site (empreinte de son identifiant, comme OWNH dans la page test)
+const createur = id => crypto.createHash('sha256').update(id).digest('hex').startsWith('01a70204cb093e5f');
 // code du mois d'un compte, comme carte.html et firestore.rules : SHA-256 de « compte|année-mois » (UTC)
 function codeMois(id) { const d = new Date(); return crypto.createHash('sha256').update(id + '|' + d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1)).digest('hex'); }
 
