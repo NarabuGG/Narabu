@@ -78,7 +78,9 @@ service cloud.firestore {
         && request.resource.data.ts is number
         && request.resource.data.ts > request.time.toMillis() - 300000
         && request.resource.data.ts < request.time.toMillis() + 300000
-        && lim('_p').t == request.time;
+        && lim('_p').t == request.time
+        // comptent dans les 40 infos du jour, comme les autres
+        && lim('_j').t == request.time;
       allow delete: if request.auth != null
         && resource.data.ts < request.time.toMillis() - 5184000000;
     }
