@@ -16,8 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link href="polices.css" rel="stylesheet">
 <style>
 :root{--red:#c6060a;--red2:#8f0004;--yel:#ffc53d;--ink:#1d1d1f;--mut:#5f6368;--bg:#fff;--line:#ececec;--card:#fff;
  --ok:#1e9e5a;--mid:#ef8a17;--hot:#d93025;--cream:#fff6dc;--mint:#e6f5ec;--night:#121417;--hl:#c6060a}
@@ -406,7 +405,7 @@ footer a{color:var(--mut)}
  if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js?sri" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous" defer></script>
 <script src="anim.js" defer></script>
 </body>
 </html>
