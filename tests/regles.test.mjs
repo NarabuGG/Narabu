@@ -124,6 +124,26 @@ test('faux signalements : une seule info par resto toutes les 10 minutes', async
   await assertSucceeds(envoi('q2', 'reports', info('q2')));
   await assertFails(setDoc(doc(anonyme('q3'), 'lim/q4_q_m1013'), { t: serverTimestamp() }));
 });
+// salle et drive : une info chacun dans les 10 min (lim/<compte>_q_<resto>_d pour le drive)
+const envoiZ = (uid, data, cle = data.r + (data.z === 'drive' ? '_d' : ''), db = anonyme(uid)) => {
+  const b = writeBatch(db); b.set(doc(collection(db, 'reports')), data); b.set(doc(db, 'lim/' + uid + '_f'), { t: serverTimestamp() });
+  const v = (N.get(uid) || 0) + 1; N.set(uid, v); b.set(doc(db, 'lim/' + uid + '_j'), { t: serverTimestamp(), j: JOUR, n: v });
+  b.set(doc(db, 'lim/' + uid + '_q_' + cle), { t: serverTimestamp() }); return b.commit();
+};
+test('salle et drive : une info pour chacun dans les 10 minutes, pas deux pour le drive', async () => {
+  const vieux = ms => ({ t: Timestamp.fromMillis(Date.now() - ms) });
+  // la salle a été donnée il y a 5 min : une info drive passe
+  await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await setDoc(doc(f, 'lim/d1_f'), vieux(60e3)); await setDoc(doc(f, 'lim/d1_q_m1013'), vieux(5 * 60e3)); });
+  await assertSucceeds(envoiZ('d1', info('d1', { z: 'drive' })));
+  // un 2e drive 5 min après : refusé
+  await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await setDoc(doc(f, 'lim/d1_f'), vieux(60e3)); await setDoc(doc(f, 'lim/d1_q_m1013_d'), vieux(5 * 60e3)); });
+  await assertFails(envoiZ('d1', info('d1', { z: 'drive' })));
+  // une info salle ne peut pas passer avec la clé du drive
+  await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await setDoc(doc(f, 'lim/d2_f'), vieux(60e3)); await setDoc(doc(f, 'lim/d2_q_m1013'), vieux(5 * 60e3)); });
+  await assertFails(envoiZ('d2', info('d2', { z: 'salle' }), 'm1013_d'));
+  // ancienne version du site (drive envoyé avec la clé sans _d) : toujours acceptée
+  await assertSucceeds(envoi('d3', 'reports', info('d3', { z: 'drive' })));
+});
 test('faux signalements : 40 infos par jour au plus, compteur remis à zéro le lendemain', async () => {
   const pose = (uid, d) => env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'lim/' + uid + '_j'), { t: Timestamp.fromMillis(Date.now() - 60e3), ...d }));
   await pose('j1', { j: JOUR, n: 40 });
