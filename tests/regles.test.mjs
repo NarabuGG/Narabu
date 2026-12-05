@@ -23,7 +23,7 @@ const code = uid => crypto.createHash('sha256').update(uid + '|' + MOIS).digest(
 const N = new Map();
 const envoi = (uid, col, data, k = 'f', db = anonyme(uid), n) => {
   const b = writeBatch(db); b.set(doc(collection(db, col)), data); b.set(doc(db, 'lim/' + uid + '_' + k), { t: serverTimestamp() });
-  if (k === 'f' || k === 'r') { const v = n ?? (N.get(uid) || 0) + 1; N.set(uid, v); b.set(doc(db, 'lim/' + uid + '_j'), { t: serverTimestamp(), j: JOUR, n: v }); }
+  if (k === 'f' || k === 'r' || k === 'p') { const v = n ?? (N.get(uid) || 0) + 1; N.set(uid, v); b.set(doc(db, 'lim/' + uid + '_j'), { t: serverTimestamp(), j: JOUR, n: v }); }
   if (k === 'f') b.set(doc(db, 'lim/' + uid + '_q_' + data.r), { t: serverTimestamp() });
   return b.commit();
 };
@@ -80,8 +80,9 @@ test('chrono : heure du serveur obligatoire au départ, temps donné une seule f
   // les autres détails restent modifiables
   await assertSucceeds(updateDoc(doc(anonyme('a'), 'reports/k1'), { d: 2, q: 1 }));
 });
-test('problèmes signalés : envoi possible, lecture impossible', async () => {
+test('problèmes signalés : envoi possible, lecture impossible, comptent dans les 40 infos du jour', async () => {
   await assertSucceeds(envoi('a', 'problemes', { r: 'm1013', k: 2, ts: Date.now(), u: 'a' }, 'p'));
+  await assertFails(envoi('pj', 'problemes', { r: 'm1013', k: 2, ts: Date.now(), u: 'pj' }, 'p', anonyme('pj'), 41));
   await assertFails(getDoc(doc(anonyme('a'), 'problemes/x')));
 });
 test('comptes : seulement le propriétaire, et pas un compte anonyme', async () => {
