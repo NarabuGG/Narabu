@@ -16,8 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/restos.py
-      - run: python3 scripts/villes.py   # pages par ville + sitemap.xml
-      - run: |
+      # même si la source des restos est en panne (liste gardée telle quelle), les pages des villes sont refaites
+      - if: ${{ !cancelled() }}
+        run: python3 scripts/villes.py   # pages par ville + sitemap.xml
+      - if: ${{ !cancelled() }}
+        run: |
           git config user.name "Narabu robot"
           git config user.email "actions@users.noreply.github.com"
           git add data villes sitemap.xml
