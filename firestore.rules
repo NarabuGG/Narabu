@@ -18,7 +18,7 @@ service cloud.firestore {
       allow read: if true;
       // une info = un resto, un niveau 1 à 3, l'heure du moment, et rien d'autre
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['v','r','l','z','ts','u','tg','p','g','w','q','c','d','dp'])
+        && request.resource.data.keys().hasOnly(['v','r','l','z','ts','u','tg','p','g','w','q','c','d','dp','st'])
         && request.resource.data.u == codeMois()
         && request.resource.data.r is string && request.resource.data.r.size() < 40
         && request.resource.data.l in [1, 2, 3]
@@ -37,6 +37,8 @@ service cloud.firestore {
         && request.resource.data.get('d', 0) in [0, 1, 2, 3, 4, 5]
         // département du resto (sert à n'écouter que la zone regardée), facultatif
         && request.resource.data.get('dp', '') is string && request.resource.data.get('dp', '').size() <= 3
+        // heure du serveur au moment de l'info (facultatif) : c'est elle qui démarre le chrono « Ma commande est prête »
+        && (!('st' in request.resource.data) || request.resource.data.st == request.time)
         // anti-abus : l'info part avec lim/<compte>_f (15 s), lim/<compte>_q_<resto> (10 min) et le compteur du jour (voir plus bas)
         && lim('_f').t == request.time
         // salle : lim/<compte>_q_<resto> ; drive : lim/<compte>_q_<resto>_d (une info salle ET une info drive possibles en 10 min)
@@ -46,7 +48,15 @@ service cloud.firestore {
       // on ne peut modifier que les détails de sa propre info
       allow update: if request.auth != null
         && resource.data.u == codeMois()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tg', 'p', 'q', 'c', 'd'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tg', 'p', 'q', 'c', 'd', 'w', 'wv'])
+        // chrono : le temps (w, en minutes) ne se donne qu'une fois, avec l'heure du serveur (wv), et jamais plus long
+        // que le temps vraiment écoulé depuis l'info (st, heure du serveur). Impossible d'annoncer 12 min au bout de 10 s.
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['w', 'wv'])
+            || (resource.data.get('w', 0) == 0
+                && 'st' in resource.data
+                && request.resource.data.w is int && request.resource.data.w >= 1 && request.resource.data.w <= 90
+                && request.resource.data.wv == request.time
+                && request.time >= resource.data.st + duration.value(request.resource.data.w * 60 - 30, 's')))
         && request.resource.data.tg is list && request.resource.data.tg.size() <= 6
         && request.resource.data.p in [0, 1, 2, 3, 4, 5]
         && request.resource.data.get('q', 0) in [0, 1, 2, 3, 4]
