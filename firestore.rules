@@ -39,7 +39,9 @@ service cloud.firestore {
         && request.resource.data.get('dp', '') is string && request.resource.data.get('dp', '').size() <= 3
         // anti-abus : l'info part avec lim/<compte>_f (15 s), lim/<compte>_q_<resto> (10 min) et le compteur du jour (voir plus bas)
         && lim('_f').t == request.time
-        && lim('_q_' + request.resource.data.r).t == request.time
+        // salle : lim/<compte>_q_<resto> ; drive : lim/<compte>_q_<resto>_d (une info salle ET une info drive possibles en 10 min)
+        && (lim('_q_' + request.resource.data.r).t == request.time
+            || (request.resource.data.z == 'drive' && lim('_q_' + request.resource.data.r + '_d').t == request.time))
         && lim('_j').t == request.time;
       // on ne peut modifier que les détails de sa propre info
       allow update: if request.auth != null
@@ -104,9 +106,9 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['t'])
         && request.resource.data.t == request.time
         && (resource == null || request.time > resource.data.t + duration.value(15, 's'));
-      // une seule info par resto toutes les 10 minutes (lim/<compte>_q_<resto>)
+      // une seule info par resto (et par zone : _d = drive) toutes les 10 minutes (lim/<compte>_q_<resto>[_d])
       allow create, update: if request.auth != null
-        && id.matches(request.auth.uid + '_q_[A-Za-z0-9:_-]{1,40}')
+        && id.matches(request.auth.uid + '_q_[A-Za-z0-9:_-]{1,44}')
         && request.resource.data.keys().hasOnly(['t'])
         && request.resource.data.t == request.time
         && (resource == null || request.time > resource.data.t + duration.value(10, 'm'));
