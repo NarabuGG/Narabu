@@ -84,9 +84,7 @@ def page(titre, desc, canon, corps, ld, racine='../'):
 <link rel="icon" href="{racine}icons/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="{racine}icons/apple-touch-icon.png">
 <link rel="manifest" href="{racine}manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link href="{racine}polices.css" rel="stylesheet">
 <style>{STYLE}</style>
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False, separators=(',', ':'))}</script>
 </head>
