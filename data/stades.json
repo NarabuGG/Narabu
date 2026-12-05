@@ -167,6 +167,13 @@
 "n": "Stade de la Rabine",
 "v": "Vannes"
 },
+"20354": {
+"cap": 17500,
+"lat": 43.11889,
+"lon": 5.93667,
+"n": "Stade Mayol",
+"v": "Toulon"
+},
 "20364": {
 "cap": 34462,
 "lat": 44.82917,
@@ -181,6 +188,13 @@
 "n": "Stade Marcel-Michelin",
 "v": "Clermont-Ferrand, France"
 },
+"20617": {
+"cap": 14588,
+"lat": 43.30944,
+"lon": -0.31694,
+"n": "Stade du Hameau",
+"v": "Pau"
+},
 "23521": {
 "cap": 16700,
 "lat": 46.15806,
@@ -188,12 +202,33 @@
 "n": "Stade Marcel-Deflandre",
 "v": "La Rochelle"
 },
+"23523": {
+"cap": 12300,
+"lat": 43.61083,
+"lon": 2.25278,
+"n": "Stade Pierre-Fabre",
+"v": "Castres"
+},
+"23524": {
+"cap": 14700,
+"lat": 43.59306,
+"lon": 3.84972,
+"n": "Stade Yves-du-Manoir",
+"v": "Montpellier, France"
+},
 "23525": {
 "cap": 30680,
 "lat": 48.8958,
 "lon": 2.2302,
 "n": "Paris La Défense Arena",
 "v": "Nanterre, Paris"
+},
+"23527": {
+"cap": 19500,
+"lat": 43.62194,
+"lon": 1.41611,
+"n": "Stade Ernest-Wallon",
+"v": "Toulouse"
 },
 "23528": {
 "cap": 20000,
