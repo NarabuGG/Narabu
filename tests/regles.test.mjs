@@ -83,6 +83,7 @@ test('chrono : heure du serveur obligatoire au départ, temps donné une seule f
 test('problèmes signalés : envoi possible, lecture impossible, comptent dans les 40 infos du jour', async () => {
   await assertSucceeds(envoi('a', 'problemes', { r: 'm1013', k: 2, ts: Date.now(), u: 'a' }, 'p'));
   await assertFails(envoi('pj', 'problemes', { r: 'm1013', k: 2, ts: Date.now(), u: 'pj' }, 'p', anonyme('pj'), 41));
+  { const db = anonyme('pk'), b = writeBatch(db); b.set(doc(collection(db, 'problemes')), { r: 'm1013', k: 2, ts: Date.now(), u: 'pk' }); b.set(doc(db, 'lim/pk_p'), { t: serverTimestamp() }); await assertFails(b.commit()); }
   await assertFails(getDoc(doc(anonyme('a'), 'problemes/x')));
 });
 test('comptes : seulement le propriétaire, et pas un compte anonyme', async () => {
