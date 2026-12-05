@@ -167,6 +167,13 @@
 "n": "Stade de la Rabine",
 "v": "Vannes"
 },
+"20115": {
+"cap": 0,
+"lat": null,
+"lon": null,
+"n": "Palais des Sports de Pau",
+"v": "Pau, France"
+},
 "20354": {
 "cap": 17500,
 "lat": 43.11889,
@@ -362,6 +369,13 @@
 "lon": 2.5701,
 "n": "Palais des sports Tremblay-en-France",
 "v": "Tremblay-en-France"
+},
+"31953": {
+"cap": 5141,
+"lat": 46.18639,
+"lon": 5.24778,
+"n": "Ekinox",
+"v": "Bourg-en-Bresse"
 },
 "31957": {
 "cap": 6035,
