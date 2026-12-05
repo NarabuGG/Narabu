@@ -43,8 +43,11 @@ const CORE = { m: 'bu', b: 'bu', k: 'po', q: 'bu', o: 'ta', f: 'bu', p: 'po', c:
 restos.forEach((o, i) => { parId[o[0] + o[10]] = { f: feat[i] || Array(12).fill(0), z: M.ZONE[o[7]] || null, dr: o[9], b: o[0], cat: CATB[o[0]] || CORE[o[0]] || null }; });
 
 const maintenant = Date.now(), jusque = maintenant - ATTENTE;
+const PTS_JOUR = 12;                        // infos comptées au classement par personne et par jour (la base en accepte 40)
+// chrono vérifié : la base a gardé l'heure du serveur au départ (st) et quand le temps a été donné (wv), et le temps tient dedans
+const chronoOk = x => x.w > 0 && x.w <= 90 && typeof x.st === 'number' && typeof x.wv === 'number' && x.wv - x.st >= x.w * 60e3 - 30e3;
 const val = v => v == null ? null : 'integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue : 'stringValue' in v ? v.stringValue
-  : 'arrayValue' in v ? (v.arrayValue.values || []).map(val) : null;
+  : 'arrayValue' in v ? (v.arrayValue.values || []).map(val) : 'timestampValue' in v ? Date.parse(v.timestampValue) : null;
 const entier = n => ({ integerValue: String(Math.floor(n)) });
 async function chercher(filtres, limite, jeton, col = 'reports') {
   const requete = { structuredQuery: { from: [{ collectionId: col }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'ASCENDING' }], limit: limite,
@@ -80,12 +83,35 @@ async function apprendre() {
   let rang; try { rang = lire('data/classement.json'); } catch (e) { rang = {}; }
   if (rang.mois !== moisDe(maintenant) || !rang.pts) rang = { mois: moisDe(maintenant), pts: {} };
   const dernier = {};                         // une seule info comptée par personne et par resto toutes les 30 minutes
+  const parJour = {};                        // au plus PTS_JOUR infos comptées par personne et par jour au classement
+  // fiabilité des chronos : combien de fois le temps d'une personne a été contredit par au moins 3 autres (remis à zéro chaque mois).
+  // Clé = empreinte à part (pas celle du classement) : personne ne peut relier ce compteur à un pseudo.
+  let fia; try { fia = lire('data/fiabilite.json'); } catch (e) { fia = {}; }
+  if (fia.mois !== rang.mois || !fia.s) fia = { mois: rang.mois, s: {} };
+  const cleF = u => crypto.createHash('sha256').update('s|' + u).digest('hex').slice(0, 12);
+  // minutes données pour chaque info (chrono vérifié, sinon temps de commande), pour comparer avec les autres au même moment
+  const minutesDe = x => { const w = chronoOk(x) ? x.w : 0; return w || (x.w > 0 && x.w <= 90 ? x.w : 0) || ([1, 2, 3, 4, 5].includes(x.d) && M.DMID ? M.DMID[x.d] : 0); };
+  const bizarre = new Set();
+  for (const x of nouvelles) {
+    const m = minutesDe(x); if (!m) continue;
+    const autres = nouvelles.filter(y => y !== x && y.r === x.r && (y.z || 'salle') === (x.z || 'salle') && y.u !== x.u && Math.abs(y.ts - x.ts) <= 30 * 60e3).map(minutesDe).filter(v => v > 0).sort((a, b) => a - b);
+    if (autres.length < 3) continue;          // seul ou presque : on ne peut rien conclure, on ne touche à rien
+    const med = autres[Math.floor(autres.length / 2)];
+    if (Math.abs(m - med) > Math.max(5, 0.6 * med)) bizarre.add(x);
+  }
 
   let prises = 0;
   for (const x of nouvelles) {
     const r = parId[x.r];
     if (!r || ![1, 2, 3].includes(x.l) || typeof x.ts !== 'number') continue;
-    const info = { l: x.l, tg: Array.isArray(x.tg) ? x.tg.filter(t => typeof t === 'string') : [], g: x.g, w: x.w > 0 && x.w <= 90 ? x.w : 0, q: [1, 2, 3, 4].includes(x.q) ? x.q : 0, c: x.c > 0 && x.c <= 300 ? x.c : 0, d: [1, 2, 3, 4, 5].includes(x.d) ? x.d : 0 };
+    // chrono vérifié par la base (heure du serveur au départ et à l'arrivée) : sinon le temps compte comme un temps donné après coup
+    const wOk = chronoOk(x), wBrut = x.w > 0 && x.w <= 90 ? x.w : 0;
+    const info = { l: x.l, tg: Array.isArray(x.tg) ? x.tg.filter(t => typeof t === 'string') : [], g: x.g, w: wOk ? wBrut : 0, q: [1, 2, 3, 4].includes(x.q) ? x.q : 0, c: x.c > 0 && x.c <= 300 ? x.c : 0, d: [1, 2, 3, 4, 5].includes(x.d) ? x.d : 0 };
+    if (!info.w && wBrut && !info.d) info.d = wBrut < 3 ? 1 : wBrut < 6 ? 2 : wBrut < 10 ? 3 : wBrut < 15 ? 4 : 5;
+    const kF = typeof x.u === 'string' ? cleF(x.u) : '', douteux = bizarre.has(x) || (fia.s[kF] || 0) >= 3;
+    if (bizarre.has(x) && kF) fia.s[kF] = (fia.s[kF] || 0) + 1;
+    // points : pas de bonus de temps pour un chrono non vérifié, de moins de 2 min, contredit par les autres ou d'un compte souvent contredit
+    const infoPts = { ...info, w: info.w >= 2 && !douteux ? info.w : 0, d: wOk || wBrut || douteux ? 0 : info.d };
     if (info.g === -1) continue;      // info donnée à plus de 500 m du resto : elle ne sert pas à corriger l'estimation
     const poids = M.wG(info), ecart = M.bRep(info) - M.auto(r, new Date(x.ts));
     const a = appris.r[x.r] || (appris.r[x.r] = [0, 0, 0, 0]);      // [poids total, somme des écarts, nb de comptages, somme des capacités]
@@ -94,14 +120,15 @@ async function apprendre() {
     if (personnes) { a[2] += 1; a[3] += personnes / Math.max(0.2, M.bRep(info)); }
     prises++;
     const minutes = info.w || (info.d && M.DMID ? M.DMID[info.d] : 0);      // chrono (le plus précis), sinon temps de commande donné
-    if (minutes > 0) { const pa = info.w ? 1 : 0.6, h = new Date(x.ts).getHours(), e = att.r[x.r] || (att.r[x.r] = {}), s = e[h] || (e[h] = [0, 0]); s[0] += pa; s[1] += pa * minutes; }
+    if (minutes > 0) { const pa = (info.w ? 1 : 0.6) * (douteux ? 0.2 : 1), h = new Date(x.ts).getHours(), e = att.r[x.r] || (att.r[x.r] = {}), s = e[h] || (e[h] = [0, 0]); s[0] += pa; s[1] += pa * minutes; }
     if (typeof x.u === 'string' && x.u.length > 5 && moisDe(x.ts) === rang.mois) {
       const cleU = x.u + '|' + x.r;
-      if (!dernier[cleU] || x.ts - dernier[cleU] >= 30 * 60e3) {
-        dernier[cleU] = x.ts;
+      const cleJ = x.u + '|' + new Date(x.ts).toDateString();
+      if ((!dernier[cleU] || x.ts - dernier[cleU] >= 30 * 60e3) && (parJour[cleJ] || 0) < PTS_JOUR) {
+        dernier[cleU] = x.ts; parJour[cleJ] = (parJour[cleJ] || 0) + 1;
         const h = crypto.createHash('sha256').update(x.u).digest('hex').slice(0, 10);   // l'identifiant n'est jamais publié, seulement cette empreinte
-        rang.pts[h] = (rang.pts[h] || 0) + M.ptsOf(info);
-        if (info.g !== -1) { const gp = rang.gp || (rang.gp = {}), pr = gp[x.r] || (gp[x.r] = {}); pr[h] = (pr[h] || 0) + M.ptsOf(info); }
+        rang.pts[h] = (rang.pts[h] || 0) + M.ptsOf(infoPts);
+        if (info.g !== -1) { const gp = rang.gp || (rang.gp = {}), pr = gp[x.r] || (gp[x.r] = {}); pr[h] = (pr[h] || 0) + M.ptsOf(infoPts); }
       }
     }
   }
@@ -114,6 +141,7 @@ async function apprendre() {
   rang.maj = jusque;
   gardiens(rang);
   ecrire('data/classement.json', rang);
+  ecrire('data/fiabilite.json', fia);
   console.log(`${prises} info(s) apprise(s), ${Object.keys(appris.r).length} resto(s) ajusté(s), ${Object.keys(rang.pts).length} personne(s) au classement.`);
 }
 
