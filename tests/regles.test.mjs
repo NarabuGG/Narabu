@@ -57,6 +57,29 @@ test('infos : on ne modifie que les détails de sa propre info', async () => {
   await assertFails(updateDoc(doc(anonyme('b'), 'reports/r1'), { q: 1 }));
   await assertFails(deleteDoc(doc(anonyme('a'), 'reports/r1')));
 });
+test('chrono : heure du serveur obligatoire au départ, temps donné une seule fois et jamais plus long que le temps écoulé', async () => {
+  await assertSucceeds(envoi('c1', 'reports', info('c1', { st: serverTimestamp() })));
+  await assertFails(envoi('c2', 'reports', info('c2', { st: Timestamp.fromMillis(Date.now() - 600e3) })));
+  await assertFails(envoi('c3', 'reports', info('c3', { st: serverTimestamp(), wv: serverTimestamp() })));
+  const ilya = m => Timestamp.fromMillis(Date.now() - m * 60e3);
+  // info donnée il y a 10 min : 5 min passe, 15 min est refusé
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'reports/k1'), info('a', { st: ilya(10) })));
+  await assertFails(updateDoc(doc(anonyme('a'), 'reports/k1'), { w: 15, wv: serverTimestamp() }));
+  await assertFails(updateDoc(doc(anonyme('a'), 'reports/k1'), { w: 5 }));
+  await assertFails(updateDoc(doc(anonyme('a'), 'reports/k1'), { w: 5, wv: ilya(1) }));
+  await assertFails(updateDoc(doc(anonyme('b'), 'reports/k1'), { w: 5, wv: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(anonyme('a'), 'reports/k1'), { w: 5, wv: serverTimestamp() }));
+  // une seule fois
+  await assertFails(updateDoc(doc(anonyme('a'), 'reports/k1'), { w: 6, wv: serverTimestamp() }));
+  // info qui vient d'être donnée : même 1 min est refusée (2 s de chrono = triche)
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'reports/k2'), info('a', { st: Timestamp.now() })));
+  await assertFails(updateDoc(doc(anonyme('a'), 'reports/k2'), { w: 1, wv: serverTimestamp() }));
+  // ancienne info sans heure du serveur : pas de chrono possible
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'reports/k3'), info('a')));
+  await assertFails(updateDoc(doc(anonyme('a'), 'reports/k3'), { w: 2, wv: serverTimestamp() }));
+  // les autres détails restent modifiables
+  await assertSucceeds(updateDoc(doc(anonyme('a'), 'reports/k1'), { d: 2, q: 1 }));
+});
 test('problèmes signalés : envoi possible, lecture impossible', async () => {
   await assertSucceeds(envoi('a', 'problemes', { r: 'm1013', k: 2, ts: Date.now(), u: 'a' }, 'p'));
   await assertFails(getDoc(doc(anonyme('a'), 'problemes/x')));
