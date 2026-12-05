@@ -38,7 +38,9 @@ const restos = lire('data/restos.json'), feat = lire('data/feat.json'), parId = 
 // type de chaque enseigne (enseignes.js) : la carte et l'apprentissage utilisent le même profil horaire
 const ENS = (() => { try { const t = fs.readFileSync(path.join(RACINE, 'enseignes.js'), 'utf8'); return JSON.parse(t.slice(t.indexOf('window.NARABU_ENS=') + 18).trim().replace(/;$/, '')); } catch (e) { return { br: [] }; } })();
 const CATB = Object.fromEntries(ENS.br.map(e => [e.k, e.cat]));
-restos.forEach((o, i) => { parId[o[0] + o[10]] = { f: feat[i] || Array(12).fill(0), z: M.ZONE[o[7]] || null, dr: o[9], cat: CATB[o[0]] || null }; });
+// enseignes de base, écrites directement dans la carte (même type que sur le site)
+const CORE = { m: 'bu', b: 'bu', k: 'po', q: 'bu', o: 'ta', f: 'bu', p: 'po', c: 'po', t: 'ta', i: 'bu' };
+restos.forEach((o, i) => { parId[o[0] + o[10]] = { f: feat[i] || Array(12).fill(0), z: M.ZONE[o[7]] || null, dr: o[9], b: o[0], cat: CATB[o[0]] || CORE[o[0]] || null }; });
 
 const maintenant = Date.now(), jusque = maintenant - ATTENTE;
 const val = v => v == null ? null : 'integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue : 'stringValue' in v ? v.stringValue
