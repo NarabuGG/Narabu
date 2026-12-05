@@ -30,11 +30,14 @@ const G=(t,m,s)=>Math.exp(-((t-m)**2)/(2*s*s));
 const slot=d=>{let t=d.getHours()+d.getMinutes()/60,day=d;if(t<5){t+=24;day=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1)}return[t,day]};
 /* remplissage estimé entre 0 (vide) et 1.1 (débordé). r.f = [école, campus, gare, commerces, sorties, tourisme, bureaux, sport, autoroute, densité, fast-foods voisins] */
 /* profil horaire par type d'enseigne (enseignes.js) : multiplie [midi, après-midi, soir, nuit, matin].
-   Burgers, poulet, tacos : le profil de base ci-dessus. Hypothèses de départ, corrigées ensuite par les infos des gens. */
-const PROF={kb:[1,1,1,1.2,0],pz:[.8,.4,1.25,.8,0],as:[1.2,.3,.9,.3,0],sa:[1.35,.5,.35,.1,.8],bo:[1.1,.7,.35,0,6],ca:[.8,1.1,.3,0,5],de:[.35,1.8,.7,.4,0],au:[.9,.6,.8,0,0]};
+   L'après-midi (goûter, desserts) remplit surtout McDo, BK et Quick ; un tacos ou un kebab reste presque vide à 16h,
+   même quand la rue est pleine. Hypothèses de départ, corrigées ensuite par les infos des gens. */
+const PROF={bu:[1,.5,1,1,1],po:[1,.6,1,1,1],ta:[1,.35,1,1,1],kb:[1,.4,1,1.2,0],pz:[.8,.4,1.25,.8,0],as:[1.2,.3,.9,.3,0],sa:[1.35,.5,.35,.1,.8],bo:[1.1,.7,.35,0,6],ca:[.8,1.1,.3,0,5],de:[.35,1.8,.7,.4,0],au:[.9,.6,.8,0,0]};
+/* après-midi propre à quelques enseignes (remplace celui de leur type) */
+const PROFB={m:1,b:1,q:1,k:.8};
 function auto(r,d){const [t,day]=slot(d),c=ctx(day,r.z),[sch,uni,sta,shop,night,tour,work,,hw,dens,nff]=r.f;
  let [L,A,D,N,M]=WK[c.eff],fl=.05,ex=0,all=1;const wd=c.eff>=1&&c.eff<=5;
- const pf=PROF[r.cat];if(pf){L*=pf[0];A*=pf[1];D*=pf[2];N*=pf[3];M*=pf[4]}
+ const pf=PROF[r.cat],af=PROFB[r.b]!=null?PROFB[r.b]:pf?pf[1]:1;if(pf){L*=pf[0];D*=pf[2];N*=pf[3];M*=pf[4]}A*=af;
  if(c.school){L*=1+.22*sch;A*=1+.5*sch;if(c.dow===3)A*=1+.3*sch}                       /* sortie des cours, mercredi après-midi */
  if(wd&&!c.summer){L*=1+.18*uni;D*=1+.1*uni;N*=1+(c.dow===4?.6:.3)*uni}                 /* étudiants, jeudi soir */
  if(wd){M*=1+1.5*sta;ex+=.3*sta*G(t,18,1)}                                             /* trains du matin et du soir */
@@ -50,7 +53,7 @@ function auto(r,d){const [t,day]=slot(d),c=ctx(day,r.z),[sch,uni,sta,shop,night,
  fl+=.1*hw;if(c.hol&&c.dow===6)all*=1+.5*hw;if(c.preHol&&c.dow===5)D*=1+.4*hw;if(c.dow===5||c.eff===0)D*=1+.2*hw;   /* départs et retours */
  if(r.dr){D*=1.08;N*=1.15}
  if(c.quiet)all*=.6;                                                                   /* 25 décembre, 1er janvier */
- L=Math.min(L,WK[c.eff][0]*1.45*(pf?pf[0]:1));D=Math.min(D,WK[c.eff][2]*1.45*(pf?pf[2]:1));                           /* les bonus ne s'empilent pas sans limite */
+ L=Math.min(L,WK[c.eff][0]*1.45*(pf?pf[0]:1));A=Math.min(A,WK[c.eff][1]*1.45*af);D=Math.min(D,WK[c.eff][2]*1.45*(pf?pf[2]:1));                           /* les bonus ne s'empilent pas sans limite */
  const base=L*G(t,12.6,.75)+A*G(t,16.4,1.1)+D*G(t,19.8,1)+N*G(t,23.3,1.3)+M*G(t,8.5,1)+ex+fl;
  return Math.max(0,Math.min(1.1,base*all*(.66+.2*dens+.05*Math.min(1,nff/15))))}
 const lvOf=b=>b<.42?1:b<.82?2:3;
