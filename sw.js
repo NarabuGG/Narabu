@@ -3,7 +3,7 @@
 //  - pages et données qui changent souvent (carte.html, infos, classement…) : réseau d'abord, copie gardée si le réseau coupe ;
 //  - images, icônes, cases des restaurants, polices de la carte : copie gardée tout de suite, mise à jour en arrière-plan ;
 //  - outils externes avec numéro de version dans l'adresse (MapLibre, Firebase, GSAP) : ils ne changent jamais, copie gardée.
-const CACHE = 'narabu-v11';
+const CACHE = 'narabu-v12';
 const OUTILS = /^https:\/\/(cdnjs\.cloudflare\.com\/ajax\/libs\/[^/]+\/\d|cdn\.jsdelivr\.net\/npm\/[^/]+@\d|www\.gstatic\.com\/firebasejs\/\d)/;
 const STABLE = /\/(icons|img)\/|\/data\/rs\/|\.(png|webp|jpg|svg|woff2?)$/;
 self.addEventListener('install', () => self.skipWaiting());
