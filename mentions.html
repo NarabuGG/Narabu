@@ -26,7 +26,7 @@ mark{background:#ffe9a8;color:#3a2a00;padding:0 3px;border-radius:3px}
 <main>
 <a class="back" href="./">← Retour à Narabu</a>
 <h1>Mentions légales et confidentialité</h1>
-<p class="mut">Dernière mise à jour : 22 novembre 2026</p>
+<p class="mut">Dernière mise à jour : 5 décembre 2026</p>
 
 <h2>Qui édite ce site</h2>
 <!-- Deux possibilités, garde celle qui te correspond et supprime l'autre.
@@ -54,12 +54,14 @@ mark{background:#ffe9a8;color:#3a2a00;padding:0 3px;border-radius:3px}
 <tr><th>Donnée</th><th>À quoi elle sert</th><th>Combien de temps</th></tr>
 <tr><td>Identifiant anonyme, créé automatiquement à ta première visite</td><td>Limiter les abus et calculer le classement. Il n'est jamais publié : tes signalements portent seulement un <b>code du mois</b> (une empreinte de ton identifiant et du mois en cours, impossible à retourner), qui change chaque mois. On ne peut donc pas suivre une même personne d'un mois à l'autre</td><td>Tant que tu n'effaces pas les données du site dans ton navigateur</td></tr>
 <tr><td>Compteurs anti-abus : heure de ta dernière info, de ta dernière info sur chaque restaurant, nombre d'infos du jour</td><td>Limiter les faux signalements (voir plus bas)</td><td>Remplacés à chaque nouvelle info</td></tr>
-<tr><td>Tes signalements : restaurant, niveau d'affluence, heure, détails facultatifs (file, nombre de personnes, attente chronométrée)</td><td>Afficher l'affluence à tous les visiteurs et améliorer l'estimation</td><td>60 jours, puis suppression automatique</td></tr>
+<tr><td>Tes signalements : restaurant, niveau d'affluence, heure, détails facultatifs (file, nombre de personnes, temps pour avoir ta commande). Pour le chrono « Ma commande est prête » : l'heure du serveur au moment de ton info et au moment où tu donnes ton temps</td><td>Afficher l'affluence à tous les visiteurs et améliorer l'estimation</td><td>60 jours, puis suppression automatique</td></tr>
 <tr><td>Indicateur « sur place », « loin » ou « inconnu »</td><td>Donner plus de poids aux informations données dans le restaurant</td><td>60 jours, avec le signalement</td></tr>
 <tr><td>Tes infos sur un restaurant (onglet Restaurants) : table dispo, attente ou complet, donnée sur place ou après un appel, midi ou soir, temps pour être servi</td><td>Afficher les chances d'avoir une table et le temps de service à tous les visiteurs</td><td>60 jours, puis suppression automatique</td></tr>
 <tr><td>Problème signalé sur un restaurant</td><td>Corriger la carte</td><td>Jusqu'à son traitement, 60 jours au plus, puis suppression automatique</td></tr>
 <tr><td>Mesure d'audience : nombre de visites par jour (un total, sans identifiant ni adresse IP enregistrée)</td><td>Savoir combien de personnes utilisent Narabu</td><td>13 mois</td></tr>
 <tr><td>Classement : un pseudo tiré au hasard et un nombre de points</td><td>Afficher le classement du mois</td><td>Remis à zéro chaque mois</td></tr>
+<tr><td>Points vérifiés de chaque mois (une empreinte du code du mois et un nombre de points, publiés comme le classement)</td><td>Vérifier qu'un pseudo ou un fond acheté dans la boutique a bien été payé avec de vrais points avant de l'afficher aux autres</td><td>Tant que le site existe ; supprimés sur demande</td></tr>
+<tr><td>Fiabilité des chronos : nombre de fois où ton temps a été nettement contredit par au moins 3 autres personnes au même moment (rattaché à une autre empreinte du code du mois, impossible à relier à ton pseudo)</td><td>Donner moins de poids aux temps peu fiables</td><td>Remis à zéro chaque mois</td></tr>
 <tr><td>Profil public, si tu changes ton pseudo ou son fond dans la boutique : deux numéros de mots (le pseudo) et un numéro de fond, rien d'autre</td><td>Afficher ton pseudo dans le classement et sur les restaurants dont tu es le Gardien</td><td>Tant que ton identifiant anonyme existe, ou jusqu'à ce que tu demandes sa suppression</td></tr>
 <tr><td>Badges, achats de la boutique, défis de la semaine, favoris et liste de tes propres infos</td><td>Calculer tes badges, tes défis et garder tes achats</td><td>Enregistrés sur ton téléphone ; copiés dans ton compte seulement si tu en crées un</td></tr>
 <tr><td>Compte facultatif : ton adresse e-mail (et, si tu passes par Google, le nom et la photo de ton compte Google, que Narabu n'affiche pas), géré par Firebase Authentication ; une copie de tes points, badges, achats, défis, favoris et de tes 400 dernières infos</td><td>Te connecter et retrouver tout ça sur tes autres appareils. Seul ton compte peut lire ou modifier cette copie</td><td>Tant que tu gardes ton compte ; supprimé sur simple demande par e-mail</td></tr>
@@ -67,7 +69,12 @@ mark{background:#ffe9a8;color:#3a2a00;padding:0 3px;border-radius:3px}
 <h3>Ta position</h3>
 <p>La position n'est utilisée que si tu l'autorises (boutons « Près de moi » ou « Activer ma position »). Une fois autorisée, Narabu la suit seulement pendant que le site est affiché à l'écran (le suivi s'arrête dès que tu changes d'appli), pour te demander en 1 clic s'il y a du monde quand tu es dans un fast-food. Tu peux la couper à tout moment dans <b>Profil &gt; Réglages &gt; « Ne plus utiliser ma position »</b>, ou retirer l'autorisation dans les réglages de ton navigateur. Elle reste dans ton téléphone : elle sert à centrer la carte, à calculer les distances et à savoir si tu es dans un restaurant. <b>Elle n'est jamais envoyée ni enregistrée.</b> Seul l'indicateur « sur place », « loin » ou « inconnu » accompagne ton signalement.</p>
 <h3>Contre les faux signalements</h3>
-<p>Pour que l'affluence affichée reste fiable : il faut être à moins de 500 m d'un restaurant pour y donner une info avec ta position (2 infos par jour sans position) ; Firebase refuse plus d'une info toutes les 15 secondes, plus d'une info sur le même restaurant toutes les 10 minutes et plus de 40 infos par jour pour un même identifiant ; chaque personne ne compte qu'une fois par restaurant, une info qui contredit nettement les autres pèse beaucoup moins, et les infos données loin du restaurant ne servent pas à corriger l'estimation.</p>
+<p>Pour que l'affluence affichée reste fiable : il faut être à moins de 500 m d'un restaurant pour y donner une info avec ta position (2 infos par jour sans position) ; Firebase refuse plus d'une info toutes les 15 secondes, plus d'une info sur le même restaurant toutes les 10 minutes et plus de 40 infos par jour pour un même identifiant ; chaque personne ne compte qu'une fois par restaurant, une info qui contredit nettement les autres pèse beaucoup moins, et les infos données loin du restaurant ne servent pas à corriger l'estimation. Le chrono « Ma commande est prête » est vérifié par le serveur : un temps plus long que le temps réellement écoulé depuis ton info est refusé, et en dessous de 2 minutes il ne rapporte pas de bonus. Un temps nettement contredit par au moins 3 autres personnes au même moment compte très peu ; si cela arrive souvent pour un même identifiant, ses temps comptent moins et ne rapportent plus de bonus jusqu'à la fin du mois. Les signalements de problème comptent dans les 40 infos par jour.</p>
+<h3>Comment les infos des visiteurs sont publiées</h3>
+<p><b>Publication :</b> une info est publiée tout de suite, sans relecture humaine avant publication. Seuls les contrôles automatiques décrits ci-dessus s'appliquent : une info est refusée si elle ne les respecte pas (trop rapprochée, trop nombreuse, valeurs impossibles). Il n'y a pas de tri selon l'avis donné : « calme » et « blindé » sont traités de la même façon.</p>
+<p><b>Date :</b> chaque info est affichée avec son ancienneté (« il y a 12 min ») et ne compte plus dans l'affluence au bout d'1 h 30. Elle est gardée 60 jours, puis supprimée.</p>
+<p><b>Contrepartie :</b> donner une info rapporte des points (niveaux, badges, classement du mois et objets décoratifs de la boutique : couleur du point, personnages, fond du pseudo). Les points n'ont aucune valeur en argent et ne s'échangent contre rien d'autre. Ils ne dépendent pas de l'avis donné. Au plus 12 infos sur les fast-foods et 5 infos sur les restaurants rapportent des points chaque jour, et 12 infos par jour comptent au classement.</p>
+<p><b>Modifier ou contester :</b> tu peux ajouter ou changer les détails de ta propre info pendant quelques minutes après l'avoir donnée, et donner le temps de ta commande jusqu'à 30 minutes après. Un restaurant ou un visiteur qui pense qu'une info est fausse peut utiliser « Signaler un problème » sur la fiche du restaurant ou écrire à <a href="mailto:narabu.fr@gmail.com">narabu.fr@gmail.com</a>.</p>
 <h3>Photos</h3>
 <p>Si le comptage sur photo est proposé, la photo est analysée dans ton téléphone et n'est ni envoyée ni conservée. Seul le nombre de personnes comptées est transmis. Ne photographie pas quelqu'un de près sans son accord.</p>
 <h3>Ce qui est gardé dans ton navigateur</h3>
@@ -81,7 +88,8 @@ mark{background:#ffe9a8;color:#3a2a00;padding:0 3px;border-radius:3px}
 <li>Google : seulement si tu choisis « Continuer avec Google » pour créer ton compte ;</li>
 <li>OpenFreeMap : fond de carte ;</li>
 <li>Open-Meteo : météo du moment ;</li>
-<li>cdnjs, jsDelivr et Google Fonts : outils d'affichage, QR codes et police d'écriture.</li>
+<li>cdnjs et jsDelivr : outils d'affichage et QR codes. Ton navigateur vérifie l'empreinte de chaque outil avant de le lancer : un fichier modifié serait refusé.</li>
+<li>La police d'écriture (Figtree) est hébergée sur le site : rien n'est demandé à Google Fonts.</li>
 </ul>
 
 <h2>Tes droits</h2>
