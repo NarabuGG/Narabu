@@ -98,6 +98,14 @@
 .me[data-sk^=pos]{width:30px;height:30px;background:none;border:0;border-radius:0;box-shadow:none;animation:none}
 .me[data-sk^=pos]::before{content:"";position:absolute;inset:0;background:var(--vi) center/contain no-repeat;filter:drop-shadow(0 1px 2px #0006);transition:transform .2s}
 .me.gauche[data-sk^=pos]::before{transform:scaleX(-1)}
+/* Burger d'Or : trophée numéroté (100 max), à côté du pseudo */
+.bor{display:inline-flex;align-items:center;gap:2px;margin-left:5px;padding:1px 6px 1px 1px;border-radius:10px;background:linear-gradient(135deg,#fff1a8,#e2a812 55%,#b57a00);color:#3d2700;font-size:11px;font-weight:800;line-height:16px;vertical-align:middle;white-space:nowrap;box-shadow:0 0 0 1px #9a6a0055}
+.bor i{width:16px;height:16px;background:url(img/burger-or.webp) center/contain no-repeat}
+.bocard{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;background:linear-gradient(135deg,#fff8dc,#ffe39a);color:#3d2700;margin:0 0 14px;border:1px solid #e2b33c}
+.bocard img{flex:none;width:60px;height:60px;filter:grayscale(.7) opacity(.65)}.bocard.ok img{filter:drop-shadow(0 2px 6px #b5800080)}
+.bocard>div{flex:1;min-width:0}.bocard b{font-size:16px}.bocard p{margin:2px 0 6px;font-size:13px;line-height:1.35}
+.bocard small{display:block;font-size:12px;margin-top:6px}.bocard .bq2{height:6px;border-radius:3px;background:#0000001a;overflow:hidden;margin-top:3px}.bocard .bq2 i{display:block;height:100%;background:linear-gradient(90deg,#d39a0c,#ffcf3a)}
+.bocard .bnb{color:#6b5310;margin-top:8px}
 .sp.dot[data-sk^=pos]::before{background:var(--vi) center/contain no-repeat;border:0;border-radius:0;box-shadow:none;width:40px;height:40px}
 .me[data-sk^=dotP],.mnd[data-sk^=dotP],.sp.dot[data-sk^=dotP]::before{background:var(--pi) center/contain no-repeat;border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 2px 2px #0005)}
 .me[data-sk^=dotP]{width:40px;height:40px;animation:none}.mnd[data-sk^=dotP]{width:24px;height:24px}.mnd.big[data-sk^=dotP]{width:38px;height:38px}.sp.dot[data-sk^=dotP]::before{width:36px;height:36px}
@@ -241,11 +249,12 @@ h3{font-size:15px;margin:20px 0 8px;font-weight:800}
 .row .dist{margin-left:auto;text-align:right;white-space:nowrap;padding-left:8px}.row .dist b{display:block;font-size:14px}.row .dist small{color:var(--mut);font-size:12px}
 .f.me-f{gap:6px}.f.me-f svg{width:16px;height:16px}
 .me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px #1a73e833,0 1px 4px #0006}
-#near{position:absolute;top:10px;left:10px;right:10px;max-width:440px;margin:0 auto;z-index:950;background:var(--bg);border-radius:14px;box-shadow:0 4px 18px #0005;padding:10px 12px;display:none}
-#near .nt{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;font-size:15px}
-#near .nx{width:32px;height:32px;border-radius:50%;background:var(--soft);font-size:18px;flex:none;margin:-4px -4px 0 0}
-#near .nb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
-#near .nb button{color:#fff;font-weight:800;border-radius:10px;min-height:44px}
+#near{position:absolute;top:8px;left:10px;right:10px;max-width:380px;margin:0 auto;z-index:950;background:var(--bg);border-radius:14px;box-shadow:0 3px 12px #0004;padding:7px 8px 8px 12px;display:none}
+#near .nt{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13.5px;line-height:1.25}
+#near .nt b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#near .nx{width:28px;height:28px;border-radius:50%;background:var(--soft);font-size:16px;flex:none}
+#near .nb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:5px}
+#near .nb button{color:#fff;font-weight:800;border-radius:9px;min-height:36px;font-size:14px}
 .cf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .pts{font-size:15px}.pts b:first-child{font-size:22px;color:var(--red-t)}
 .rank{list-style:none;margin:0;padding:0;counter-reset:r}.rank li{counter-increment:r;display:flex;justify-content:space-between;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:14px}
@@ -1098,7 +1107,7 @@ function nearest(){if(!meFresh())return null;let best=null,bd=1e9;for(const r of
 /* si tu es dans un resto, l'appli te pose la question : 1 clic et c'est envoyé */
 function nearPrompt(){const el=$('near'),r=nearest();
  if(!r||asked[r.id]||r.st.closed||mode==='ro'||reports.some(x=>x.r===r.id&&(x.u===(uid||'moi')||(myU&&x.u===myU))&&Date.now()-x.ts<20*60e3)){el.style.display='none';return hint()}
- el.innerHTML=`<div class="nt"><b>Tu es au ${esc(BR[r.b].n)} ${esc(r.name)} ? Ça attend combien ?</b><button class="nx" data-nx="${r.id}" aria-label="Fermer">×</button></div><div class="nb">${LV.slice(1).map((l,i)=>`<button data-nl="${i+1}" data-nr="${r.id}" style="background:${l.c}">${l.n}</button>`).join('')}</div>`;
+ el.innerHTML=`<div class="nt"><b title="Tu es au ${esc(BR[r.b].n)} ${esc(r.name)} ?">📍 ${esc(BR[r.b].n)} ${esc(r.name)} : ça attend ?</b><button class="nx" data-nx="${r.id}" aria-label="Fermer">×</button></div><div class="nb">${LV.slice(1).map((l,i)=>`<button data-nl="${i+1}" data-nr="${r.id}" style="background:${l.c}">${l.n}</button>`).join('')}</div>`;
  el.style.display='block';hint()}
 $('near').addEventListener('click',e=>{const x=e.target.closest('[data-nx]');if(e.target.closest('[data-chopen]'))return chOpen();if(e.target.closest('[data-chf]'))return chStop(true);if(e.target.closest('[data-chx]'))return chStop(false);
  if(x){asked[x.dataset.nx]=1;return banner()}
@@ -1248,6 +1257,7 @@ function profView(){
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2026-12-06',t:'Le Burger d\'Or',p:'Le trophée le plus rare : 100 exemplaires numérotés, pour ceux qui donnent des infos sur 6 mois différents et gagnent 3 000 points vérifiés. Il ne s\'achète pas. Ta progression est dans Profil, onglet Badges.'},
  {d:'2026-12-06',t:'Ton véhicule',p:'Dans la boutique : trottinette, skate, vélo, caddie, scooter ou soucoupe volante, avec la mascotte Narabu dessus. Il remplace ton point bleu et se retourne dans le sens où tu marches.'},
  {d:'2026-12-06',t:'Infos plus fiables',p:'Pour donner une info avec ta position, il faut maintenant être à moins de 200 m du resto.'},
  {d:'2026-12-06',t:'Ton perso sur les restos',p:'Choisis un perso dans la boutique (50 au choix) : quand tu donnes une info, il apparaît à côté du resto pendant 1 h 30, pour tout le monde. Sans ton pseudo.'},
@@ -1329,6 +1339,7 @@ const FAQ=[
  ['couleur vert orange rouge gris pale plein epingle signifie veut dire','Que veulent dire les couleurs ?','Vert = calme, orange = du monde, rouge = blindé, gris = fermé ou pas d\'info. Couleur pâle = estimation automatique. Couleur pleine = confirmé par quelqu\'un sur place.'],
  ['estimation estime estimee calcul comment fiable automatique','D\'où vient l\'estimation ?','Quand personne n\'a donné d\'info, Narabu estime selon l\'heure, le jour et le type de resto (et la météo quand elle est dispo). Dès que quelqu\'un sur place donne une info, elle passe devant l\'estimation.'],
  ['info donner dire signaler monde attente combien temps dure distance metres 200','Comment donner une info ?','Ouvre la fiche du resto et dis s\'il y a du monde en 1 clic. Il faut être à moins de 200 m du resto. Ton info s\'affiche pour tout le monde et compte pendant 1 h 30.'],
+ ['burger or trophee rare numero numerote 100 cent dore','C\'est quoi le Burger d\'Or ?','Le trophée le plus rare de Narabu : 100 exemplaires numérotés, à vie. Il faut avoir donné des infos sur 6 mois différents et gagné 3 000 points vérifiés (seulement les points des infos). Il ne s\'achète pas. Ta progression est dans Profil, onglet Badges.'],
  ['vehicule vehicules trottinette skate velo caddie scooter soucoupe point bleu ma position icone','Mon véhicule, ça sert à quoi ?','Il remplace ton point bleu sur la carte quand ta position est activée, et se retourne dans le sens où tu marches. Toi seul le vois. Choisis-le dans Profil, onglet Personnaliser. D\'autres se débloquent dans la Boutique.'],
  ['persos petits bonhommes personnages sur les restos autres gens voir apparait','C\'est quoi les petits persos sur les restos ?','Ce sont les persos des gens qui ont donné une info sur ce resto depuis moins d\'1 h 30. Pas de pseudo, pas de position : juste le perso. Le tien s\'affiche quand tu donnes une info.'],
  ['chrono chronometre attente commande prete temps minutes','À quoi sert le chrono ?','Après ton info, lance le chrono quand tu commandes et arrête-le quand tu es servi. C\'est la mesure la plus précise du temps d\'attente, et elle rapporte plus de points. Le temps est vérifié avec l\'heure du serveur.'],
@@ -1390,7 +1401,7 @@ let RANK=null,myH=null,myU=null;
 const moisU=()=>{const d=new Date();return d.getUTCFullYear()+'-'+(d.getUTCMonth()+1)};
 const hex=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 let myUm='';async function codeU(){try{if(!uid||uid==='moi'||!crypto.subtle)return uid||'moi';const m=moisU();if(!myU||myUm!==m){myU=await hex(uid+'|'+m);myUm=m}return myU}catch(e){return uid||'moi'}}
-async function hashUid(){try{if(!uid||uid==='moi'||!crypto.subtle)return;myH=(await hex(await codeU())).slice(0,10);ownerUnlock();if(view==='home')renderHome()}catch(e){}}
+async function hashUid(){try{if(!uid||uid==='moi'||!crypto.subtle)return;myH=(await hex(await codeU())).slice(0,10);ownerUnlock();if(PTS.t>=BO_PTS)boProg();if(view==='home')renderHome()}catch(e){}}
 function ptsBox(){const i=NIVEAUX.findLastIndex(n=>PTS.t>=n[0]),nx=NIVEAUX[i+1];
  let h=profBtn()+`<h3>Tes points</h3><div class="pts"><b>${PTS.t}</b> point${PTS.t>1?'s':''} · niveau <b>${NIVEAUX[i][1]}</b></div><p class="mut" style="margin:2px 0 0;font-size:13px">${nx?`Encore ${nx[0]-PTS.t} points pour passer ${nx[1]}.`:'Niveau maximum.'} Une info = 10 points, plus si tu es sur place ou si tu chronomètres.</p>`;
  h+=rankBox();
@@ -1461,7 +1472,7 @@ async function chStop(ok){const c=CH;CH=null;chSave();chClose();banner();if(!c)r
 
 /* bandeau au-dessus de la carte : le chrono en cours, sinon la question « Tu es au … ? » */
 function banner(){const el=$('near');
- if(CH&&byId[CH.r]){const r=byId[CH.r];el.innerHTML=`<div class="nt"><b data-chopen style="cursor:pointer">⏱ Ta commande au ${esc(BR[r.b].n)} ${esc(r.name)} : ${chMin()} min ›</b><button class="nx" data-chx aria-label="Annuler le chrono">×</button></div><div class="nb" style="grid-template-columns:1fr"><button data-chf style="background:var(--red);color:var(--on-red)">Ma commande est prête</button></div>`;el.style.display='block';return hint()}
+ if(CH&&byId[CH.r]){const r=byId[CH.r];el.innerHTML=`<div class="nt"><b data-chopen style="cursor:pointer">⏱ ${esc(BR[r.b].n)} ${esc(r.name)} : ${chMin()} min ›</b><button class="nx" data-chx aria-label="Annuler le chrono">×</button></div><div class="nb" style="grid-template-columns:1fr"><button data-chf style="background:var(--red);color:var(--on-red)">Ma commande est prête</button></div>`;el.style.display='block';return hint()}
  nearPrompt()}
 setInterval(()=>{if(!CH)return;if(Date.now()-CH.t0>90*60e3)chStop(false);else{banner();if(view==='detail'&&sel&&sel.id===CH.r)renderDetail()}},20e3);
 /* photo : les personnes sont comptées par une IA qui tourne dans le téléphone. La photo n'est ni envoyée ni enregistrée, seul le nombre part. */
@@ -1856,7 +1867,20 @@ function moiLog(o){MOI.push(o);if(MOI.length>800)MOI=MOI.slice(-800);store.set('
 const nomDe=h=>{if(!h)return SHOP.nom&&SHOP.nom[0]>=0?`${PSA[SHOP.nom[0]]} ${PSB[SHOP.nom[1]]}`:'Toi';const p=h===myH&&SHOP.nom?SHOP.nom:RANK&&RANK.n&&RANK.n[h];
  if(p&&p[0]>=0&&p[0]<PSA.length&&p[1]>=0&&p[1]<PSB.length)return`${PSA[p[0]]} ${PSB[p[1]]} ${parseInt(h.slice(4,6),16)%100}`;return pseudo(h)};
 const cadreDe=h=>!h||h===myH?+SHOP.eq.cad.slice(3):RANK&&RANK.n&&RANK.n[h]?+RANK.n[h][2]||0:0;
-const tagNom=h=>`<span class="nm cd${cadreDe(h)}">${esc(nomDe(h))}</span>`;
+const boTag=h=>{const n=h&&RANK&&RANK.bo&&RANK.bo[h];return n?`<span class="bor" title="Burger d'Or n°${n}"><i></i>n°${n}</span>`:''};
+const tagNom=h=>`<span class="nm cd${cadreDe(h)}">${esc(nomDe(h))}</span>${boTag(h)}`;
+/* Burger d'Or : progression calculée avec les points vérifiés publiés (data/points.json), comme le robot */
+const BO_MOIS=6,BO_PTS=3000;let BOP=null,BOPx=0;
+async function boProg(){if(BOP||!uid||uid==='moi'||!crypto.subtle)return BOP;const a=await load('points.json',1);if(!a)return null;let m=0,t=0;
+ for(const k of Object.keys(a)){const [y,mo]=k.split('-');const v=a[k][(await hex(await hex(uid+'|'+y+'-'+Number(mo)))).slice(0,10)]||0;if(v>0)m++;t+=v}BOP={m,t};
+ if(m>=BO_MOIS&&t>=BO_PTS&&!boTag(myH)&&store.get('narabu-bo-sync')!==ymd(new Date())){store.set('narabu-bo-sync',ymd(new Date()));profSync()}
+ if($('prof')&&PTAB==='badges')profRender();return BOP}
+function boCard(){const n=myH&&RANK&&RANK.bo&&RANK.bo[myH],nb=(RANK&&RANK.bon)||0,p=BOP;if(!p&&!BOPx){BOPx=1;boProg()}
+ const bar=(v,t)=>`<div class="bq2"><i style="width:${Math.min(100,Math.round(v/t*100))}%"></i></div>`;
+ return`<div class="bocard${n?' ok':''}"><img src="img/burger-or.webp" alt="" width="60" height="60"><div><b>Burger d'Or${n?` n°${n}`:''}</b>`
+  +(n?`<p>Tu fais partie des 100. Ton numéro s'affiche à côté de ton pseudo, pour tout le monde, à vie.</p>`
+   :`<p>Le trophée le plus rare de Narabu : 100 exemplaires numérotés. Il ne s'achète pas.</p><small>Mois avec des infos : <b>${p?Math.min(p.m,BO_MOIS):'…'}/${BO_MOIS}</b></small>${bar(p?p.m:0,BO_MOIS)}<small>Points vérifiés : <b>${p?Math.min(p.t,BO_PTS).toLocaleString('fr-FR'):'…'} / 3 000</b></small>${bar(p?p.t:0,BO_PTS)}`)
+  +`<small class="bnb">${nb>=100?'Les 100 Burgers d\'Or sont tous partis.':`${nb}/100 déjà décrochés. Seuls les points des infos comptent, vérifiés chaque heure.`}</small></div></div>`}
 /* les objets équipés s'appliquent tout de suite : couleur de l'appli, point sur la carte */
 function shopFix(){if(!SHOP.ps2){SHOP.ps2=1;if(SHOP.nom&&SHOP.nom[0]>=0)SHOP.nomFree=1}const e=SHOP.eq;if(/^dot[0-6]$/.test(e.dot||'')){e.pos=e.dot;e.dot='dotPpastille'}if(!e.pos)e.pos='dot0';if(!/^dotP/.test(e.dot||''))e.dot='dotPpastille'}
 function shopApply(){shopFix();document.documentElement.dataset.acc=SHOP.eq.acc;skinMe()}
@@ -1901,7 +1925,7 @@ function profRender(){const el=$('prof');if(!el)return;const i=NIVEAUX.findLastI
   <div class="mst"><div><b>${PTS.t}</b><small>points gagnés</small></div><div><b>${solde()}</b><small>à dépenser</small></div><div><b>${Object.keys(SHOP.b).length}</b><small>badges</small></div><div><b>${gs.length}</b><small>Gardien</small></div></div></div>`;
  const tabs=`<div class="ptabs">${[['perso','Personnaliser'],['shop','Boutique'],['badges','Badges'],['gard','Gardien']].map(([k,n])=>`<button data-ptab="${k}" aria-pressed="${PTAB===k}">${n}</button>`).join('')}</div>`;
  let body='';
- if(PTAB==='badges'){const m=bdgStats();body=`<div class="bgrid">${BDG.map(([id,e,n,d,f])=>{const ok=SHOP.b[id],[c,t]=f(m),p=Math.min(100,Math.round(Math.min(c,t)/t*100));
+ if(PTAB==='badges'){const m=bdgStats();body=boCard()+`<div class="bgrid">${BDG.map(([id,e,n,d,f])=>{const ok=SHOP.b[id],[c,t]=f(m),p=Math.min(100,Math.round(Math.min(c,t)/t*100));
    return`<div class="bdg${ok?' ok':''}"><div class="be">${ico(e)}</div><b>${n}</b><small>${ok?'Obtenu le '+new Date(ok).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):d}</small>${ok?'':`<div class="bp"><i style="width:${p}%"></i></div><small class="bn">${Math.min(c,t)}/${t}</small>`}</div>`}).join('')}</div><p class="mut pnote">Chaque badge rapporte 25 points. Tes badges sont enregistrés sur ce téléphone.</p>`}
  else if(PTAB==='shop'||PTAB==='perso'){const sec=(t,titre,sous)=>`<h3 class="sh">${titre}</h3>${sous?`<p class="mut pnote" style="margin-top:0">${sous}</p>`:''}<div class="sgrid">${ITEMS.filter(x=>x.t===t&&(PTAB==='perso'?x.p===0||SHOP.own.includes(x.id):!/^dot[1-6]$/.test(x.id))).sort((a,b)=>PTAB==='perso'&&t==='dot'?dRk(a)-dRk(b):0).map(x=>{const own=SHOP.own.includes(x.id),eq=SHOP.eq[t]===x.id;
    return`<button class="sit${eq?' eq':''}${own?' own':''}" data-buy="${x.id}"><span class="sp ${t==='pos'?'dot':t}" ${t==='dot'||t==='pos'?`data-sk="${x.id}"`:''} ${t==='acc'?`data-a="${x.id}"`:''}>${t==='cad'?`<span class="nm cd${x.id.slice(3)}">${esc(nomDe(myH).split(' ')[0])}</span>`:t==='fx'?ico(x.id==='fx1'?'confetti':x.id==='fx2'?'spark':'none'):''}</span><b>${x.n}</b><small>${x.d}</small><span class="pr">${eq?'Utilisé':own||!x.p?'Utiliser':x.p+' points'}</span></button>`}).join('')}</div>`;
