@@ -1192,14 +1192,18 @@ function refresh(){reindex();const now=Date.now();let ch=false;
 setInterval(refresh,60e3);
 /* persos sur les restos : une petite file des persos des gens qui ont donné une info depuis moins d'1 h 30 (pas de pseudo, pas de position).
    Chaque info porte le perso choisi (champ sk). Les infos plus anciennes, sans perso, montrent la Pastille. */
-let PMK=[],PMT=0;
+let PMK=new Map(),PMT=0;
 const SKS=()=>ITEMS.filter(x=>x.t==='dot').map(x=>x.id),skH=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
 function skDe(d){const l=SKS();if(d.sk&&l.includes(d.sk))return d.sk;if(MOI.some(x=>x.t==='ff'&&x.r===d.r&&x.ts===d.ts))return SHOP.eq.dot;return'dotPpastille'}
-function persosMap(){if(!map)return;for(const m of PMK)m.remove();PMK=[];if(TAB==='rs'||map.getZoom()<12.5)return;
- const bb=map.getBounds(),now=Date.now(),by={};for(const d of reports){if(!d||now-d.ts>90*60e3)continue;const r=byId[d.r];if(!r||!bb.contains([r.lon,r.lat]))continue;(by[d.r]=by[d.r]||[]).push(d)}
- let n=0;for(const [id,l] of Object.entries(by)){const r=byId[id];if(!r)continue;l.sort((a,b)=>b.ts-a.ts);const el=document.createElement('div');el.className='prs';el.setAttribute('aria-hidden','true');
-  el.innerHTML=l.slice(0,3).map(d=>`<i data-sk="${skDe(d)}"></i>`).join('')+(l.length>3?`<b>+${l.length-3}</b>`:'');
-  PMK.push(new maplibregl.Marker({element:el,anchor:'bottom-left',offset:[8,-22]}).setLngLat([r.lon,r.lat]).addTo(map));if(++n>=40)break}}
+function persosMap(){if(!map)return;const keep=new Map();
+ if(TAB!=='rs'&&map.getZoom()>=12.5){const bb=map.getBounds(),now=Date.now(),by={};for(const d of reports){if(!d||now-d.ts>90*60e3)continue;const r=byId[d.r];if(!r||!bb.contains([r.lon,r.lat]))continue;(by[d.r]=by[d.r]||[]).push(d)}
+ let n=0;for(const [id,l] of Object.entries(by)){const r=byId[id];if(!r)continue;l.sort((a,b)=>b.ts-a.ts);
+  const h=l.slice(0,3).map(d=>`<i data-sk="${skDe(d)}"></i>`).join('')+(l.length>3?`<b>+${l.length-3}</b>`:''),o=PMK.get(id);
+  if(o&&o.h===h){keep.set(id,o);PMK.delete(id)}
+  else{const el=document.createElement('div');el.className='prs';el.setAttribute('aria-hidden','true');el.innerHTML=h;
+   keep.set(id,{h,m:new maplibregl.Marker({element:el,anchor:'bottom-left',offset:[8,-22]}).setLngLat([r.lon,r.lat]).addTo(map)})}
+  if(++n>=40)break}}
+ for(const o of PMK.values())o.m.remove();PMK=keep}
 const persosLater=()=>{clearTimeout(PMT);PMT=setTimeout(persosMap,250)};
 
 /* outils externes : le navigateur vérifie leur empreinte avant de les lancer (si le site qui les héberge était piraté, le code modifié serait refusé) */
@@ -1272,6 +1276,7 @@ function newsView(){const vu=store.get('narabu-news-vu')||'',f=d=>new Date(d+'T1
   +NEWS.map(n=>`<div class="news"><small>${f(n.d)}</small>${n.d>vu?'<span class="new">Nouveau</span>':''}<b>${esc(n.t)}</b><p>${esc(n.p)}</p></div>`).join('')
   +'<h3>Annonces des enseignes</h3><p class="note">Bientôt ici : les nouveautés des grandes enseignes (nouveaux menus, ouvertures), prises sur leurs sites officiels.</p>'}
 function newsDot(){document.querySelectorAll('#bnav .nd').forEach(e=>e.hidden=true);const m=document.querySelector('#menuBtn .mdot');if(m)m.hidden=!((store.get('narabu-news-vu')||'')<NEWS[0].d)}
+if(!store.get('narabu-news-vu')&&!store.get('foodloc-onboard'))store.set('narabu-news-vu',NEWS[0].d);
 newsDot();
 /* bandeau « Nouveau » (une fois par nouveauté, on peut le fermer) ; la liste complète est dans Profil */
 function newsBan(){return'';const vu=store.get('narabu-news-vu')||'',nw=NEWS.filter(n=>n.d>vu);if(!nw.length)return'';
@@ -1325,7 +1330,9 @@ function setView(){return pgHead('Paramètres')
 const FAQ=[
  ['couleur vert orange rouge gris pale plein epingle signifie veut dire','Que veulent dire les couleurs ?','Vert = calme, orange = du monde, rouge = blindé, gris = fermé ou pas d\'info. Couleur pâle = estimation automatique. Couleur pleine = confirmé par quelqu\'un sur place.'],
  ['estimation estime estimee calcul comment fiable automatique','D\'où vient l\'estimation ?','Quand personne n\'a donné d\'info, Narabu estime selon l\'heure, le jour et le type de resto (et la météo quand elle est dispo). Dès que quelqu\'un sur place donne une info, elle passe devant l\'estimation.'],
- ['info donner dire signaler monde attente combien temps dure','Comment donner une info ?','Ouvre la fiche du resto et dis s\'il y a du monde en 1 clic. Ton info s\'affiche pour tout le monde et compte pendant 1 h 30.'],
+ ['info donner dire signaler monde attente combien temps dure distance metres 200','Comment donner une info ?','Ouvre la fiche du resto et dis s\'il y a du monde en 1 clic. Il faut être à moins de 200 m du resto. Ton info s\'affiche pour tout le monde et compte pendant 1 h 30.'],
+ ['vehicule vehicules trottinette skate velo caddie scooter soucoupe point bleu ma position icone','Mon véhicule, ça sert à quoi ?','Il remplace ton point bleu sur la carte quand ta position est activée, et se retourne dans le sens où tu marches. Toi seul le vois. Choisis-le dans Profil, onglet Personnaliser. D\'autres se débloquent dans la Boutique.'],
+ ['persos petits bonhommes personnages sur les restos autres gens voir apparait','C\'est quoi les petits persos sur les restos ?','Ce sont les persos des gens qui ont donné une info sur ce resto depuis moins d\'1 h 30. Pas de pseudo, pas de position : juste le perso. Le tien s\'affiche quand tu donnes une info.'],
  ['chrono chronometre attente commande prete temps minutes','À quoi sert le chrono ?','Après ton info, lance le chrono quand tu commandes et arrête-le quand tu es servi. C\'est la mesure la plus précise du temps d\'attente, et elle rapporte plus de points. Le temps est vérifié avec l\'heure du serveur.'],
  ['point points gagner gagne niveau combien limite','Comment gagner des points ?','Une info = 10 points, plus si tu es sur place ou si tu chronomètres. Chaque badge rapporte 25 points et chaque défi de la semaine 30 points. Tes infos rapportent au maximum 80 points par jour (12 infos fast-food maximum).'],
  ['depenser boutique acheter perso personnage cadre couleur effet personnaliser equiper','À quoi servent les points ?','Dans la Boutique, tu débloques des persos (ils apparaissent sur le resto quand tu donnes une info), des cadres de pseudo, des couleurs et des effets. Tu les équipes ensuite dans Personnaliser. Dépenser des points ne fait pas baisser ton niveau.'],
@@ -1415,7 +1422,7 @@ function chBegin(r,doc,id){CH={r:r.id,t0:Date.now(),id:id||null,ts:doc.ts,z:doc.
 function chStart(r){const m=mineOf(r);if(m&&!(m.w>0)&&!(m.d>0)&&Date.now()-m.ts<30*60e3){CH={r:r.id,t0:m.ts,id:m._id||null,ts:m.ts,z:m.z||'salle',g:m.g,bet:null};chSave();banner();return chOpen()}
  toast('Dis d\'abord s\'il y a du monde : le chrono démarre juste après.');const b=document.querySelector('[data-l]');if(b)b.scrollIntoView({behavior:'smooth',block:'center'})}
 const chClock=()=>{const s=Math.max(0,Math.floor((Date.now()-CH.t0)/1e3));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-function chHtml(){const r=byId[CH.r];if(!r)return'';const i=NIVEAUX.findLastIndex(n=>PTS.t>=n[0]),nx=NIVEAUX[i+1],it=ITEMS.filter(x=>x.p>0&&!SHOP.own.includes(x.id)).sort((a,b)=>a.p-b.p)[0];
+function chHtml(){const r=byId[CH.r];if(!r)return'';const i=NIVEAUX.findLastIndex(n=>PTS.t>=n[0]),nx=NIVEAUX[i+1],it=ITEMS.filter(x=>x.p>0&&!SHOP.own.includes(x.id)&&!/^dot[1-6]$/.test(x.id)).sort((a,b)=>a.p-b.p)[0];
  const bet=CH.bet==null?`<div class="chbet"><span>Tu paries qu'elle sera prête en moins de 5 min ?</span><div><button class="chip" data-bet="1">Oui</button><button class="chip" data-bet="0">Non</button></div></div>`
   :`<p class="mut chbet">Ton pari : prête en ${CH.bet?'moins':'plus'} de 5 min. +5 points si tu as raison.</p>`;
  return `<div class="chs" role="dialog" aria-label="Chrono de ta commande"><button class="mx" data-chmin aria-label="Réduire">×</button>
