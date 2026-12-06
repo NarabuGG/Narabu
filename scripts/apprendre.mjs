@@ -160,7 +160,7 @@ function gardiens(rang) {
 // pseudos et cadres choisis dans la boutique (collection « profils », lisible par tous, rien de personnel dedans)
 async function noms() {
   let rang; try { rang = lire('data/classement.json'); } catch (e) { return; }
-  const n = {}; let jeton = '', pages = 0;
+  const n = {}, ids = []; let jeton = '', pages = 0;
   // achats visibles par tous (pseudo choisi, fond du pseudo) : affichés seulement si le compte a gagné assez de points vérifiés
   let arch; try { arch = lire('data/points.json'); } catch (e) { arch = {}; }
   const verifies = id => Object.entries(arch).reduce((t, [m, pts]) => { const [y, mo] = m.split('-'); const c = crypto.createHash('sha256').update(id + '|' + y + '-' + Number(mo)).digest('hex'); return t + (pts[crypto.createHash('sha256').update(c).digest('hex').slice(0, 10)] || 0); }, 0);
@@ -171,16 +171,41 @@ async function noms() {
     for (const d of j.documents || []) {
       const f = d.fields || {}, a = val(f.a), b = val(f.n), c = val(f.c), id = d.name.split('/').pop();
       if (![a, b, c].every(Number.isInteger) || a < -1 || a > 11 || b < -1 || b > 11 || c < 0 || c > 5) continue;
+      ids.push(id);
       const cout = (a >= 0 && b >= 0 ? NOM_PRIX : 0) + CADRE_PRIX[c];
       if (cout && !createur(id) && verifies(id) < cout) continue;      // achat non couvert par de vrais points : pseudo et fond par défaut
       n[crypto.createHash('sha256').update(codeMois(id)).digest('hex').slice(0, 10)] = [a, b, c];
     }
     jeton = j.nextPageToken || ''; pages++;
   } while (jeton && pages < 20);
-  if (JSON.stringify(n) === JSON.stringify(rang.n || {})) return;
-  rang.n = n;
+  const bo = burgerOr(ids, arch);
+  if (JSON.stringify(n) === JSON.stringify(rang.n || {}) && JSON.stringify(bo.h) === JSON.stringify(rang.bo || {}) && bo.nb === (rang.bon || 0)) return;
+  rang.n = n; rang.bo = bo.h; rang.bon = bo.nb;
   ecrire('data/classement.json', rang);
   console.log(`${Object.keys(n).length} pseudo(s) choisi(s) dans la boutique.`);
+}
+
+// Burger d'Or : trophée numéroté, 100 au maximum. Il faut des points vérifiés sur 6 mois différents et 3 000 points vérifiés
+// au total (seulement les points des infos, comptés ici). Il ne s'achète pas. La liste, dans l'ordre d'obtention (= numéro),
+// est gardée dans data/burgerdor.json sous une empreinte fixe du compte : le numéro reste à vie.
+// Dans le classement, il s'affiche sous le code du mois du compte (comme les pseudos), donc rien de lisible n'est publié.
+const BO_MOIS = 6, BO_PTS = 3000, BO_MAX = 100;
+const sha = t => crypto.createHash('sha256').update(t).digest('hex');
+function burgerOr(ids, arch) {
+  let bo; try { bo = lire('data/burgerdor.json'); } catch (e) { bo = { l: [] }; }
+  if (!Array.isArray(bo.l)) bo.l = [];
+  const parMois = id => Object.keys(arch).map(m => { const [y, mo] = m.split('-'); return arch[m][sha(sha(id + '|' + y + '-' + Number(mo))).slice(0, 10)] || 0; });
+  let neufs = 0;
+  for (const id of ids) {
+    if (bo.l.length >= BO_MAX) break;
+    const k = sha('bo|' + id); if (bo.l.some(x => x[0] === k)) continue;
+    const p = parMois(id);
+    if (p.filter(x => x > 0).length >= BO_MOIS && p.reduce((t, x) => t + x, 0) >= BO_PTS) { bo.l.push([k, Date.now()]); neufs++; }
+  }
+  if (neufs) { ecrire('data/burgerdor.json', bo); console.log(`${neufs} nouveau(x) Burger d'Or (${bo.l.length}/${BO_MAX}).`); }
+  const h = {};
+  for (const id of ids) { const i = bo.l.findIndex(x => x[0] === sha('bo|' + id)); if (i >= 0) h[sha(codeMois(id)).slice(0, 10)] = i + 1; }
+  return { h, nb: bo.l.length };
 }
 
 // prix de la boutique (comme carte.html) : pseudo choisi, puis fonds cad0 à cad5
