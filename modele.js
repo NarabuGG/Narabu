@@ -89,5 +89,5 @@ const wG=x=>(x.g===1?1.3:x.g===-1?.5:1)*(x.w>0?1.5:1);
 const ptsOf=x=>x.g===-1?2:10+(x.g===1?5:0)+(x.w>0?15:0)+(x.c>0?5:0)+(x.q>0?2:0)+((x.tg||[]).length?2:0)+(x.d>0&&!(x.w>0)?5:0);
 const NIVEAUX=[[0,'Nouveau'],[50,'Habitué'],[200,'Éclaireur'],[500,'Expert de la file'],[1500,'Légende']];
 /* pseudo automatique tiré de l'identifiant anonyme : personne ne choisit de nom, donc rien à modérer */
-const PSA=['Frite','Nugget','Cornichon','Sésame','Ketchup','Moutarde','Milkshake','Bun','Sundae','Pilon','Wrap','Oignon'],PSB=['pressé','malin','rapide','zen','futé','affamé','discret','vif','matinal','nocturne','patient','chanceux'];
+const PSA=['Capitaine','Baron','Ninja','Chef','Agent','Roi','Docteur','Pirate','Sorcier','Boss','Général','Professeur'],PSB=['Ketchup','Cheddar','Nugget','Tacos','Frites','Milkshake','Cornichon','Kebab','Donut','Sundae','Burger','Pilon'];
 const pseudo=h=>`${PSA[parseInt(h.slice(0,2),16)%12]} ${PSB[parseInt(h.slice(2,4),16)%12]} ${parseInt(h.slice(4,6),16)%100}`;

@@ -536,9 +536,6 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--i
 <script src="compteur.js" data-p="c"></script>
 <script src="enseignes.js"></script>
 <script src="modele.js"></script>
-<script>/* pseudos (page test) : un titre + un mot fast-food. Toujours 12 mots par liste (limite de la base) */
-PSA.splice(0,PSA.length,'Capitaine','Baron','Ninja','Chef','Agent','Roi','Docteur','Pirate','Sorcier','Boss','Général','Professeur');
-PSB.splice(0,PSB.length,'Ketchup','Cheddar','Nugget','Tacos','Frites','Milkshake','Cornichon','Kebab','Donut','Sundae','Burger','Pilon');</script>
 <script>
 {
 /* enseignes : nom, couleur du texte, type, autres façons de l'écrire dans la recherche */
@@ -1112,7 +1109,8 @@ setInterval(meteo,30*60e3);
 /* envoi */
 let busy=false;
 /* les données partagées ne sont pas fiables par défaut : on ne garde que les champs attendus */
-const clean=(x,id)=>x&&typeof x.r==='string'&&byId[x.r]&&[1,2,3].includes(x.l)&&typeof x.ts==='number'&&x.ts<=Date.now()+60e3?{r:x.r,l:x.l,z:x.z==='drive'?'drive':'salle',ts:x.ts,u:typeof x.u==='string'?x.u:'',tg:Array.isArray(x.tg)?x.tg.filter(k=>typeof k==='string'&&TAGS[k]).slice(0,6):[],p:[1,2,3,4,5].includes(x.p)?x.p:0,g:[-1,1].includes(x.g)?x.g:0,w:x.w>0&&x.w<=90?Math.round(x.w):0,q:[1,2,3,4].includes(x.q)?x.q:0,d:[1,2,3,4,5].includes(x.d)?x.d:0,c:Number.isInteger(x.c)&&x.c>0&&x.c<=300?x.c:0,_id:id}:null;
+const clean=(x,id)=>x&&typeof x.r==='string'&&byId[x.r]&&[1,2,3].includes(x.l)&&typeof x.ts==='number'&&x.ts<=Date.now()+60e3?{r:x.r,l:x.l,z:x.z==='drive'?'drive':'salle',ts:x.ts,u:typeof x.u==='string'?x.u:'',tg:Array.isArray(x.tg)?x.tg.filter(k=>typeof k==='string'&&TAGS[k]).slice(0,6):[],p:[1,2,3,4,5].includes(x.p)?x.p:0,g:[-1,1].includes(x.g)?x.g:0,w:x.w>0&&x.w<=90?Math.round(x.w):0,q:[1,2,3,4].includes(x.q)?x.q:0,d:[1,2,3,4,5].includes(x.d)?x.d:0,c:Number.isInteger(x.c)&&x.c>0&&x.c<=300?x.c:0,sk:SKOK(x.sk)?x.sk:'',_id:id}:null;
+const SKOK=k=>typeof k==='string'&&/^dotP[a-z]{1,10}$/.test(k);
 /* ===== infos seulement près du resto : à moins de 500 m, ou 2 infos par jour sans position.
    Vérifié dans le téléphone (la base ne peut pas connaître la vraie position) : ça bloque les abus du quotidien. ===== */
 const GATE=500,NOPOS=2;
@@ -1131,7 +1129,7 @@ async function gateOk(lat,lon){if(!meFresh())await getPos();const g=gateOf(lat,l
  if(g.far){toast(`Tu es à ${dTxt(g.far)} : il faut être à moins de 500 m pour donner ton info.`);return false}
  if(g.left>0){noPosAdd();return true}
  toast('Sans ta position, c\'est 2 infos par jour. Active ta position sur place pour continuer.');return false}
-async function send(l,r=sel,extra){if(!r||busy)return;if(mode==='db'&&limWait('f'))return;busy=true;const gk=await gateOk(r.lat,r.lon);if(!gk){busy=false;if(view==='detail')renderDetail();return}const zz=r===sel?zone:'salle';if(mode==='db'&&limResto(r.id+(zz==='drive'?'_d':''))){busy=false;return}const doc={v:4,r:r.id,l,z:zz,ts:Date.now(),u:mode==='db'?await codeU():'moi',tg:[],p:0,g:geoFlag(r),w:0,q:0,c:0,...extra};if(r.d)doc.dp=String(r.d).slice(0,3);
+async function send(l,r=sel,extra){if(!r||busy)return;if(mode==='db'&&limWait('f'))return;busy=true;const gk=await gateOk(r.lat,r.lon);if(!gk){busy=false;if(view==='detail')renderDetail();return}const zz=r===sel?zone:'salle';if(mode==='db'&&limResto(r.id+(zz==='drive'?'_d':''))){busy=false;return}const doc={v:4,r:r.id,l,z:zz,ts:Date.now(),u:mode==='db'?await codeU():'moi',tg:[],p:0,g:geoFlag(r),w:0,q:0,c:0,...extra};if(SKOK(SHOP.eq.dot))doc.sk=SHOP.eq.dot;if(r.d)doc.dp=String(r.d).slice(0,3);
  const flash=!reports.some(x=>x.r===r.id&&Date.now()-x.ts<WIN);let nid=null;try{if(mode==='db'){nid=await dbAdd('reports',doc,'f');zoneAdd(r.d)}else{reports.push(clean(doc));saveLocal()}const np=ptsDay('ff')>=PTS_FF,gp=np?0:ptsCap(ptsOf(doc));addPts(gp);moiLog({t:'ff',r:r.id,c:r.city,ts:doc.ts,g:doc.g,w:doc.w,f:flash?1:0,l:doc.l,...(np?{np:1}:{})});toast(`Merci ! ${np?`Limite du jour atteinte (${PTS_FF} infos), pas de points cette fois.`:gp?`+${gp} points.`:`Tu as déjà gagné ${PTS_JOUR} points aujourd'hui avec tes infos, reviens demain.`} ${BR[r.b].n} ${r.name} : ${LV[l].n}${doc.w?` (attente mesurée : ${doc.w} min)`:''}`);window.NX&&NX('signal',{c:LV[l].c});if(doc.g!==-1&&!doc.w)chBegin(r,doc,nid)}
  catch(e){if(e&&e.code==='invalid_argument'){mode='ro'}toast(e&&e.code==='narabu-max'?'Tu as déjà donné 40 infos aujourd\'hui, merci ! Reviens demain.':e&&e.code==='quota_exceeded'?'Base pleine, info non envoyée.':e&&e.code==='permission-denied'?'Info refusée : attends quelques secondes et réessaie.':'Info non envoyée, réessaie.')}
  busy=false;refresh()}
@@ -1181,10 +1179,10 @@ function refresh(){reindex();const now=Date.now();let ch=false;
  if(ch&&map&&map.getSource('r'))map.getSource('r').setData(fc());persosLater();view==='detail'?renderDetail():NAV==='carte'?renderHome():0}
 setInterval(refresh,60e3);
 /* persos sur les restos : une petite file des persos des gens qui ont donné une info depuis moins d'1 h 30 (pas de pseudo, pas de position).
-   APERÇU (page test) : la base n'envoie pas encore le perso de chacun, alors on en montre un au hasard, sauf pour tes propres infos. */
+   Chaque info porte le perso choisi (champ sk). Les infos plus anciennes, sans perso, montrent la Pastille. */
 let PMK=[],PMT=0;
 const SKS=()=>ITEMS.filter(x=>x.t==='dot').map(x=>x.id),skH=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
-function skDe(d){const l=SKS();if(d.sk&&l.includes(d.sk))return d.sk;if(MOI.some(x=>x.t==='ff'&&x.r===d.r&&x.ts===d.ts))return SHOP.eq.dot;return l[skH(d.r+'|'+d.ts)%l.length]}
+function skDe(d){const l=SKS();if(d.sk&&l.includes(d.sk))return d.sk;if(MOI.some(x=>x.t==='ff'&&x.r===d.r&&x.ts===d.ts))return SHOP.eq.dot;return'dotPpastille'}
 function persosMap(){if(!map)return;for(const m of PMK)m.remove();PMK=[];if(TAB==='rs'||map.getZoom()<12.5)return;
  const bb=map.getBounds(),now=Date.now(),by={};for(const d of reports){if(!d||now-d.ts>90*60e3)continue;const r=byId[d.r];if(!r||!bb.contains([r.lon,r.lat]))continue;(by[d.r]=by[d.r]||[]).push(d)}
  let n=0;for(const [id,l] of Object.entries(by)){const r=byId[id];if(!r)continue;l.sort((a,b)=>b.ts-a.ts);const el=document.createElement('div');el.className='prs';el.setAttribute('aria-hidden','true');
@@ -1236,6 +1234,10 @@ function profView(){
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2026-12-06',t:'Ton perso sur les restos',p:'Choisis un perso dans la boutique (50 au choix) : quand tu donnes une info, il apparaît à côté du resto pendant 1 h 30, pour tout le monde. Sans ton pseudo.'},
+ {d:'2026-12-06',t:'Nouveau menu',p:'Tout est dans le menu en haut à gauche : profil, personnaliser, boutique, boîte de réception, paramètres (mode jour ou nuit), aide et signaler un problème.'},
+ {d:'2026-12-06',t:'Nouveaux cadres et pseudos',p:'5 nouveaux cadres (Sésame, Ketchup-Mayo, Néon, Diner, Légende) et des pseudos façon « Capitaine Ketchup ». Si tu avais déjà choisi un pseudo, ton prochain changement est offert.'},
+ {d:'2026-12-06',t:'Points et boutique',p:'Tes infos rapportent jusqu\'à 80 points par jour. Les prix de la boutique ont un peu augmenté. Tout ce que tu as déjà acheté reste à toi.'},
  {d:'2026-11-29',t:'Les plus calmes autour de toi',p:'Sur la carte, les 5 fast-foods ouverts les moins chargés en ce moment près de toi (ou dans la zone affichée). Et sur la fiche d\'un resto, la question « Tu y es ? » arrive tout de suite.'},
  {d:'2026-11-29',t:'Plus de confidentialité',p:'Tes infos ne portent plus ton identifiant mais un code qui change chaque mois. Tu peux couper ta position dans Profil > Réglages, et elle n\'est plus suivie quand tu changes d\'appli.'},
  {d:'2026-11-29',t:'Classement de ta ville',p:'Dans Profil, le classement du mois aussi pour ta ville, pas seulement la France. Et après une info, un bouton pour prévenir tes potes.'},
@@ -1831,7 +1833,7 @@ const nomDe=h=>{if(!h)return SHOP.nom&&SHOP.nom[0]>=0?`${PSA[SHOP.nom[0]]} ${PSB
 const cadreDe=h=>!h||h===myH?+SHOP.eq.cad.slice(3):RANK&&RANK.n&&RANK.n[h]?+RANK.n[h][2]||0:0;
 const tagNom=h=>`<span class="nm cd${cadreDe(h)}">${esc(nomDe(h))}</span>`;
 /* les objets équipés s'appliquent tout de suite : couleur de l'appli, point sur la carte */
-function shopFix(){const e=SHOP.eq;if(!e.pos)e.pos=/^dot[0-6]$/.test(e.dot)?e.dot:'dot0';if(!/^dotP/.test(e.dot||''))e.dot='dotPpastille'}
+function shopFix(){if(!SHOP.ps2){SHOP.ps2=1;if(SHOP.nom&&SHOP.nom[0]>=0)SHOP.nomFree=1}const e=SHOP.eq;if(/^dot[0-6]$/.test(e.dot||'')){e.pos=e.dot;e.dot='dotPpastille'}if(!e.pos)e.pos='dot0';if(!/^dotP/.test(e.dot||''))e.dot='dotPpastille'}
 function shopApply(){shopFix();document.documentElement.dataset.acc=SHOP.eq.acc;skinMe()}
 function skinMe(){const el=typeof meMk!=='undefined'&&meMk&&meMk.getElement();if(el)el.dataset.sk=SHOP.eq.pos}
 /* profil partagé : seulement le pseudo choisi et le cadre (des numéros dans une liste), rien d'autre */
@@ -1882,11 +1884,11 @@ function profRender(){const el=$('prof');if(!el)return;const i=NIVEAUX.findLastI
   body=`<div class="solde">Tu as <b>${solde()}</b> points à dépenser</div>
    ${sec('dot','Ton perso','Il apparaît sur le resto quand tu donnes une info : tout le monde le voit pendant 1 h 30.')}
    ${sec('cad','Cadre de pseudo','Visible par tout le monde : classement et Gardiens des restos.')}
-   <h3 class="sh">Ton pseudo</h3><p class="mut pnote" style="margin-top:0">Choisis un mot dans chaque liste. Visible par tout le monde. ${NOM_PRIX} points le changement.</p>
+   <h3 class="sh">Ton pseudo</h3><p class="mut pnote" style="margin-top:0">Choisis un mot dans chaque liste. Visible par tout le monde. ${SHOP.nomFree?'<b>Les mots ont changé : ton prochain changement est offert.</b>':NOM_PRIX+' points le changement.'}</p>
    <div class="pnom">${esc(nt[0]>=0&&nt[1]>=0?`${PSA[nt[0]]} ${PSB[nt[1]]}`:nomDe(myH))}</div>
    <div class="chips pch">${PSA.map((w,k)=>`<button class="chip" data-na="${k}" aria-pressed="${nt[0]===k}">${w}</button>`).join('')}</div>
    <div class="chips pch">${PSB.map((w,k)=>`<button class="chip" data-nb="${k}" aria-pressed="${nt[1]===k}">${w}</button>`).join('')}</div>
-   ${NOMTMP&&NOMTMP[0]>=0&&NOMTMP[1]>=0?`<button class="geob" data-nok>Prendre ce pseudo (${NOM_PRIX} points)</button>`:''}
+   ${NOMTMP&&NOMTMP[0]>=0&&NOMTMP[1]>=0?`<button class="geob" data-nok>Prendre ce pseudo (${SHOP.nomFree?'offert':NOM_PRIX+' points'})</button>`:''}
    ${sec('acc','Couleur de l\'appli','')}
    ${sec('fx','Effet quand tu donnes une info','')}
    <p class="mut pnote">Les points dépensés ne font pas baisser ton niveau.</p>`}}
@@ -1899,7 +1901,7 @@ function profClick(e){const t=e.target;if(t.id==='prof'||t.closest('[data-pclose
  const tb=t.closest('[data-ptab]');if(tb){PTAB=tb.dataset.ptab;return profRender()}
  const pr=t.closest('[data-pr]');if(pr&&byId[pr.dataset.pr]){profClose();return openR(byId[pr.dataset.pr],true)}
  const na=t.closest('[data-na]'),nb=t.closest('[data-nb]');if(na||nb){const c=NOMTMP||[...(SHOP.nom||[-1,-1])];if(na)c[0]=+na.dataset.na;if(nb)c[1]=+nb.dataset.nb;NOMTMP=c;return profRender()}
- if(t.closest('[data-nok]')){if(solde()<NOM_PRIX){profShake();return toast(`Il te manque ${NOM_PRIX-solde()} points.`)}SHOP.s+=NOM_PRIX;SHOP.nom=NOMTMP;NOMTMP=null;shopSave();profSync();toast('Pseudo modifié. Les autres le verront d\'ici une heure.');return profRender()}
+ if(t.closest('[data-nok]')){const np=SHOP.nomFree?0:NOM_PRIX;if(solde()<np){profShake();return toast(`Il te manque ${np-solde()} points.`)}SHOP.s+=np;delete SHOP.nomFree;SHOP.nom=NOMTMP;NOMTMP=null;shopSave();profSync();toast('Pseudo modifié. Les autres le verront d\'ici une heure.');return profRender()}
  const b=t.closest('[data-buy]');if(!b)return;const x=ITEM[b.dataset.buy];if(!x)return;
  if(!SHOP.own.includes(x.id)){if(solde()<x.p){b.classList.add('nope');setTimeout(()=>b.classList.remove('nope'),500);return toast(`Il te manque ${x.p-solde()} points.`)}
   SHOP.s+=x.p;SHOP.own.push(x.id);if(x.p)toast(`${x.n} acheté.`);if(x.t==='fx')fxPlay(x.id)}
@@ -2023,7 +2025,7 @@ function cloudMerge(c){
  if(c.shop&&typeof c.shop==='object'){const s=c.shop;SHOP.own=[...new Set([...SHOP.own,...(Array.isArray(s.own)?s.own:[])])].filter(id=>ITEM[id]);
   for(const [id,ts] of Object.entries(s.b||{}))if(BDG.some(b=>b[0]===id)&&(!SHOP.b[id]||ts<SHOP.b[id]))SHOP.b[id]=ts;
   SHOP.s=Math.max(SHOP.s||0,+s.s||0);if(!SHOP.nom&&Array.isArray(s.nom))SHOP.nom=s.nom;
-  if(s.eq)for(const t in SHOP.eq)if(SHOP.eq[t].endsWith('0')&&s.eq[t]&&SHOP.own.includes(s.eq[t]))SHOP.eq[t]=s.eq[t];
+  if(s.eq)for(const t in SHOP.eq)if((SHOP.eq[t].endsWith('0')||SHOP.eq[t]==='dotPpastille')&&s.eq[t]&&SHOP.own.includes(s.eq[t]))SHOP.eq[t]=s.eq[t];
   if(s.wk&&s.wk.k===wkKey()){if(!SHOP.wk||SHOP.wk.k!==s.wk.k)SHOP.wk={k:s.wk.k,ok:[]};SHOP.wk.ok=[...new Set([...SHOP.wk.ok,...(s.wk.ok||[])])]}
   store.set('narabu-shop',JSON.stringify(SHOP));shopApply()}
  if(Array.isArray(c.moi)){const seen=new Set(MOI.map(x=>x.ts+'|'+x.r));for(const x of c.moi)if(x&&typeof x.ts==='number'&&!seen.has(x.ts+'|'+x.r))MOI.push(x);MOI.sort((a,b)=>a.ts-b.ts);MOI=MOI.slice(-800);store.set('narabu-moi',JSON.stringify(MOI))}
