@@ -377,6 +377,68 @@ details.more>summary::-webkit-details-marker{display:none}
 .nban span{flex:1}.nban .lnk{font-weight:800}
 .nbx{width:30px;height:30px;border-radius:50%;font-size:19px;color:var(--mut);flex:none}
 @media(max-width:820px){.legb{top:54px}.mapbox.legon .legend{top:96px}}
+/* ===== menu ☰ (en haut à gauche) ===== */
+.mnu{width:44px;height:44px;border-radius:50%;flex:none;position:relative;display:grid;place-items:center;color:var(--ink)}
+.mnu:hover{background:var(--soft)}
+.mnu svg{width:24px;height:24px}
+.mnu .mdot{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:#d93025;box-shadow:0 0 0 2px var(--bg)}
+#avBtn{display:none!important}
+.legb{display:none!important}
+@media(max-width:820px){.top{padding:8px 10px;gap:6px}.top .logo{display:none}}
+#dr{position:fixed;inset:0;z-index:2300;background:#0000;transition:background .22s}
+#dr.on{background:#0007}
+#dr .drp{position:absolute;left:0;top:0;bottom:0;width:min(340px,88vw);background:var(--bg);box-shadow:4px 0 24px #0004;transform:translateX(-102%);transition:transform .22s ease;display:flex;flex-direction:column;overflow:auto;padding:max(10px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom))}
+#dr.on .drp{transform:none}
+.drh{display:flex;align-items:center;gap:8px;padding:4px 10px 8px 16px;font-weight:800;font-size:20px;letter-spacing:-.3px}
+.drh img{width:28px;height:28px;border-radius:8px}.drh b span{color:var(--red-t)}
+.drh .drx{margin-left:auto;width:44px;height:44px;border-radius:50%;font-size:24px;color:var(--mut)}
+.drme{display:flex;align-items:center;gap:12px;margin:0 12px 8px;padding:12px;border-radius:14px;background:var(--grad);color:#2b1300;text-align:left}
+.drme .mnd{width:38px;height:38px;flex:none}
+.drme b{display:block;font-size:16px}.drme small{font-weight:700;opacity:.8}
+.drme .chev{margin-left:auto;font-size:22px;font-weight:800;opacity:.7}
+.dri{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:6px 16px;text-align:left;font-weight:700;font-size:16px;color:var(--ink)}
+.dri:hover,.dri:focus-visible{background:var(--soft)}
+.dri .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.dri .ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dri small{display:block;font-weight:600;font-size:12.5px;color:var(--mut)}
+.dri .cnt{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#d93025;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.drsep{height:1px;background:var(--line);margin:6px 16px}
+.drft{margin-top:auto;padding:10px 16px 0;display:flex;flex-direction:column;gap:10px}
+.drsw{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.sw{width:52px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s}
+.sw[aria-checked=true]{background:#3b4bd8}.sw[aria-checked=true]::after{transform:translateX(22px)}
+.drft a{font-size:13px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){#dr,#dr .drp{transition:none}}
+/* pages du menu (dans le panneau) */
+.pgh{display:flex;align-items:center;gap:8px;margin:-4px 0 8px}
+.pgh h2{margin:0}
+.thseg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 4px}
+.thseg button{border:2px solid var(--line);border-radius:14px;padding:10px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:6px}
+.thseg button[aria-pressed=true]{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}
+.thseg i{display:block;width:100%;height:46px;border-radius:9px;border:1px solid #0002}
+.thseg .tj{background:linear-gradient(135deg,#fdfaf3 55%,#ffe2b8 55%)}.thseg .tn{background:linear-gradient(135deg,#1b1e24 55%,#3a2f15 55%)}
+.faqask{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:12px;margin:4px 0 6px}
+.faqask label{display:block;font-weight:800;margin-bottom:8px}
+.faqask input{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font:16px Figtree,sans-serif;color:var(--ink)}
+.faqask input:focus{border-color:var(--red);outline:0}
+.faqr{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.faqr .fa{background:var(--bg);border-radius:10px;padding:10px 12px;border-left:4px solid var(--red)}
+.faqr .fa b{display:block;margin-bottom:2px}.faqr .fa p{margin:0;font-size:14px}
+details.faq{border-bottom:1px solid var(--line)}
+details.faq summary{cursor:pointer;padding:12px 0;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:10px}
+details.faq summary::after{content:"+";font-weight:800;color:var(--red-t)}details.faq[open] summary::after{content:"−"}
+details.faq p{margin:0 0 12px;color:var(--mut);font-size:14px}
+.leg2{display:flex;flex-direction:column;gap:8px;margin:4px 0}.leg2 span{display:flex;align-items:center;gap:10px;font-weight:700}
+.leg2 i{width:16px;height:16px;border-radius:50%;flex:none}
+.sigl{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.sigl button{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:700;min-height:48px}
+.sigl button:hover{border-color:var(--red)}
+.sigl button::after{content:"›";margin-left:auto;font-size:20px;color:var(--mut)}
+.pmenu{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+.ptabs button{flex:1 1 auto;padding:0 6px;white-space:nowrap}
+@media(max-width:420px){.ptabs button{font-size:13px;padding:0 3px}}
 </style>
 <link rel="stylesheet" href="anim.css">
 <style>:root[data-theme=dark]{--grad:linear-gradient(180deg,#ffd55c,#ffb21a)}#modal .mas{display:block;width:84px;height:84px;border-radius:22px;margin:0 auto 10px;box-shadow:0 8px 20px rgba(200,80,0,.3)}.btn,.geob,.tabs button[aria-selected=true]{text-shadow:none}</style>
@@ -389,6 +451,7 @@ details.more>summary::-webkit-details-marker{display:none}
 </head>
 <body>
 <div class="top">
+ <button class="mnu" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><i class="mdot" hidden></i></button>
  <a class="logo" href="./" title="Présentation de Narabu"><img class="lgi" src="icons/icon-192.png" alt="">Nara<span>bu</span></a>
  <div class="search"><input id="q" type="search" placeholder="Ville, enseigne, resto…" autocomplete="off" aria-label="Rechercher"><button id="clr" aria-label="Effacer">×</button><div id="res"></div></div>
  <button class="help" id="locBtn" aria-label="Autour de moi" title="Autour de moi" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="width:20px;height:20px;display:block;margin:auto"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
@@ -463,7 +526,7 @@ let THEME=store.get('foodloc-theme');if(THEME==='tomate')THEME='jour';{const de=
 const NUIT=()=>THEME==='nuit',thBtn=()=>`<button class="lnk" data-th="${NUIT()?'jour':'nuit'}">${NUIT()?'Mode jour':'Mode nuit'}</button>`;
 async function setTheme(t){if(t===THEME)return;THEME=t;store.set('foodloc-theme',t);document.documentElement.dataset.theme=NUIT()?'dark':'light';
  if(map){const st=await pickStyle();map.once('style.load',async()=>{try{await addPins()}catch(e){}addRestos();setSel(sel);if(RS_ON){try{await rsPins()}catch(e){}rsLayers();rsShow()}});map.setStyle(st,{diff:false})}
- view==='detail'?renderDetail():view==='rsdetail'?rsDetail():NAV==='prof'?($('pin').innerHTML=profView()):NAV==='carte'?renderHome():0}
+ view==='detail'?renderDetail():view==='rsdetail'?rsDetail():NAV==='prof'?($('pin').innerHTML=profView()):NAV==='set'?($('pin').innerHTML=setView()):NAV==='carte'?renderHome():0}
 /* réglages (config.js) : base Firebase, type de carte, météo, position */
 const CFG=Object.assign({firebase:null,carte:'openfreemap',meteo:true,position:true,photo:false},window.FOODLOC_CONFIG||{}),ART=typeof claude!=='undefined'&&!!claude.use;
 /* position : la personne peut couper Narabu de sa position (Profil > Réglages), choix gardé sur ce téléphone */
@@ -958,7 +1021,7 @@ let GEOBG=0;document.addEventListener('visibilitychange',()=>{if(document.hidden
 function geoToggle(){const off=!NOGEO();try{localStorage.setItem('narabu-nogeo',off?'1':'')}catch(e){}
  if(off){if(watchId!=null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);watchId=null;GEOBG=0;ME=null;if(meMk){try{meMk.remove()}catch(e){}meMk=null}CFG.position=false;toast('Position coupée : Narabu ne l\'utilise plus sur ce téléphone.')}
  else{CFG.position=POS0;toast('Position réautorisée. Elle reste sur ton téléphone, elle n\'est jamais envoyée.')}
- filters();if(NAV==='prof'&&view==='prof')$('pin').innerHTML=profView()}
+ filters();if(NAV==='prof'&&view==='prof')$('pin').innerHTML=profView();else if(NAV==='set'&&view==='set')$('pin').innerHTML=setView()}
 function startWatch(){if(!CFG.position)return;if(watchId==null&&navigator.geolocation)watchId=navigator.geolocation.watchPosition(setMe,e=>{if(e.code===1){GEO='denied';if(view==='home')renderHome()}},{enableHighAccuracy:true,maximumAge:20e3})}
 /* l'état de l'autorisation est lu tout de suite (sans rien demander) ; le suivi démarre une fois la carte prête */
 const geoState=(async()=>{if(!navigator.geolocation||!CFG.position||ART)return GEO='denied';
@@ -1075,9 +1138,9 @@ const setHash=h=>{try{history.replaceState(null,'',h||location.pathname+location
 var NAV='carte',MORE=false;
 function navSet(k){NAV=k;document.querySelectorAll('#bnav [data-nav]').forEach(b=>b.setAttribute('aria-current',b.dataset.nav===k?'page':'false'))}
 function navGo(k){if(k==='carte'){navSet('carte');if(TAB==='rs'){if(rsSel){document.body.classList.add('det');rsDetail()}else rsHome()}else if(sel){document.body.classList.add('det');renderDetail()}else renderHome();setPanel(sel||rsSel?'big':'mid');return}
- navSet(k==='news'?'prof':k);NAV=k;view=k;document.body.classList.remove('det');
- $('pin').innerHTML=k==='fav'?favView():k==='news'?newsView():profView();$('panel').scrollTop=0;setPanel('big');
- if(k==='news'||k==='prof')newsSeen();window.NX&&NX('onglet',{t:k})}
+ navSet(k);NAV=k;view=k;document.body.classList.remove('det');
+ $('pin').innerHTML=({fav:favView,news:newsView,set:setView,aide:aideView,sig:sigView}[k]||profView)();$('panel').scrollTop=0;setPanel('big');
+ if(k==='news')newsSeen();window.NX&&NX('onglet',{t:k})}
 document.getElementById('bnav').addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(b)navGo(b.dataset.nav)});
 /* garder « Plus d'infos » ouvert quand la fiche se met à jour */
 document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.more'))MORE=e.target.open},true);
@@ -1099,13 +1162,12 @@ $('panel').addEventListener('click',e=>{const t=e.target;
  const fb=t.closest('[data-fav]');if(fb){const k=fb.dataset.fav,r=k==='ff'?sel:rsSel;if(r){favToggle(k,r);k==='ff'?renderDetail():rsDetail()}return}
  const fr=t.closest('[data-favrs]');if(fr){const f=FAV[+fr.dataset.favrs];if(f&&f.osm&&f.tile){navSet('carte');location.hash='#rs-'+f.osm+'-'+f.tile;rsRoute()}return}
  if(t.closest('[data-helpme]'))return $('helpBtn').click();
- if(NAV==='prof'&&t.closest('[data-s],[data-th]'))setTimeout(()=>{if(NAV==='prof')$('pin').innerHTML=profView()},120)});
+ if((NAV==='prof'||NAV==='set')&&t.closest('[data-s],[data-th]'))setTimeout(()=>{if(NAV==='prof')$('pin').innerHTML=profView();else if(NAV==='set')$('pin').innerHTML=setView()},120)});
 /* profil : points, classement, réglages, installer, sources */
-function profView(){const vu=store.get('narabu-news-vu')||'',f=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
- let h='<h2>Profil</h2>'+accBox()+ptsBox()+weekBox()+histBox()+'<h3>Nouveautés</h3>'+NEWS.slice(0,2).map(n=>`<div class="news"><small>${f(n.d)}</small>${n.d>vu?'<span class="new">Nouveau</span>':''}<b>${esc(n.t)}</b><p>${esc(n.p)}</p></div>`).join('')+'<p style="margin:8px 0 0"><button class="lnk" data-newsall>Toutes les nouveautés</button></p>';
- h+=`<h3>Réglages</h3><p style="margin:0">${thBtn()}</p>${navigator.geolocation&&POS0&&!ART?`<p class="mut" style="font-size:13px;margin:10px 0 4px">Ma position : ${NOGEO()?'coupée, Narabu ne l\'utilise pas.':'utilisée seulement si tu l\'autorises, elle reste sur ton téléphone.'}</p><button class="chip" data-nogeo>${NOGEO()?'Réautoriser ma position':'Ne plus utiliser ma position'}</button>`:''}<p class="mut" style="font-size:13px;margin:10px 0 4px">Couleurs de la carte :</p>${srcBox()}`;
- h+=instBox();if(!ART)h+=`<h3>Fais découvrir Narabu</h3><div class="shr"><button class="chip" data-shareapp>Partager le lien</button><button class="chip" data-qrapp>QR code de l'appli</button></div>`;
- return h+`<p style="margin:16px 0 0"><button class="lnk" data-helpme>Comment ça marche ?</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
+function profView(){
+ let h='<h2>Profil</h2>'+accBox()+ptsBox()+`<div class="pmenu"><button class="chip" data-dg="perso">Personnaliser</button><button class="chip" data-dg="shop">Boutique</button><button class="chip" data-dg="set">Paramètres</button></div>`+weekBox()+histBox();
+ if(!ART)h+=`<h3>Fais découvrir Narabu</h3><div class="shr"><button class="chip" data-shareapp>Partager le lien</button><button class="chip" data-qrapp>QR code de l'appli</button></div>`;
+ return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
  {d:'2026-11-29',t:'Les plus calmes autour de toi',p:'Sur la carte, les 5 fast-foods ouverts les moins chargés en ce moment près de toi (ou dans la zone affichée). Et sur la fiche d\'un resto, la question « Tu y es ? » arrive tout de suite.'},
@@ -1124,20 +1186,103 @@ const NEWS=[
  {d:'2026-11-23',t:'Onglet Restaurants',p:'92 091 restaurants et brasseries : Ma pause déj, Sans réserver, Chrono du service.'},
  {d:'2026-11-23',t:'Badges, boutique et Gardien',p:'Gagne des points, débloque des badges et deviens Gardien de ton resto.'}];
 function newsView(){const vu=store.get('narabu-news-vu')||'',f=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
- return '<button class="back" data-toprof>← Profil</button><h2>Nouveautés</h2><p class="mut" style="margin:0 0 4px">Les derniers ajouts et mises à jour de Narabu.</p>'
+ return pgHead('Boîte de réception')+'<p class="mut" style="margin:0 0 4px">Les derniers ajouts et mises à jour de Narabu.</p>'
   +NEWS.map(n=>`<div class="news"><small>${f(n.d)}</small>${n.d>vu?'<span class="new">Nouveau</span>':''}<b>${esc(n.t)}</b><p>${esc(n.p)}</p></div>`).join('')
   +'<h3>Annonces des enseignes</h3><p class="note">Bientôt ici : les nouveautés des grandes enseignes (nouveaux menus, ouvertures), prises sur leurs sites officiels.</p>'}
-function newsDot(){const el=document.querySelector('#bnav .nd');if(el)el.hidden=!((store.get('narabu-news-vu')||'')<NEWS[0].d)}
+function newsDot(){document.querySelectorAll('#bnav .nd').forEach(e=>e.hidden=true);const m=document.querySelector('#menuBtn .mdot');if(m)m.hidden=!((store.get('narabu-news-vu')||'')<NEWS[0].d)}
 newsDot();
 /* bandeau « Nouveau » (une fois par nouveauté, on peut le fermer) ; la liste complète est dans Profil */
-function newsBan(){const vu=store.get('narabu-news-vu')||'',nw=NEWS.filter(n=>n.d>vu);if(!nw.length)return'';
+function newsBan(){return'';const vu=store.get('narabu-news-vu')||'',nw=NEWS.filter(n=>n.d>vu);if(!nw.length)return'';
  return `<div class="nban"><span>✨ <b>Nouveau</b> : ${esc(nw.slice(0,2).map(n=>n.t).join(', '))}${nw.length>2?'…':''}</span><button class="lnk" data-nban>Voir</button><button class="nbx" data-nbanx aria-label="Fermer">×</button></div>`}
-const newsSeen=()=>store.set('narabu-news-vu',NEWS[0].d);
+const newsSeen=()=>{store.set('narabu-news-vu',NEWS[0].d);newsDot()};
 $('panel').addEventListener('click',e=>{const t=e.target;
  if(t.closest('[data-nban]'))return navGo('news');
  if(t.closest('[data-nbanx]')){newsSeen();const b=t.closest('.nban');if(b)b.remove();return}
  if(t.closest('[data-newsall]'))return navGo('news');
- if(t.closest('[data-toprof]'))return navGo('prof')});
+ if(t.closest('[data-toprof]'))return navGo('prof');
+ if(t.closest('[data-menu]'))return drOpen();
+ const dg=t.closest('[data-dg]');if(dg)return drGo(dg.dataset.dg);
+ const sg=t.closest('[data-sgk]');if(sg)return sendSig(+sg.dataset.sgk);
+ if(t.closest('[data-sigr]')){probOpen=true;MORE=true;navGo('carte');return setTimeout(()=>{const d=document.querySelector('#pin [data-pk]');d&&d.scrollIntoView({block:'center',behavior:'smooth'})},250)}});
+/* ===== menu ☰ : profil, personnaliser, boutique, boîte de réception, paramètres, aide, signaler ===== */
+const DRI={prof:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',perso:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.7-1.3-.7-2.1 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7" r="1.3" fill="currentColor"/><circle cx="15.5" cy="7.5" r="1.3" fill="currentColor"/>',shop:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',news:'<path d="M3 13l2.5-8h13L21 13v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',aide:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.8 9.5a2.3 2.3 0 0 1 4.4.8c0 1.5-2.2 2-2.2 3.2"/><circle cx="12" cy="16.3" r=".6" fill="currentColor"/>',sig:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>'};
+const drIc=(k,c)=>`<span class="ic" style="--c:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${DRI[k]}</svg></span>`;
+const newsN=()=>{const vu=store.get('narabu-news-vu')||'';return NEWS.filter(n=>n.d>vu).length};
+function drRender(){const el=$('dr');if(!el)return;const i=NIVEAUX.findLastIndex(n=>PTS.t>=n[0]),nn=newsN();
+ const it=(k,c,t,sub,x)=>`<button class="dri" data-dg="${k}">${drIc(k,c)}<span>${t}${sub?`<small>${sub}</small>`:''}</span>${x||''}</button>`;
+ el.querySelector('.drp').innerHTML=`<div class="drh"><img src="icons/icon-192.png" alt=""><b>Nara<span>bu</span></b><button class="drx" data-drx aria-label="Fermer le menu">×</button></div>
+  <button class="drme" data-dg="prof"><span class="mnd big" data-sk="${SHOP.eq.dot}"></span><span><b>${tagNom(myH)}</b><small>${NIVEAUX[i][1]} · ${PTS.t} point${PTS.t>1?'s':''}</small></span><span class="chev">›</span></button>
+  ${it('prof','#ef8a17','Mon profil','Points, défis, classement')}
+  ${it('perso','#8e44d8','Personnaliser','Tes persos, cadres et couleurs')}
+  ${it('shop','#d4a106','Boutique',`${solde()} points à dépenser`)}
+  ${it('news','#1a73e8','Boîte de réception',nn?`${nn} nouveauté${nn>1?'s':''}`:'Toutes les nouveautés',nn?`<span class="cnt">${nn}</span>`:'')}
+  <div class="drsep"></div>
+  ${it('set','#6b7280','Paramètres','Thème jour ou nuit, position, carte')}
+  ${it('aide','#1e9e5a','Aide et commentaires','Questions, ton avis')}
+  ${it('sig','#d93025','Signaler un problème','')}
+  <div class="drft"><div class="drsw"><span>Mode nuit</span><button class="sw" role="switch" aria-checked="${NUIT()}" aria-label="Mode nuit" data-drth></button></div><a href="mentions.html">Mentions et sources</a></div>`}
+let DRT=0;
+function drOpen(){let el=$('dr');if(!el){el=document.createElement('div');el.id='dr';el.hidden=true;el.innerHTML='<nav class="drp" role="dialog" aria-modal="true" aria-label="Menu"></nav>';document.body.appendChild(el);el.addEventListener('click',drClick)}
+ clearTimeout(DRT);drRender();el.hidden=false;$('menuBtn').setAttribute('aria-expanded','true');requestAnimationFrame(()=>requestAnimationFrame(()=>{el.classList.add('on');const f=el.querySelector('.dri');f&&f.focus({preventScroll:true})}));window.NX&&NX('menu')}
+function drClose(back){const el=$('dr');if(!el||el.hidden)return;el.classList.remove('on');$('menuBtn').setAttribute('aria-expanded','false');DRT=setTimeout(()=>{el.hidden=true},230);if(back)$('menuBtn').focus()}
+function drGo(k){drClose();if(k==='perso'||k==='shop')return profOpen(k);navGo(k)}
+function drClick(e){const t=e.target;if(t.id==='dr'||t.closest('[data-drx]'))return drClose(true);
+ if(t.closest('[data-drth]'))return setTheme(NUIT()?'jour':'nuit').then(drRender);
+ const g=t.closest('[data-dg]');if(g)drGo(g.dataset.dg)}
+$('menuBtn').addEventListener('click',drOpen);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('dr')&&!$('dr').hidden)drClose(true)});
+const pgHead=t=>`<div class="pgh"><button class="back" data-menu aria-label="Retour au menu">← Menu</button></div><h2>${t}</h2>`;
+/* Paramètres */
+function setView(){return pgHead('Paramètres')
+ +`<h3>Thème</h3><div class="thseg" role="group" aria-label="Thème"><button data-th="jour" aria-pressed="${!NUIT()}"><i class="tj"></i>Mode jour</button><button data-th="nuit" aria-pressed="${NUIT()}"><i class="tn"></i>Mode nuit</button></div>`
+ +`<h3>Couleurs de la carte</h3>${srcBox()}`
+ +(navigator.geolocation&&POS0&&!ART?`<h3>Ma position</h3><p class="mut" style="font-size:13px;margin:0 0 8px">${NOGEO()?'Coupée : Narabu ne l\'utilise pas.':'Utilisée seulement si tu l\'autorises. Elle reste sur ton téléphone.'}</p><button class="chip" data-nogeo>${NOGEO()?'Réautoriser ma position':'Ne plus utiliser ma position'}</button>`:'')
+ +instBox()
+ +`<p style="margin:18px 0 0"><a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
+/* Aide et commentaires : assistant aux réponses toutes prêtes (gratuit, sans serveur) */
+const FAQ=[
+ ['couleur vert orange rouge gris pale plein epingle signifie veut dire','Que veulent dire les couleurs ?','Vert = calme, orange = du monde, rouge = blindé, gris = fermé ou pas d\'info. Couleur pâle = estimation automatique. Couleur pleine = confirmé par quelqu\'un sur place.'],
+ ['estimation estime estimee calcul comment fiable automatique','D\'où vient l\'estimation ?','Quand personne n\'a donné d\'info, Narabu estime selon l\'heure, le jour et le type de resto (et la météo quand elle est dispo). Dès que quelqu\'un sur place donne une info, elle passe devant l\'estimation.'],
+ ['info donner dire signaler monde attente combien temps dure','Comment donner une info ?','Ouvre la fiche du resto et dis s\'il y a du monde en 1 clic. Ton info s\'affiche pour tout le monde et compte pendant 1 h 30.'],
+ ['chrono chronometre attente commande prete temps minutes','À quoi sert le chrono ?','Après ton info, lance le chrono quand tu commandes et arrête-le quand tu es servi. C\'est la mesure la plus précise du temps d\'attente, et elle rapporte plus de points. Le temps est vérifié avec l\'heure du serveur.'],
+ ['point points gagner gagne niveau combien limite','Comment gagner des points ?','Une info = 10 points, plus si tu es sur place ou si tu chronomètres. Chaque badge rapporte 25 points et chaque défi de la semaine 30 points. Au-delà de 12 infos fast-food par jour, tu ne gagnes plus de points ce jour-là.'],
+ ['depenser boutique acheter perso personnage cadre couleur effet personnaliser equiper','À quoi servent les points ?','Dans la Boutique, tu débloques des persos pour ton point sur la carte, des cadres de pseudo, des couleurs et des effets. Tu les équipes ensuite dans Personnaliser. Dépenser des points ne fait pas baisser ton niveau.'],
+ ['pseudo nom changer modifier','Comment changer mon pseudo ?','Dans la Boutique, partie « Ton pseudo » : choisis un mot dans chaque liste (100 points le changement). Les autres le voient d\'ici une heure.'],
+ ['gardien couronne resto classement','C\'est quoi un Gardien ?','Chaque fast-food a son Gardien : la personne qui a donné le plus d\'infos fiables sur ce resto ce mois-ci. Les infos sur place et les attentes chronométrées comptent le plus. Le classement repart de zéro chaque mois.'],
+ ['defi defis semaine lundi serie','Comment marchent les défis ?','3 défis chaque lundi, +30 points chacun. Tu les retrouves dans ton profil avec ta série de jours.'],
+ ['compte connexion connecter google email mail appareils telephone perdre','À quoi sert le compte ?','Connecte-toi avec Google ou ton e-mail : tes points, badges, défis et favoris te suivent sur tous tes appareils. Sans compte, tout reste sur ce téléphone.'],
+ ['position localisation gps geolocalisation vie privee donnees confidentialite','Et ma position ?','Elle sert seulement à te montrer les restos autour de toi, et elle reste sur ton téléphone. Tu peux la couper dans Paramètres.'],
+ ['nuit sombre jour clair theme mode','Comment passer en mode nuit ?','Menu ☰ puis Paramètres, ou l\'interrupteur « Mode nuit » en bas du menu.'],
+ ['installer appli application ecran accueil telecharger store','Comment installer l\'appli ?','Menu ☰ puis Paramètres, « Installer l\'appli ». Narabu se met sur ton écran d\'accueil, gratuitement, sans passer par un store.'],
+ ['gratuit payer prix abonnement','Narabu est gratuit ?','Oui, Narabu est gratuit.'],
+ ['mcdo mcdonald officiel enseigne lien affilie partenaire','Narabu est lié à McDo ou aux autres enseignes ?','Non. Narabu n\'est pas affilié aux enseignes ni approuvé par elles. Leurs noms servent seulement à désigner les restos.'],
+ ['probleme bug erreur ferme faux horaires mal place signaler','Il y a une erreur, je fais comment ?','Pour un resto précis : en bas de sa fiche, « Signaler un problème sur ce resto ». Pour le reste : menu ☰ puis Signaler un problème.'],
+ ['favori favoris etoile sauvegarder','Comment garder un resto en favori ?','Sur la fiche du resto, touche « Ajouter aux favoris ». Tes favoris sont dans l\'onglet Favoris en bas.'],
+];
+const faqN=x=>x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ');
+function faqFind(q){const w=faqN(q).split(/\s+/).filter(x=>x.length>2);if(!w.length)return[];
+ return FAQ.map(f=>{const k=faqN(f[0]+' '+f[1]).split(/\s+/);let sc=0;for(const x of w)if(k.some(y=>y.startsWith(x.slice(0,5))||x.startsWith(y.slice(0,5))&&y.length>3))sc++;return[sc,f]}).filter(a=>a[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,2).map(a=>a[1])}
+const MAIL='narabu.fr@gmail.com';
+function faqShow(q){const r=document.getElementById('faqr');if(!r)return;if(!q.trim()){r.innerHTML='';return}const f=faqFind(q);
+ r.innerHTML=f.length?f.map(x=>`<div class="fa"><b>${esc(x[1])}</b><p>${esc(x[2])}</p></div>`).join(''):`<div class="fa"><b>Pas de réponse toute prête.</b><p>Écris-nous, on te répond : <a class="lnk" href="mailto:${MAIL}?subject=${encodeURIComponent('Question sur Narabu')}">${MAIL}</a></p></div>`}
+function aideView(){return pgHead('Aide et commentaires')
+ +`<div class="faqask"><label for="faqq">Pose ta question</label><input id="faqq" type="search" placeholder="Ex : comment gagner des points ?" autocomplete="off" enterkeyhint="search"><div class="faqr" id="faqr" aria-live="polite"></div></div>`
+ +`<h3>Questions fréquentes</h3>`+FAQ.map(f=>`<details class="faq"><summary>${esc(f[1])}</summary><p>${esc(f[2])}</p></details>`).join('')
+ +`<h3>Les couleurs de la carte</h3><div class="leg2"><span><i style="background:#1e9e5a"></i>Calme</span><span><i style="background:#e07b0a"></i>Du monde</span><span><i style="background:#d93025"></i>Blindé</span><span><i style="background:#9aa1a9"></i>Fermé ou pas d'info</span></div><p class="mut" style="font-size:13px;margin:6px 0 0">Couleur pâle = estimée. Couleur pleine = confirmée sur place.</p>`
+ +`<p style="margin:12px 0 0"><button class="chip" data-helpme>Revoir la présentation</button></p>`
+ +`<h3>Ton avis</h3><p class="mut" style="margin:0 0 8px;font-size:14px">Une idée, un truc qui manque, un bug ? Dis-le-nous.</p><a class="chip" href="mailto:${MAIL}?subject=${encodeURIComponent('Mon avis sur Narabu')}">Donner mon avis</a>`}
+/* Signaler un problème : sujet au choix (enregistré comme les signalements de resto, r = 'site') */
+const SIGS=[null,'Bug ou page qui ne marche pas','Info fausse sur un resto','Problème de compte ou de points','Contenu choquant ou abus','Autre chose'];
+function sigView(){let done={};try{done=JSON.parse(store.get('foodloc-pb')||'{}')}catch(e){}
+ const deja=done.site&&Date.now()-done.site<86400e3,mail=`<a class="chip" href="mailto:${MAIL}?subject=${encodeURIComponent('Problème sur Narabu')}">Écrire un e-mail</a>`;
+ let h=pgHead('Signaler un problème');
+ if(sel)h+=`<div class="note" style="margin:0 0 10px">Un souci sur <b>${esc(BR[sel.b].n)} ${esc(sel.name)}</b> ? <button class="lnk" data-sigr>Le signaler sur ce resto</button></div>`;
+ if(deja)return h+`<p class="note">Merci, ton signalement est noté. Pour donner des détails ou signaler autre chose aujourd'hui :</p>${mail}`;
+ return h+`<p class="mut" style="margin:0">C'est à propos de quoi ?</p><div class="sigl">${SIGS.slice(1).map((t,i)=>`<button data-sgk="${i+1}">${t}</button>`).join('')}</div><p class="mut" style="font-size:13px;margin:12px 0 8px">Pour un resto précis, le plus simple : en bas de sa fiche, « Signaler un problème sur ce resto ». Tu veux expliquer en détail ?</p>${mail}`}
+async function sendSig(k){if(!SIGS[k])return;try{if(mode==='db')await dbAdd('problemes',{r:'site',k,ts:Date.now(),u:uid||'moi'},'p')}catch(e){}
+ let done={};try{done=JSON.parse(store.get('foodloc-pb')||'{}')}catch(e){}done.site=Date.now();store.set('foodloc-pb',JSON.stringify(done));toast('Merci, c\'est noté.');if(NAV==='sig')$('pin').innerHTML=sigView()}
+$('panel').addEventListener('input',e=>{if(e.target.id==='faqq')faqShow(e.target.value)});
+
 document.getElementById('avBtn').addEventListener('click',()=>navGo('prof'));
 /* légende des couleurs repliée derrière un petit bouton */
 document.getElementById('legBtn').addEventListener('click',e=>{const mb=document.querySelector('.mapbox'),on=!mb.classList.contains('legon');mb.classList.toggle('legon',on);e.currentTarget.setAttribute('aria-expanded',on)});
@@ -1607,6 +1752,9 @@ function gardBox(r){if(!RANK||RANK.mois!==mois())return'';const g=RANK.g&&RANK.g
 const profBtn=()=>`<button class="mnb" data-prof><span class="mnd" data-sk="${SHOP.eq.dot}"></span><span class="mnt"><b>Mon profil</b><small>${Object.keys(SHOP.b).length}/${BDG.length} badges · ${solde()} points à dépenser</small></span><span class="mna">›</span></button>`;
 /* ===== la feuille « Mon Narabu » ===== */
 let PTAB='badges',NOMTMP=null;
+const dRk=x=>x.id==='dot0'?0:x.id.startsWith('dotP')?1:2;
+function persoBody(sec){return `<p class="mut pnote" style="margin-top:0">Tout ce que tu as débloqué. Touche un élément pour l'équiper.</p>${sec('dot','Ton perso sur la carte','Ce qui te représente quand tu actives ta position.')}${sec('cad','Cadre de pseudo','')}${sec('acc','Couleur de l\'appli','')}${sec('fx','Effet quand tu donnes une info','')}<button class="geob" data-ptab="shop">Débloquer plus dans la Boutique</button>`}
+
 function profOpen(tab){PTAB=tab||PTAB;let el=$('prof');if(!el){el=document.createElement('div');el.id='prof';el.innerHTML='<div class="pfs" role="dialog" aria-label="Mon profil"></div>';document.body.appendChild(el);el.addEventListener('click',profClick)}
  bdgCheck();profRender();requestAnimationFrame(()=>el.classList.add('on'))}
 function profClose(){const el=$('prof');if(!el)return;el.classList.remove('on');setTimeout(()=>el.remove(),250);NOMTMP=null;if(view==='home'&&TAB!=='rs')renderHome()}
@@ -1614,13 +1762,13 @@ function profRender(){const el=$('prof');if(!el)return;const i=NIVEAUX.findLastI
  const card=`<div class="mcard"><div class="mtop"><span class="mnd big" data-sk="${SHOP.eq.dot}"></span><div><small>Mon profil</small><div class="mname">${tagNom(myH)}</div><span class="mlv">${NIVEAUX[i][1]}</span></div><button class="mx" data-pclose aria-label="Fermer">×</button></div>
   <div class="mbar"><i style="width:${pr}%"></i></div><div class="msub">${nx?`Encore ${nx[0]-PTS.t} points pour le niveau ${nx[1]}`:'Niveau maximum atteint.'}</div>
   <div class="mst"><div><b>${PTS.t}</b><small>points gagnés</small></div><div><b>${solde()}</b><small>à dépenser</small></div><div><b>${Object.keys(SHOP.b).length}</b><small>badges</small></div><div><b>${gs.length}</b><small>Gardien</small></div></div></div>`;
- const tabs=`<div class="ptabs">${[['badges','Badges'],['shop','Boutique'],['gard','Gardien']].map(([k,n])=>`<button data-ptab="${k}" aria-pressed="${PTAB===k}">${n}</button>`).join('')}</div>`;
+ const tabs=`<div class="ptabs">${[['perso','Personnaliser'],['shop','Boutique'],['badges','Badges'],['gard','Gardien']].map(([k,n])=>`<button data-ptab="${k}" aria-pressed="${PTAB===k}">${n}</button>`).join('')}</div>`;
  let body='';
  if(PTAB==='badges'){const m=bdgStats();body=`<div class="bgrid">${BDG.map(([id,e,n,d,f])=>{const ok=SHOP.b[id],[c,t]=f(m),p=Math.min(100,Math.round(Math.min(c,t)/t*100));
    return`<div class="bdg${ok?' ok':''}"><div class="be">${ico(e)}</div><b>${n}</b><small>${ok?'Obtenu le '+new Date(ok).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):d}</small>${ok?'':`<div class="bp"><i style="width:${p}%"></i></div><small class="bn">${Math.min(c,t)}/${t}</small>`}</div>`}).join('')}</div><p class="mut pnote">Chaque badge rapporte 25 points. Tes badges sont enregistrés sur ce téléphone.</p>`}
- else if(PTAB==='shop'){const sec=(t,titre,sous)=>`<h3 class="sh">${titre}</h3>${sous?`<p class="mut pnote" style="margin-top:0">${sous}</p>`:''}<div class="sgrid">${ITEMS.filter(x=>x.t===t).map(x=>{const own=SHOP.own.includes(x.id),eq=SHOP.eq[t]===x.id;
-   return`<button class="sit${eq?' eq':''}${own?' own':''}" data-buy="${x.id}"><span class="sp ${t}" ${t==='dot'?`data-sk="${x.id}"`:''} ${t==='acc'?`data-a="${x.id}"`:''}>${t==='cad'?`<span class="nm cd${x.id.slice(3)}">${esc(nomDe(myH).split(' ')[0])}</span>`:t==='fx'?ico(x.id==='fx1'?'confetti':x.id==='fx2'?'spark':'none'):''}</span><b>${x.n}</b><small>${x.d}</small><span class="pr">${eq?'Utilisé':own?'Utiliser':x.p+' points'}</span></button>`}).join('')}</div>`;
-  const nt=NOMTMP||SHOP.nom||[-1,-1];
+ else if(PTAB==='shop'||PTAB==='perso'){const sec=(t,titre,sous)=>`<h3 class="sh">${titre}</h3>${sous?`<p class="mut pnote" style="margin-top:0">${sous}</p>`:''}<div class="sgrid">${ITEMS.filter(x=>x.t===t&&(PTAB==='perso'?x.p===0||SHOP.own.includes(x.id):!/^dot[1-6]$/.test(x.id))).sort((a,b)=>PTAB==='perso'&&t==='dot'?dRk(a)-dRk(b):0).map(x=>{const own=SHOP.own.includes(x.id),eq=SHOP.eq[t]===x.id;
+   return`<button class="sit${eq?' eq':''}${own?' own':''}" data-buy="${x.id}"><span class="sp ${t}" ${t==='dot'?`data-sk="${x.id}"`:''} ${t==='acc'?`data-a="${x.id}"`:''}>${t==='cad'?`<span class="nm cd${x.id.slice(3)}">${esc(nomDe(myH).split(' ')[0])}</span>`:t==='fx'?ico(x.id==='fx1'?'confetti':x.id==='fx2'?'spark':'none'):''}</span><b>${x.n}</b><small>${x.d}</small><span class="pr">${eq?'Utilisé':own||!x.p?'Utiliser':x.p+' points'}</span></button>`}).join('')}</div>`;
+  if(PTAB==='perso')body=persoBody(sec);else{const nt=NOMTMP||SHOP.nom||[-1,-1];
   body=`<div class="solde">Tu as <b>${solde()}</b> points à dépenser</div>
    ${sec('dot','Ton point sur la carte','Ce qui te représente quand tu actives ta position.')}
    ${sec('cad','Cadre de pseudo','Visible par tout le monde : classement et Gardiens des restos.')}
@@ -1631,7 +1779,7 @@ function profRender(){const el=$('prof');if(!el)return;const i=NIVEAUX.findLastI
    ${NOMTMP&&NOMTMP[0]>=0&&NOMTMP[1]>=0?`<button class="geob" data-nok>Prendre ce pseudo (${NOM_PRIX} points)</button>`:''}
    ${sec('acc','Couleur de l\'appli','')}
    ${sec('fx','Effet quand tu donnes une info','')}
-   <p class="mut pnote">Les points dépensés ne font pas baisser ton niveau.</p>`}
+   <p class="mut pnote">Les points dépensés ne font pas baisser ton niveau.</p>`}}
  else{const l=gs.map(([id,p])=>{const r=byId[id];return r?`<button class="row" data-pr="${id}">${badge(r.b,0,'s')}<span class="t"><b>${esc(BR[r.b].n)} ${esc(r.name)}</b><small>${esc(r.city)} · ${p} points ici ce mois-ci</small></span></button>`:''}).join('');
   body=`<div class="gexp"><div class="gcr">${ico('crown')}</div><p><b>Chaque fast-food a son Gardien.</b> C'est la personne qui a donné le plus d'infos fiables sur ce resto ce mois-ci. Son pseudo et son cadre s'affichent sur la fiche du resto, pour tout le monde.</p>
    <p class="mut">Les infos données sur place et les attentes chronométrées comptent le plus. Les infos données de loin ne comptent pas. Le classement est mis à jour toutes les heures et repart de zéro chaque mois.</p></div>
@@ -1644,7 +1792,7 @@ function profClick(e){const t=e.target;if(t.id==='prof'||t.closest('[data-pclose
  if(t.closest('[data-nok]')){if(solde()<NOM_PRIX){profShake();return toast(`Il te manque ${NOM_PRIX-solde()} points.`)}SHOP.s+=NOM_PRIX;SHOP.nom=NOMTMP;NOMTMP=null;shopSave();profSync();toast('Pseudo modifié. Les autres le verront d\'ici une heure.');return profRender()}
  const b=t.closest('[data-buy]');if(!b)return;const x=ITEM[b.dataset.buy];if(!x)return;
  if(!SHOP.own.includes(x.id)){if(solde()<x.p){b.classList.add('nope');setTimeout(()=>b.classList.remove('nope'),500);return toast(`Il te manque ${x.p-solde()} points.`)}
-  SHOP.s+=x.p;SHOP.own.push(x.id);toast(`${x.n} acheté.`);if(x.t==='fx')fxPlay(x.id)}
+  SHOP.s+=x.p;SHOP.own.push(x.id);if(x.p)toast(`${x.n} acheté.`);if(x.t==='fx')fxPlay(x.id)}
  SHOP.eq[x.t]=x.id;shopSave();shopApply();if(x.t==='cad')profSync();profRender()}
 function profShake(){const s=document.querySelector('#prof .pfs');if(s){s.classList.add('nope');setTimeout(()=>s.classList.remove('nope'),500)}}
 shopApply();
