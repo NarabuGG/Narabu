@@ -220,14 +220,20 @@ h3{font-size:15px;margin:20px 0 8px;font-weight:800}
 .me[data-sk=dot6]::after,.sp.dot[data-sk=dot6]::after,.mnd[data-sk=dot6]::after{content:'';position:absolute;left:50%;top:-13px;width:16px;height:12px;margin-left:-8px;
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'%3E%3Cpath d='M2 16h20l1.2-12-6.2 5-5-8-5 8-6.2-5z' fill='%23d4a017' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 @keyframes hal{0%{box-shadow:0 0 0 0 #1a73e866}100%{box-shadow:0 0 0 14px #1a73e800}}
-/* cadres de pseudo : simples, lisibles */
-.nm{display:inline-block;border-radius:6px;padding:0 6px;font-weight:700}
-.nm.cd0{padding:0}
-.nm.cd1{background:light-dark(#f6e7b8,#4a3a0c);color:light-dark(#5a4300,#f6dc8a);box-shadow:inset 0 0 0 1px light-dark(#d9b85c,#8a6d1d)}
-.nm.cd2{background:light-dark(#dbeafe,#14294d);color:light-dark(#1e3a8a,#bfdbfe)}
-.nm.cd3{background:#d6281f;color:#fff}
-.nm.cd4{background:light-dark(#ede9fe,#2e1b5c);color:light-dark(#4c1d95,#ddd6fe)}
-.nm.cd5{background:#1f2328;color:#f5c84c;box-shadow:inset 0 0 0 1px #f5c84c}
+/* cadres de pseudo : thème fast-food, du plus simple au plus rare */
+.nm{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 9px;font-weight:800;line-height:1.5;white-space:nowrap;position:relative;isolation:isolate;overflow:hidden;vertical-align:middle}
+.nm.cd0{padding:0;border-radius:0}
+.nm.cd1{background:radial-gradient(circle at 18% 30%,#fff7df 0 1.4px,transparent 1.8px) 0 0/16px 11px,radial-gradient(circle at 60% 75%,#fff7df 0 1.4px,transparent 1.8px) 0 0/19px 12px,linear-gradient(180deg,#f7c46b,#e39a32);color:#5a2d00;box-shadow:inset 0 -2px 0 #c97a1c,inset 0 1px 0 #ffe3a3}
+.nm.cd2{background:linear-gradient(var(--bg),var(--bg)) padding-box,repeating-linear-gradient(135deg,#e5232f 0 7px,#ffc21a 7px 14px) border-box;border:2.5px solid transparent;color:light-dark(#b3121c,#ffd34d);padding:0 8px}
+.nm.cd3{background:#170b26;color:#ff5fc8;text-shadow:0 0 6px #ff3db8,0 0 12px #ff3db8aa;box-shadow:0 0 0 1.5px #39e6ff,0 0 10px #39e6ff88,inset 0 0 8px #39e6ff55}
+.nm.cd4{background:linear-gradient(light-dark(#fff,#1d1f24),light-dark(#fff,#1d1f24)) padding-box,repeating-conic-gradient(#d61f26 0 25%,#fff 0 50%) 0 0/8px 8px border-box;border:3px solid transparent;color:light-dark(#a3141a,#ff7a7f);padding:0 8px}
+.nm.cd4::before{content:"★";font-size:.8em;color:#d61f26}
+.nm.cd5{background:linear-gradient(135deg,#7a4a00,#f5c84c 30%,#fff2b3 48%,#e0a82a 62%,#8a5a00);color:#2b1600;box-shadow:0 0 0 1.5px #8a5a00,0 2px 8px #f5c84c66;text-shadow:0 1px 0 #fff4c2}
+.nm.cd5::before{content:"";width:1em;height:.8em;background:#2b1600;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'%3E%3Cpath d='M2 16 0 4l7 5 5-9 5 9 7-5-2 12z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'%3E%3Cpath d='M2 16 0 4l7 5 5-9 5 9 7-5-2 12z'/%3E%3C/svg%3E") center/contain no-repeat}
+.nm.cd5::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 35%,#ffffffcc 50%,transparent 65%) -150% 0/60% 100% no-repeat;animation:nmsh 3.2s ease-in-out infinite;mix-blend-mode:overlay}
+.nm.cd5{z-index:0}
+@keyframes nmsh{0%,55%{background-position:-150% 0}100%{background-position:250% 0}}
+@media(prefers-reduced-motion:reduce){.nm.cd5::after{animation:none}}
 /* bouton d'entrée dans le panneau des points */
 .mnb{display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 4px;padding:12px 14px;border-radius:12px;text-align:left;color:var(--ink);background:var(--soft);border:1px solid var(--line)}
 .mnb .mnt{flex:1;display:flex;flex-direction:column}.mnb .mnt b{font-size:16px}.mnb .mnt small{color:var(--mut);font-size:13px}.mnb .mna{font-size:22px;color:var(--mut)}
@@ -484,6 +490,9 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--i
 <script src="compteur.js" data-p="c"></script>
 <script src="enseignes.js"></script>
 <script src="modele.js"></script>
+<script>/* pseudos (page test) : un titre + un mot fast-food. Toujours 12 mots par liste (limite de la base) */
+PSA.splice(0,PSA.length,'Capitaine','Baron','Ninja','Chef','Agent','Roi','Docteur','Pirate','Sorcier','Boss','Général','Professeur');
+PSB.splice(0,PSB.length,'Ketchup','Cheddar','Nugget','Tacos','Frites','Milkshake','Cornichon','Kebab','Donut','Sundae','Burger','Pilon');</script>
 <script>
 {
 /* enseignes : nom, couleur du texte, type, autres façons de l'écrire dans la recherche */
@@ -1647,11 +1656,11 @@ const ITEMS=[
  {id:'dotPi',t:'dot',n:'Donut',p:250,d:'Perso donut'},
  {id:'dotPj',t:'dot',n:'Glace',p:250,d:'Perso glace'},
  {id:'cad0',t:'cad',n:'Aucun',p:0,d:'Pseudo tout simple'},
- {id:'cad1',t:'cad',n:'Doré',p:80,d:'Fond doré'},
- {id:'cad2',t:'cad',n:'Bleu',p:130,d:'Fond bleu'},
- {id:'cad3',t:'cad',n:'Rouge',p:180,d:'Fond rouge Narabu'},
- {id:'cad4',t:'cad',n:'Violet',p:260,d:'Fond violet'},
- {id:'cad5',t:'cad',n:'Noir et or',p:420,d:'Le plus rare'},
+ {id:'cad1',t:'cad',n:'Sésame',p:80,d:'Pain de burger aux graines'},
+ {id:'cad2',t:'cad',n:'Ketchup-Mayo',p:130,d:'Rayures rouge et jaune'},
+ {id:'cad3',t:'cad',n:'Néon',p:180,d:'Enseigne lumineuse'},
+ {id:'cad4',t:'cad',n:'Diner',p:260,d:'Damier rouge et blanc'},
+ {id:'cad5',t:'cad',n:'Légende',p:420,d:'Or, couronne et reflet. Le plus rare'},
  {id:'acc0',t:'acc',n:'Narabu',p:0,d:'Rouge (jaune la nuit)'},
  {id:'acc1',t:'acc',n:'Violet',p:100,d:'Boutons et titres en violet'},
  {id:'acc2',t:'acc',n:'Bleu',p:100,d:'Boutons et titres en bleu'},
