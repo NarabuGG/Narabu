@@ -86,6 +86,9 @@
 [data-sk=dotPpastille]{--pi:url(img/persos.svg#v-pastille)}
 .prs{display:flex;align-items:flex-end;pointer-events:none}
 .prs i{width:18px;height:18px;margin-left:-5px;background:var(--pi) center/contain no-repeat;filter:drop-shadow(0 1px 1.5px #0007);animation:prsIn .35s ease-out both}
+/* temps de commande : petit chrono à côté de l'épingle (donné par les gens, jamais estimé) */
+.ordp{display:inline-flex;align-items:center;gap:2px;padding:0 6px 0 4px;border-radius:9px;background:var(--bg);color:var(--oc);border:1.5px solid var(--oc);font-size:11px;font-weight:800;line-height:16px;white-space:nowrap;box-shadow:0 1px 3px #0004;pointer-events:none}
+.ordp i{font-style:normal;font-size:10px}.ordp.in{flex:none;font-size:13px;line-height:22px;padding:0 8px 0 6px;margin-left:auto;align-self:center}
 .prs i:first-child{margin-left:0}.prs b{margin-left:2px;font-size:11px;font-weight:800;background:var(--bg);color:var(--ink);border-radius:8px;padding:0 5px;box-shadow:0 1px 3px #0003}
 @keyframes prsIn{from{transform:translateY(6px) scale(.6);opacity:0}}
 @media(prefers-reduced-motion:reduce){.prs i{animation:none}}
@@ -917,6 +920,17 @@ function calmBox(){const z=map?map.getZoom():0;let pts;
  if(l.length<3)return'';
  return `<h3 style="margin-top:14px">Les plus calmes ${ME?'autour de toi':'dans cette zone'} <span class="mut" style="font-weight:400;font-size:13px">en ce moment</span></h3>`
   +l.map(([r,d])=>`<button class="row" data-r="${r.id}">${stBadge(r)}<span class="t"><b>${esc(BR[r.b].n)} ${esc(r.name)}</b><small>${stTxt(r.st)}</small></span>${ME?`<span class="dist"><b>${dTxt(d)}</b>${walkTxt(d)?'<small>'+walkTxt(d)+'</small>':''}</span>`:''}</button>`).join('')}
+/* les plus rapides à servir : temps de commande donné par les gens, en ce moment (1 h 30), sinon d'habitude à cette heure-ci (data/attentes.json) */
+function ordOf(r){const o=r.st&&ordM(r.st.c);if(o)return{m:o.m,t:ordShort(o),live:1};
+ const a=typeof ATT!=='undefined'&&ATT&&ATT.r&&ATT.r[r.id],h=heureDe(Date.now()),v=a&&a[h];if(v&&v[0]>=1.5){const m=v[1]/v[0];return{m,t:m<1.5?'< 2 min':`${Math.round(m)} min`,live:0,h}}return null}
+function fastBox(){const z=map?map.getZoom():0;let pts;
+ if(ME)pts=R.filter(visible).map(r=>[r,dOf(r)]).filter(x=>x[1]<3000);
+ else if(z>=12.5){const b=map.getBounds(),c=map.getCenter();pts=R.filter(r=>visible(r)&&b.contains([r.lon,r.lat])).map(r=>[r,c.distanceTo(new maplibregl.LngLat(r.lon,r.lat))])}
+ else return'';
+ const l=pts.filter(([r])=>r.st&&!r.st.closed).map(([r,d])=>[r,d,ordOf(r)]).filter(x=>x[2]).sort((a,b)=>(a[2].m-b[2].m)||(a[1]-b[1])).slice(0,5);
+ const h=`<h3 style="margin-top:14px">Les plus rapides à servir ${ME?'autour de toi':'dans cette zone'}</h3>`;
+ if(!l.length)return ME?h+`<p class="note" style="margin:0">Personne n'a encore donné son temps de commande par ici. Quand tu as ton plateau, dis combien ça a mis : le resto apparaîtra ici.</p>`:'';
+ return h+l.map(([r,d,o])=>`<button class="row" data-r="${r.id}">${stBadge(r)}<span class="t"><b>${esc(BR[r.b].n)} ${esc(r.name)}</b><small>${o.live?'Servi en '+o.t+' en ce moment':'D\'habitude '+o.t+' vers '+o.h+' h'}${ME?' · '+dTxt(d):''}</small></span><span class="ordp in" style="--oc:${ordCol(o.m)}"><i>⏱</i>${o.t}</span></button>`).join('')}
 function nearBox(){if(!ME)return'';const l=R.filter(visible).map(r=>[r,dOf(r)]).filter(x=>x[1]<15000).sort((a,b)=>a[1]-b[1]).slice(0,8);
  const what=F.sel?selName():'Fast-foods';
  return `<h3 style="margin-top:14px">${esc(what)} près de toi</h3>`+(l.length?l.map(([r,d])=>`<button class="row" data-r="${r.id}">${stBadge(r)}<span class="t"><b>${esc(BR[r.b].n)} ${esc(r.name)}</b><small>${stTxt(r.st)}</small></span><span class="dist"><b>${dTxt(d)}</b>${walkTxt(d)?'<small>'+walkTxt(d)+'</small>':''}</span></button>`).join(''):'<p class="note">Aucun resto à moins de 15 km avec tes filtres.</p>')}
@@ -940,7 +954,7 @@ function actBox(){const now=Date.now(),me=uid||'moi',rec=reports.filter(x=>now-x
 function renderHome(){if(TAB==='rs')return rsHome();view='home';navSet('carte');const z=map?map.getZoom():0;let h='';
  if(z>=10.5){const b=map.getBounds(),ctr=map.getCenter(),dist=r=>ctr.distanceTo(new maplibregl.LngLat(r.lon,r.lat)),conf=r=>r.st.cur&&!r.st.est?1:0;const list=R.filter(r=>visible(r)&&b.contains([r.lon,r.lat]));
   list.sort((a,b)=>(conf(b)-conf(a))||dist(a)-dist(b));
-  h+=`<div class="hrow"><h2>${list.length} resto${list.length>1?'s':''} ici</h2></div>${favHome()}${geoCard()}${calmBox()}${nearBox()}${ME||calmBox()?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
+  h+=`<div class="hrow"><h2>${list.length} resto${list.length>1?'s':''} ici</h2></div>${favHome()}${geoCard()}${calmBox()}${fastBox()}${nearBox()}${ME||calmBox()?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
  else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div><p class="mut" style="margin:0">Choisis une ville ou zoome sur la carte.</p>${favHome()}${geoCard()}${calmBox()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
  const now=Date.now(),hot=[...new Set(reports.filter(x=>now-x.ts<WIN&&byId[x.r]).sort((a,b)=>b.ts-a.ts).map(x=>x.r))].slice(0,3);
  const ab=actBox();h+=`<h3>En direct, par les gens</h3>${ab}`+(hot.length?hot.map(id=>rowLive(byId[id])).join(''):ab.includes('act0')?'':'<p class="note">Rien ces 90 dernières minutes. Tu es dans un fast-food ? Clique dessus et dis-le.</p>');
@@ -1213,7 +1227,21 @@ function persosMap(){if(!map)return;const keep=new Map();
    keep.set(id,{h,m:new maplibregl.Marker({element:el,anchor:'bottom-left',offset:[8,-22]}).setLngLat([r.lon,r.lat]).addTo(map)})}
   if(++n>=40)break}}
  for(const o of PMK.values())o.m.remove();PMK=keep}
-const persosLater=()=>{clearTimeout(PMT);PMT=setTimeout(persosMap,250)};
+const persosLater=()=>{clearTimeout(PMT);PMT=setTimeout(()=>{persosMap();ordMap()},250)};
+/* temps de commande sur la carte : un petit chrono à côté de l'épingle quand quelqu'un a donné le temps de sa commande depuis moins d'1 h 30 (jamais estimé) */
+let OMK=new Map();
+const ordM=c=>!c?null:c.o&&c.od?(c.o.m<=c.od.m?c.o:c.od):c.o||c.od||null;
+const ordShort=o=>o.ex?`${Math.max(1,Math.round(o.m))} min`:o.m<3?'< 3 min':o.m<6?'3-6 min':o.m<10?'6-10 min':o.m<15?'10-15 min':'15+ min';
+const ordCol=m=>m<6?'#1e9e5a':m<10?'#e07b0a':'#d93025';
+function ordMap(){if(!map)return;const keep=new Map();
+ if(TAB!=='rs'&&map.getZoom()>=12.5){const bb=map.getBounds();let n=0;
+  for(const r of R){const o=r.st&&!r.st.closed&&ordM(r.st.c);if(!o||!visible(r)||!bb.contains([r.lon,r.lat]))continue;
+   const h=`<i>⏱</i>${ordShort(o)}`,c=ordCol(o.m),k=h+c,x=OMK.get(r.id);
+   if(x&&x.k===k){keep.set(r.id,x);OMK.delete(r.id)}
+   else{const el=document.createElement('div');el.className='ordp';el.style.setProperty('--oc',c);el.setAttribute('aria-hidden','true');el.innerHTML=h;
+    keep.set(r.id,{k,m:new maplibregl.Marker({element:el,anchor:'bottom-right',offset:[-10,-24]}).setLngLat([r.lon,r.lat]).addTo(map)})}
+   if(++n>=40)break}}
+ for(const x of OMK.values())x.m.remove();OMK=keep}
 
 /* outils externes : le navigateur vérifie leur empreinte avant de les lancer (si le site qui les héberge était piraté, le code modifié serait refusé) */
 const SRI={"https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.min.js":"sha384-I6Q87++ws3qiBLyL8YFRsoR3jNzxtn/yHxvP4sszVuUr+z7k0zCAsxIDV7omolzw","https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js":"sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f","https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js":"sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1","https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js":"sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj","https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js":"sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3","https://cdn.jsdelivr.net/npm/@protomaps/basemaps@5.7.2/dist/basemaps.js":"sha384-fzuU7k7ZWwfZAe1+3h7plrSA6dNazJaM2NsKVwcrReJLK0gwVwyOSyPwROl9m1M0","https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js":"sha384-7qLdgfEQyO9ZQi9ArRHigK+IBto4XPk468jAqc+fnsXaZIcMAhQeLwzggRK7aESl","https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js":"sha384-vE8hbVJ4lezako5rlvE7bY0BVzWlFhZncPlckrqNwcUQpVtgbENTgZ8TBbnPjZre","https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js":"sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"};
@@ -1259,6 +1287,7 @@ function profView(){
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2026-12-06',t:'Servi vite ou pas',p:'Un petit chrono à côté du resto quand quelqu\'un a donné le temps de sa commande, et sous la carte la liste des plus rapides à servir autour de toi. Même vide, un resto peut être lent : maintenant tu le vois.'},
  {d:'2026-12-06',t:'Le Burger d\'Or',p:'Le trophée le plus rare : 100 exemplaires numérotés, pour ceux qui donnent des infos sur 6 mois différents et gagnent 3 000 points vérifiés. Il ne s\'achète pas. Ta progression est dans Profil, onglet Badges.'},
  {d:'2026-12-06',t:'Ton véhicule',p:'Dans la boutique : trottinette, skate, vélo, caddie, scooter ou soucoupe volante, avec la mascotte Narabu dessus. Il remplace ton point bleu et se retourne dans le sens où tu marches.'},
  {d:'2026-12-06',t:'Infos plus fiables',p:'Pour donner une info avec ta position, il faut maintenant être à moins de 200 m du resto.'},
@@ -1341,6 +1370,7 @@ const FAQ=[
  ['couleur vert orange rouge gris pale plein epingle signifie veut dire','Que veulent dire les couleurs ?','Vert = calme, orange = du monde, rouge = blindé, gris = fermé ou pas d\'info. Couleur pâle = estimation automatique. Couleur pleine = confirmé par quelqu\'un sur place.'],
  ['estimation estime estimee calcul comment fiable automatique','D\'où vient l\'estimation ?','Quand personne n\'a donné d\'info, Narabu estime selon l\'heure, le jour et le type de resto (et la météo quand elle est dispo). Dès que quelqu\'un sur place donne une info, elle passe devant l\'estimation.'],
  ['info donner dire signaler monde attente combien temps dure distance metres 200','Comment donner une info ?','Ouvre la fiche du resto et dis s\'il y a du monde en 1 clic. Il faut être à moins de 200 m du resto. Ton info s\'affiche pour tout le monde et compte pendant 1 h 30.'],
+ ['commande rapide rapides servi servis vite temps chrono lent lente preparation plateau','Comment voir où on est servi vite ?','Le petit chrono à côté d\'un resto, c\'est le temps de commande donné par les gens depuis moins d\'1 h 30. Sous la carte, « Les plus rapides à servir » classe les restos autour de toi. Quand tu as ton plateau, dis combien ça a mis : c\'est ce qui fait marcher la liste.'],
  ['burger or trophee rare numero numerote 100 cent dore','C\'est quoi le Burger d\'Or ?','Le trophée le plus rare de Narabu : 100 exemplaires numérotés, à vie. Il faut avoir donné des infos sur 6 mois différents et gagné 3 000 points vérifiés (seulement les points des infos). Il ne s\'achète pas. Ta progression est dans Profil, onglet Badges.'],
  ['vehicule vehicules trottinette skate velo caddie scooter soucoupe point bleu ma position icone','Mon véhicule, ça sert à quoi ?','Il remplace ton point bleu sur la carte quand ta position est activée, et se retourne dans le sens où tu marches. Toi seul le vois. Choisis-le dans Profil, onglet Personnaliser. D\'autres se débloquent dans la Boutique.'],
  ['persos petits bonhommes personnages sur les restos autres gens voir apparait','C\'est quoi les petits persos sur les restos ?','Ce sont les persos des gens qui ont donné une info sur ce resto depuis moins d\'1 h 30. Pas de pseudo, pas de position : juste le perso. Le tien s\'affiche quand tu donnes une info.'],
