@@ -84,10 +84,21 @@
 [data-sk=dotPgateau]{--pi:url(img/persos.svg#v-gateau)}
 [data-sk=dotPpastille]{--pi:url(img/persos.svg#v-pastille)}
 .prs{display:flex;align-items:flex-end;pointer-events:none}
-.prs i{width:24px;height:24px;margin-left:-7px;background:var(--pi) center/contain no-repeat;filter:drop-shadow(0 1px 1.5px #0007);animation:prsIn .35s ease-out both}
+.prs i{width:18px;height:18px;margin-left:-5px;background:var(--pi) center/contain no-repeat;filter:drop-shadow(0 1px 1.5px #0007);animation:prsIn .35s ease-out both}
 .prs i:first-child{margin-left:0}.prs b{margin-left:2px;font-size:11px;font-weight:800;background:var(--bg);color:var(--ink);border-radius:8px;padding:0 5px;box-shadow:0 1px 3px #0003}
 @keyframes prsIn{from{transform:translateY(6px) scale(.6);opacity:0}}
 @media(prefers-reduced-motion:reduce){.prs i{animation:none}}
+/* véhicules pour ton point de position (dessins dans img/vehicules.svg), tournés dans le sens de la marche */
+[data-sk=postrott]{--vi:url(img/vehicules.svg#v-trott)}
+[data-sk=posskate]{--vi:url(img/vehicules.svg#v-skate)}
+[data-sk=posvelo]{--vi:url(img/vehicules.svg#v-velo)}
+[data-sk=poscaddie]{--vi:url(img/vehicules.svg#v-caddie)}
+[data-sk=posscooter]{--vi:url(img/vehicules.svg#v-scooter)}
+[data-sk=posovni]{--vi:url(img/vehicules.svg#v-ovni)}
+.me[data-sk^=pos]{width:30px;height:30px;background:none;border:0;border-radius:0;box-shadow:none;animation:none}
+.me[data-sk^=pos]::before{content:"";position:absolute;inset:0;background:var(--vi) center/contain no-repeat;filter:drop-shadow(0 1px 2px #0006);transition:transform .2s}
+.me.gauche[data-sk^=pos]::before{transform:scaleX(-1)}
+.sp.dot[data-sk^=pos]::before{background:var(--vi) center/contain no-repeat;border:0;border-radius:0;box-shadow:none;width:40px;height:40px}
 .me[data-sk^=dotP],.mnd[data-sk^=dotP],.sp.dot[data-sk^=dotP]::before{background:var(--pi) center/contain no-repeat;border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 2px 2px #0005)}
 .me[data-sk^=dotP]{width:40px;height:40px;animation:none}.mnd[data-sk^=dotP]{width:24px;height:24px}.mnd.big[data-sk^=dotP]{width:38px;height:38px}.sp.dot[data-sk^=dotP]::before{width:36px;height:36px}
 </style>
@@ -1057,8 +1068,9 @@ const distM=(a,b,c,d)=>Math.hypot((d-b)*Math.PI/180*Math.cos((a+c)/2*Math.PI/180
 const meFresh=()=>ME&&Date.now()-ME.ts<3*60e3;
 /* 1 = info donnée sur place (à moins de 200 m), -1 = donnée de loin (plus de 500 m), 0 = position inconnue */
 const geoFlag=r=>{if(!meFresh())return 0;const d=distM(ME.lat,ME.lon,r.lat,r.lon);return d<=200?1:d>500?-1:0};
-function setMe(p){ME={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||0,ts:Date.now()};
+function setMe(p){const pv=ME;ME={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||0,ts:Date.now()};
  if(!meMk){const el=document.createElement('div');el.className='me';meMk=new maplibregl.Marker({element:el}).setLngLat([ME.lon,ME.lat]).addTo(map);skinMe()}else meMk.setLngLat([ME.lon,ME.lat]);
+ if(pv&&meMk){const dx=(ME.lon-pv.lon)*Math.cos(ME.lat*Math.PI/180)*111320;if(Math.abs(dx)>4)meMk.getElement().classList.toggle('gauche',dx<0)}
  banner();if(TAB==='rs'&&PAUSE)rsBuild();if(view==='home'&&Date.now()-(setMe.t||0)>5e3){setMe.t=Date.now();filters();renderHome()}}
 function locate(){if(!navigator.geolocation)return toast('Position non disponible sur cet appareil.');
  navigator.geolocation.getCurrentPosition(p=>{setMe(p);back();filters();if(TAB==='rs'){map.flyTo({center:[ME.lon,ME.lat],zoom:15.5});toast('Voilà les restaurants autour de toi');if(watchId==null)watchId=navigator.geolocation.watchPosition(setMe,()=>{},{enableHighAccuracy:true,maximumAge:20e3});return}const nr=R.filter(visible).map(r=>[r,dOf(r)]).sort((a,b)=>a[1]-b[1]).slice(0,3).filter(x=>x[1]<15000);
@@ -1109,9 +1121,9 @@ let busy=false;
 /* les données partagées ne sont pas fiables par défaut : on ne garde que les champs attendus */
 const clean=(x,id)=>x&&typeof x.r==='string'&&byId[x.r]&&[1,2,3].includes(x.l)&&typeof x.ts==='number'&&x.ts<=Date.now()+60e3?{r:x.r,l:x.l,z:x.z==='drive'?'drive':'salle',ts:x.ts,u:typeof x.u==='string'?x.u:'',tg:Array.isArray(x.tg)?x.tg.filter(k=>typeof k==='string'&&TAGS[k]).slice(0,6):[],p:[1,2,3,4,5].includes(x.p)?x.p:0,g:[-1,1].includes(x.g)?x.g:0,w:x.w>0&&x.w<=90?Math.round(x.w):0,q:[1,2,3,4].includes(x.q)?x.q:0,d:[1,2,3,4,5].includes(x.d)?x.d:0,c:Number.isInteger(x.c)&&x.c>0&&x.c<=300?x.c:0,sk:SKOK(x.sk)?x.sk:'',_id:id}:null;
 const SKOK=k=>typeof k==='string'&&/^dotP[a-z]{1,10}$/.test(k);
-/* ===== infos seulement près du resto : à moins de 500 m, ou 2 infos par jour sans position.
+/* ===== infos seulement près du resto : à moins de 200 m, ou 2 infos par jour sans position.
    Vérifié dans le téléphone (la base ne peut pas connaître la vraie position) : ça bloque les abus du quotidien. ===== */
-const GATE=500,NOPOS=2;
+const GATE=200,NOPOS=2;
 const dayKey=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
 const noPosN=()=>{try{const o=JSON.parse(store.get('narabu-nopos')||'{}');return o.d===dayKey()?(o.n||0):0}catch(e){return 0}};
 const noPosAdd=()=>store.set('narabu-nopos',JSON.stringify({d:dayKey(),n:noPosN()+1}));
@@ -1119,12 +1131,12 @@ const gateOf=(lat,lon)=>{if(meFresh()){const d=distM(ME.lat,ME.lon,lat,lon);retu
 const gateCan=(lat,lon)=>{const g=gateOf(lat,lon);return !!(g.ok||g.left>0)};
 const geoUse=()=>!!(CFG.position&&!ART&&navigator.geolocation);
 function gateNote(lat,lon){if(mode==='ro')return'';const g=gateOf(lat,lon);if(g.ok)return'';
- if(g.far)return `<p class="note gate">📍 Tu es à ${dTxt(g.far)}. Pour donner ton info, il faut être à moins de 500 m de ce resto.</p>`;
+ if(g.far)return `<p class="note gate">📍 Tu es à ${dTxt(g.far)}. Pour donner ton info, il faut être à moins de 200 m de ce resto.</p>`;
  return `<p class="note gate">${g.left?`Sans ta position : encore <b>${g.left} info${g.left>1?'s':''}</b> aujourd'hui.`:'Sans ta position, tu as déjà donné tes 2 infos du jour.'}${geoUse()?' Active ta position pour en donner sans limite quand tu es sur place. <button class="chip" data-gate-me style="margin-top:8px">Activer ma position</button>':''}</p>`}
 const getPos=()=>new Promise(res=>{if(!geoUse())return res(false);navigator.geolocation.getCurrentPosition(p=>{setMe(p);res(true)},()=>res(false),{enableHighAccuracy:true,timeout:8000,maximumAge:60e3})});
 async function gateOk(lat,lon){if(!meFresh())await getPos();const g=gateOf(lat,lon);
  if(g.ok)return true;
- if(g.far){toast(`Tu es à ${dTxt(g.far)} : il faut être à moins de 500 m pour donner ton info.`);return false}
+ if(g.far){toast(`Tu es à ${dTxt(g.far)} : il faut être à moins de 200 m pour donner ton info.`);return false}
  if(g.left>0){noPosAdd();return true}
  toast('Sans ta position, c\'est 2 infos par jour. Active ta position sur place pour continuer.');return false}
 async function send(l,r=sel,extra){if(!r||busy)return;if(mode==='db'&&limWait('f'))return;busy=true;const gk=await gateOk(r.lat,r.lon);if(!gk){busy=false;if(view==='detail')renderDetail();return}const zz=r===sel?zone:'salle';if(mode==='db'&&limResto(r.id+(zz==='drive'?'_d':''))){busy=false;return}const doc={v:4,r:r.id,l,z:zz,ts:Date.now(),u:mode==='db'?await codeU():'moi',tg:[],p:0,g:geoFlag(r),w:0,q:0,c:0,...extra};if(SKOK(SHOP.eq.dot))doc.sk=SHOP.eq.dot;if(r.d)doc.dp=String(r.d).slice(0,3);
@@ -1185,7 +1197,7 @@ function persosMap(){if(!map)return;for(const m of PMK)m.remove();PMK=[];if(TAB=
  const bb=map.getBounds(),now=Date.now(),by={};for(const d of reports){if(!d||now-d.ts>90*60e3)continue;const r=byId[d.r];if(!r||!bb.contains([r.lon,r.lat]))continue;(by[d.r]=by[d.r]||[]).push(d)}
  let n=0;for(const [id,l] of Object.entries(by)){const r=byId[id];if(!r)continue;l.sort((a,b)=>b.ts-a.ts);const el=document.createElement('div');el.className='prs';el.setAttribute('aria-hidden','true');
   el.innerHTML=l.slice(0,3).map(d=>`<i data-sk="${skDe(d)}"></i>`).join('')+(l.length>3?`<b>+${l.length-3}</b>`:'');
-  PMK.push(new maplibregl.Marker({element:el,anchor:'bottom-left',offset:[9,-24]}).setLngLat([r.lon,r.lat]).addTo(map));if(++n>=40)break}}
+  PMK.push(new maplibregl.Marker({element:el,anchor:'bottom-left',offset:[8,-22]}).setLngLat([r.lon,r.lat]).addTo(map));if(++n>=40)break}}
 const persosLater=()=>{clearTimeout(PMT);PMT=setTimeout(persosMap,250)};
 
 /* outils externes : le navigateur vérifie leur empreinte avant de les lancer (si le site qui les héberge était piraté, le code modifié serait refusé) */
@@ -1232,6 +1244,8 @@ function profView(){
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2026-12-06',t:'Ton véhicule',p:'Dans la boutique : trottinette, skate, vélo, caddie, scooter ou soucoupe volante, avec la mascotte Narabu dessus. Il remplace ton point bleu et se retourne dans le sens où tu marches.'},
+ {d:'2026-12-06',t:'Infos plus fiables',p:'Pour donner une info avec ta position, il faut maintenant être à moins de 200 m du resto.'},
  {d:'2026-12-06',t:'Ton perso sur les restos',p:'Choisis un perso dans la boutique (50 au choix) : quand tu donnes une info, il apparaît à côté du resto pendant 1 h 30, pour tout le monde. Sans ton pseudo.'},
  {d:'2026-12-06',t:'Nouveau menu',p:'Tout est dans le menu en haut à gauche : profil, personnaliser, boutique, boîte de réception, paramètres (mode jour ou nuit), aide et signaler un problème.'},
  {d:'2026-12-06',t:'Nouveaux cadres et pseudos',p:'5 nouveaux cadres (Sésame, Ketchup-Mayo, Néon, Diner, Légende) et des pseudos façon « Capitaine Ketchup ». Si tu avais déjà choisi un pseudo, ton prochain changement est offert.'},
@@ -1702,6 +1716,12 @@ const ITEMS=[
  {id:'dot4',t:'pos',n:'Or',p:150,d:'Un point doré'},
  {id:'dot5',t:'pos',n:'Halo',p:220,d:'Une onde légère autour du point'},
  {id:'dot6',t:'pos',n:'Couronne',p:350,d:'Une petite couronne sur ton point'},
+ {id:'postrott',t:'pos',n:'Trottinette',p:150,d:'La mascotte en trottinette'},
+ {id:'posskate',t:'pos',n:'Skate',p:150,d:'La mascotte en skate'},
+ {id:'posvelo',t:'pos',n:'Vélo',p:200,d:'La mascotte en vélo'},
+ {id:'poscaddie',t:'pos',n:'Caddie',p:250,d:'La mascotte en caddie'},
+ {id:'posscooter',t:'pos',n:'Scooter',p:300,d:'La mascotte en scooter'},
+ {id:'posovni',t:'pos',n:'Soucoupe volante',p:400,d:'La mascotte en soucoupe volante'},
  {id:'dotPpastille',t:'dot',n:'Pastille',p:0,d:'Le perso de base'},
  {id:'dotPa',t:'dot',n:'Burger',p:380,d:'Perso burger'},
  {id:'dotPb',t:'dot',n:'Frites',p:380,d:'Perso frites'},
@@ -1863,7 +1883,7 @@ const profBtn=()=>`<button class="mnb" data-prof><span class="mnd" data-sk="${SH
 /* ===== la feuille « Mon Narabu » ===== */
 let PTAB='badges',NOMTMP=null;
 const dRk=x=>x.id==='dotPpastille'?0:1;
-function persoBody(sec){return `<p class="mut pnote" style="margin-top:0">Tout ce que tu as débloqué. Touche un élément pour l'équiper.</p>${sec('dot','Ton perso','Il apparaît sur le resto quand tu donnes une info.')}${sec('pos','Ton point de position','Ce que toi seul vois quand tu actives ta position.')}${sec('cad','Cadre de pseudo','')}${sec('acc','Couleur de l\'appli','')}${sec('fx','Effet quand tu donnes une info','')}<button class="geob" data-ptab="shop">Débloquer plus dans la Boutique</button>`}
+function persoBody(sec){return `<p class="mut pnote" style="margin-top:0">Tout ce que tu as débloqué. Touche un élément pour l'équiper.</p>${sec('dot','Ton perso','Il apparaît sur le resto quand tu donnes une info.')}${sec('pos','Ton véhicule','Ce que toi seul vois quand tu actives ta position.')}${sec('cad','Cadre de pseudo','')}${sec('acc','Couleur de l\'appli','')}${sec('fx','Effet quand tu donnes une info','')}<button class="geob" data-ptab="shop">Débloquer plus dans la Boutique</button>`}
 
 function profOpen(tab){PTAB=tab||PTAB;let el=$('prof');if(!el){el=document.createElement('div');el.id='prof';el.innerHTML='<div class="pfs" role="dialog" aria-label="Mon profil"></div>';document.body.appendChild(el);el.addEventListener('click',profClick)}
  bdgCheck();profRender();requestAnimationFrame(()=>el.classList.add('on'))}
@@ -1880,7 +1900,7 @@ function profRender(){const el=$('prof');if(!el)return;const i=NIVEAUX.findLastI
    return`<button class="sit${eq?' eq':''}${own?' own':''}" data-buy="${x.id}"><span class="sp ${t==='pos'?'dot':t}" ${t==='dot'||t==='pos'?`data-sk="${x.id}"`:''} ${t==='acc'?`data-a="${x.id}"`:''}>${t==='cad'?`<span class="nm cd${x.id.slice(3)}">${esc(nomDe(myH).split(' ')[0])}</span>`:t==='fx'?ico(x.id==='fx1'?'confetti':x.id==='fx2'?'spark':'none'):''}</span><b>${x.n}</b><small>${x.d}</small><span class="pr">${eq?'Utilisé':own||!x.p?'Utiliser':x.p+' points'}</span></button>`}).join('')}</div>`;
   if(PTAB==='perso')body=persoBody(sec);else{const nt=NOMTMP||SHOP.nom||[-1,-1];
   body=`<div class="solde">Tu as <b>${solde()}</b> points à dépenser</div>
-   ${sec('dot','Ton perso','Il apparaît sur le resto quand tu donnes une info : tout le monde le voit pendant 1 h 30.')}
+   ${sec('dot','Ton perso','Il apparaît sur le resto quand tu donnes une info : tout le monde le voit pendant 1 h 30.')}${sec('pos','Ton véhicule','Il remplace ton point bleu quand tu actives ta position. Toi seul le vois, et il se retourne quand tu changes de sens.')}
    ${sec('cad','Cadre de pseudo','Visible par tout le monde : classement et Gardiens des restos.')}
    <h3 class="sh">Ton pseudo</h3><p class="mut pnote" style="margin-top:0">Choisis un mot dans chaque liste. Visible par tout le monde. ${SHOP.nomFree?'<b>Les mots ont changé : ton prochain changement est offert.</b>':NOM_PRIX+' points le changement.'}</p>
    <div class="pnom">${esc(nt[0]>=0&&nt[1]>=0?`${PSA[nt[0]]} ${PSB[nt[1]]}`:nomDe(myH))}</div>
