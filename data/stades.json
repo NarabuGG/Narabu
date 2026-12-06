@@ -69,6 +69,13 @@
 "n": "Stade de l'Aube",
 "v": "Troyes"
 },
+"16242": {
+"cap": 30000,
+"lat": 49.10972,
+"lon": 6.15944,
+"n": "Stade Saint-Symphorien",
+"v": "Longeville-lès-Metz, France"
+},
 "16243": {
 "cap": 18523,
 "lat": 43.7275,
@@ -202,6 +209,13 @@
 "n": "Stade du Hameau",
 "v": "Pau"
 },
+"21678": {
+"cap": 4031,
+"lat": 43.30767,
+"lon": -0.32592,
+"n": "Nouste Camp",
+"v": "Pau, Nouvelle-Aquitaine, France"
+},
 "23521": {
 "cap": 16700,
 "lat": 46.15806,
@@ -264,6 +278,13 @@
 "lon": -0.53074,
 "n": "Stade Raymond Kopa",
 "v": "Angers"
+},
+"31023": {
+"cap": 5600,
+"lat": 48.90583,
+"lon": 2.34083,
+"n": "Stade Bauer",
+"v": "Saint-Ouen-sur-Seine, France"
 },
 "31367": {
 "cap": 14370,
@@ -349,6 +370,13 @@
 "n": "Palais des sports Jean-Francois-Krakowski",
 "v": ""
 },
+"31816": {
+"cap": 3222,
+"lat": null,
+"lon": null,
+"n": "Palais des sports Orleans",
+"v": ""
+},
 "31817": {
 "cap": 2300,
 "lat": null,
@@ -384,12 +412,26 @@
 "n": "Antarès",
 "v": "Le Mans"
 },
+"31960": {
+"cap": 3000,
+"lat": 48.89274,
+"lon": 2.21036,
+"n": "Palais des Sports Maurice Thorez",
+"v": "Nanterre, Hauts-de-Seine"
+},
 "31962": {
 "cap": 3103,
 "lat": 49.8487,
 "lon": 3.29424,
 "n": "Palais des sports Pierre Ratte",
 "v": "Saint-Quentin"
+},
+"31964": {
+"cap": 6043,
+"lat": 48.69917,
+"lon": 6.13944,
+"n": "Palais des sports Jean-Weille",
+"v": "Nancy"
 },
 "31966": {
 "cap": 6200,
