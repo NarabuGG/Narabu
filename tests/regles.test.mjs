@@ -47,6 +47,11 @@ test('infos : le département (dp) est accepté, mais court et non modifiable', 
   await assertSucceeds(envoi('d2', 'reports', info('d2', { dp: '974' })));
   await assertFails(envoi('d3', 'reports', info('d3', { dp: 'bretagne' })));
   await assertFails(envoi('d4', 'reports', info('d4', { dp: 35 })));
+  // perso de la boutique : un nom d'objet, rien d'autre
+  await assertSucceeds(envoi('s1', 'reports', info('s1', { sk: 'dotPramen' })));
+  await assertFails(envoi('s2', 'reports', info('s2', { sk: '<img src=x>' })));
+  await assertFails(envoi('s3', 'reports', info('s3', { sk: 'dotP' + 'a'.repeat(20) })));
+  await assertFails(envoi('s4', 'reports', info('s4', { sk: 7 })));
   await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'reports/r2'), info('a', { dp: '35' })));
   await assertFails(updateDoc(doc(anonyme('a'), 'reports/r2'), { dp: '13' }));
 });
