@@ -97,35 +97,96 @@ h2 em{font-style:normal;color:var(--hl)}
 .ens span{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
 .ens span:before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px rgba(0,0,0,.12)}
 
-/* étapes */
+/* comment ça marche : la démo du téléphone (dessinée en code, mêmes épingles que la carte) */
 #comment{padding-top:84px}
-.etapes{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.et{background:var(--card);border:1px solid var(--line);border-radius:24px;overflow:hidden;display:flex;flex-direction:column}
-.et .ph{height:250px;overflow:hidden;position:relative}
-.et .ph.c1{background:var(--cream)}.et .ph.c2{background:var(--red)}.et .ph.c3{background:var(--mint)}
-.et .ph.ai img{width:100%;height:100%;object-fit:cover;object-position:50% 8%;transition:transform .5s}
-.et:hover .ph.ai img{transform:scale(1.05)}
-.et .ph.ui img{position:absolute;left:50%;width:78%;transform:translateX(-50%);border-radius:16px;box-shadow:0 14px 30px rgba(0,0,0,.16);transition:transform .5s}
-.et .ph.c1 img{top:22px}.et .ph.c3 img{top:26px}
-.et:hover .ph.ui img{transform:translateX(-50%) translateY(-6px)}
-.et .tx{padding:18px 20px 22px}
-.et .n{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;color:#fff;font-weight:900;margin-bottom:8px}
-.et:nth-child(1) .n{background:#e0a200}.et:nth-child(2) .n{background:var(--red)}.et:nth-child(3) .n{background:var(--ok)}
-.et h3{margin:0 0 6px;font-size:21px;font-weight:800}
-.et p{margin:0;color:var(--mut)}
-@media (max-width:820px){.etapes{grid-template-columns:1fr}.et{flex-direction:row}.et .ph{flex:0 0 42%;height:auto;min-height:230px}}
-@media (max-width:520px){.et{flex-direction:column}.et .ph{height:230px;flex:none}.et .ph.ai{height:auto;aspect-ratio:634/600}.et .ph.ai img{object-position:50% 2%}}
-
-/* les 3 couleurs */
-.trois{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-radius:28px;overflow:hidden}
-.c{padding:30px 26px 30px;color:#fff;position:relative;min-height:230px}
-.c.v{background:var(--ok)}.c.o{background:var(--mid)}.c.r{background:var(--hot)}
-.c svg{width:46px;height:60px;margin-bottom:12px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.18))}
-.c h3{margin:0;font-size:34px;font-weight:900;letter-spacing:-.5px;line-height:1}
-.c .w{font-weight:700;opacity:.92;margin:6px 0 14px}
-.c .conseil{display:inline-block;background:rgba(255,255,255,.2);border-radius:999px;padding:6px 14px;font-weight:800}
-@media (max-width:760px){.trois{grid-template-columns:1fr}.c{min-height:0;display:grid;grid-template-columns:56px 1fr;column-gap:14px;padding:22px}.c svg{grid-row:span 3;margin:0}.c .w{margin:4px 0 10px}.c .conseil{justify-self:start}}
-.note{color:var(--mut);font-size:15px;margin:16px 4px 0}
+#comment .cm-a{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:64px;align-items:center}
+#comment .cm-etp{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+#comment .cm-etp li{position:relative;padding:14px 0 16px 24px}
+#comment .cm-etp li>button{position:absolute;inset:0;width:100%;background:none;border:0;cursor:pointer;border-radius:10px;padding:0}
+#comment .cm-etp li>button:focus-visible{outline:2px solid #f07c0c;outline-offset:2px}
+#comment .cm-etp li::before{content:"";position:absolute;left:-2px;top:0;width:2px;height:0;background:#f07c0c}
+#comment .cm-etp li.on::before{height:100%;transition:height 4s linear}
+#comment .cm-etp.fige li.on::before{transition:none}
+#comment .cm-n{font-size:12px;font-weight:800;color:var(--mut)}
+#comment .cm-etp li.on .cm-n{color:#b85600}
+@media (prefers-color-scheme:dark){#comment .cm-etp li.on .cm-n{color:#ffa040}}
+#comment .cm-etp h3{margin:2px 0 3px;font-size:19px;font-weight:800;color:var(--mut);transition:color .3s}
+#comment .cm-etp li.on h3{color:var(--ink)}
+#comment .cm-etp p{margin:0;color:var(--mut);font-size:15px;max-width:440px}
+#comment .cm-leg{margin:28px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;font-size:14px;scroll-margin-top:90px}
+#comment .cm-leg div{display:flex;align-items:center;gap:9px}
+#comment .cm-leg p{margin:0}
+#comment .cm-leg i{width:11px;height:11px;border-radius:50%;flex:none}
+#comment .cm-leg span{color:var(--mut)}
+#comment .cm-leg .cm-pale{grid-column:1/-1;font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:10px}
+#comment .cm-leg .cm-pale i{background:linear-gradient(90deg,#f5c58e 50%,#e07b0a 50%)}
+#comment .cm-cote{text-align:center}
+#comment .cm-pause{margin-top:14px;background:none;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#comment .cm-pause:focus-visible{outline:2px solid #f07c0c;outline-offset:2px}
+#comment .cm-tel{width:300px;border-radius:42px;background:#0b0c0e;padding:10px;box-shadow:0 24px 50px rgba(0,0,0,.18),inset 0 0 0 1.5px #2a2d31;margin:0 auto;text-align:left}
+#comment .cm-app{position:relative;overflow:hidden;background:#17191c;color:#eceef0;font-size:12px;height:600px;border-radius:33px;line-height:1.5}
+#comment .cm-sb{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 22px 0 26px;font-size:12px;font-weight:700;color:#fff}
+#comment .cm-sb i{font-style:normal;letter-spacing:1px;font-size:10px}
+#comment .cm-bar{display:flex;align-items:center;gap:8px;padding:4px 10px 8px;background:#17191c;position:relative;z-index:6}
+#comment .cm-ham{width:22px;display:grid;gap:3px}#comment .cm-ham span{height:2px;background:#e8eaed;border-radius:2px}
+#comment .cm-srch{flex:1;height:32px;border-radius:9px;background:#24272b;border:1px solid #33363b;display:flex;align-items:center;padding:0 10px;color:#8d939b;font-size:12.5px;white-space:nowrap;overflow:hidden}
+#comment .cm-srch.ec{color:#f2f2f2}
+#comment .cm-cur{display:none;width:1.5px;height:14px;background:#f07c0c;margin-left:1px;animation:cmCl 1s steps(1) infinite}
+#comment .cm-srch.ec .cm-cur{display:inline-block}
+@keyframes cmCl{50%{opacity:0}}
+#comment .cm-chips{display:flex;gap:6px;padding:0 10px 8px;background:#17191c;position:relative;z-index:6;border-bottom:1px solid #26292d}
+#comment .cm-seg{display:flex;background:#24272b;border-radius:999px;padding:2px}
+#comment .cm-seg span{padding:4px 9px;border-radius:999px;font-weight:800;font-size:11px;color:#a9adb3}
+#comment .cm-seg span.on{background:linear-gradient(#ffb02e,#f08a0c);color:#2b1300}
+#comment .cm-chip{border:1px solid #3a3d42;border-radius:999px;padding:3px 10px;font-weight:700;font-size:11px;color:#e8eaed;display:flex;align-items:center}
+#comment .cm-chip.ic{width:26px;padding:0;justify-content:center}
+#comment .cm-vue{position:absolute;left:0;right:0;top:94px;bottom:0;overflow:hidden}
+#comment .cm-zone{position:absolute;inset:0;overflow:hidden}
+#comment .cm-zone svg.cm-fond{position:absolute;inset:0;width:100%;height:100%;transition:transform 1.1s cubic-bezier(.3,.7,.2,1);transform-origin:52% 46%}
+#comment .cm-zone.zoom svg.cm-fond{transform:scale(1.14)}
+#comment .cm-pins{position:absolute;inset:0}
+#comment .cm-pt{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center}
+#comment .cm-pt img{width:30px;height:38px;display:block}
+#comment .cm-pt .cm-nm{margin-top:1px;font-size:9.5px;font-weight:800;color:#f4f5f6;text-shadow:0 0 3px #111,0 0 3px #111,0 0 2px #111;white-space:nowrap;line-height:1.15}
+#comment .cm-pt .cm-st{font-size:9px;font-weight:700;white-space:nowrap;text-shadow:0 0 3px #111,0 0 3px #111;line-height:1.15}
+#comment .cm-pt.cible img{width:36px;height:46px}
+#comment .cm-pt.cible.vise img{animation:cmSau .9s ease-out 2}
+@keyframes cmSau{30%{transform:translateY(-5px)}60%{transform:none}}
+#comment .cm-ordp{position:absolute;left:calc(50% + 12px);top:-4px;display:inline-flex;align-items:center;padding:0 6px 0 4px;border-radius:9px;background:#17191c;color:var(--oc);border:1.5px solid var(--oc);font-size:10px;font-weight:800;line-height:15px;white-space:nowrap;box-shadow:0 1px 3px #0006;opacity:0;transition:opacity .4s}
+#comment .cm-ordp.on{opacity:1}
+#comment .cm-moi{position:absolute;width:12px;height:12px;border-radius:50%;background:#3b82f6;border:2px solid #fff;transform:translate(-50%,-50%);box-shadow:0 0 0 7px rgba(59,130,246,.18)}
+#comment .cm-legb{position:absolute;left:8px;bottom:62px;background:#17191c;border:1px solid #33363b;border-radius:999px;padding:3px 8px;font-size:10px;font-weight:700;display:flex;gap:3px;align-items:center;z-index:3}
+#comment .cm-legb i{width:7px;height:7px;border-radius:50%}
+#comment .cm-attr{position:absolute;right:6px;bottom:62px;font-size:8px;color:#8d939b;background:#17191ccc;padding:1px 4px;border-radius:4px;z-index:3}
+#comment .cm-nav{position:absolute;left:0;right:0;bottom:0;height:54px;background:#17191c;border-top:1px solid #26292d;display:grid;grid-template-columns:repeat(3,1fr);z-index:6}
+#comment .cm-nav span{display:grid;place-items:center;align-content:center;gap:2px;font-size:10px;font-weight:700;color:#a9adb3}
+#comment .cm-nav span.on{color:#ffb02e}
+#comment .cm-nav svg{width:17px;height:17px}
+#comment .cm-res{position:absolute;left:10px;right:10px;top:4px;background:#1f2226;border:1px solid #33363b;border-radius:12px;padding:4px;z-index:7;box-shadow:0 8px 20px #0008;opacity:0;transform:translateY(-4px);transition:opacity .3s,transform .3s}
+#comment .cm-res.on{opacity:1;transform:none}
+#comment .cm-res .cm-h{font-size:10px;color:#8d939b;font-weight:700;padding:4px 8px 2px}
+#comment .cm-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px}
+#comment .cm-row.sel{background:#2d3136}
+#comment .cm-lo{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;box-shadow:0 0 0 1.5px #fff}
+#comment .cm-lo svg{width:15px;height:15px}
+#comment .cm-row b{display:block;font-size:11.5px;line-height:1.2}
+#comment .cm-row small{color:#8d939b;font-size:10px}
+#comment .cm-row .cm-et{margin-left:auto;font-size:10px;font-weight:800;white-space:nowrap}
+#comment .cm-near{position:absolute;top:8px;left:8px;right:8px;z-index:7;background:#1f2226;border-radius:12px;box-shadow:0 3px 12px #0008;padding:7px 8px 8px 10px;transform:translateY(-130%);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#comment .cm-near.on{transform:none}
+#comment .cm-nt{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px}
+#comment .cm-nt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#comment .cm-nx{width:22px;height:22px;border-radius:50%;background:#2d3136;display:grid;place-items:center;font-size:12px;color:#c9ccd0;flex:none}
+#comment .cm-nb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:5px}
+#comment .cm-nb span{display:grid;place-items:center;color:#fff;font-weight:800;border-radius:8px;min-height:30px;font-size:11.5px;transition:transform .15s,box-shadow .15s}
+#comment .cm-k1{background:#1e9e5a}#comment .cm-k2{background:#e07b0a}#comment .cm-k3{background:#d93025}
+#comment .cm-nb span.tap{transform:scale(.93);box-shadow:0 0 0 3px #ffffff55}
+#comment .cm-toast{position:absolute;left:50%;bottom:64px;transform:translate(-50%,60px);opacity:0;background:#2a2e33;color:#fff;padding:7px 11px;border-radius:9px;font-weight:700;font-size:11px;z-index:8;transition:transform .3s,opacity .3s;white-space:nowrap;box-shadow:0 4px 14px #0007}
+#comment .cm-toast.on{transform:translate(-50%,0);opacity:1}
+#comment .cm-toast em{font-style:normal;color:#ffb02e}
+@media (max-width:880px){#comment .cm-a{grid-template-columns:minmax(0,1fr);gap:36px}}
+@media (max-width:360px){#comment .cm-tel{transform:scale(.9);transform-origin:top center;margin-bottom:-60px}}
+@media (prefers-reduced-motion:reduce){#comment *,#comment *::before{transition:none!important;animation:none!important}}
 
 /* prévoir */
 .prev{background:var(--cream)}
@@ -259,37 +320,40 @@ footer a{color:var(--mut)}
 
 <section id="comment"><div class="in">
  <span class="lbl rv">En 3 étapes</span>
- <h2 class="rv">Comment ça <em>marche</em></h2>
- <p class="sous rv">Comme Waze, mais pour la file du fast-food. Plus il y a de gens qui jouent le jeu, plus c'est précis.</p>
- <div class="etapes">
-  <article class="et rv">
-   <div class="ph ui c1"><img src="img/ui_recherche.webp" alt="La recherche « tacos rennes » dans Narabu" loading="lazy"></div>
-   <div class="tx"><span class="n">1</span><h3>Trouve ton resto</h3>
-    <p>Tape ta ville, ou directement le fast-food que tu veux : « Quick », « tacos rennes »… Tu peux aussi filtrer par type : burgers, poulet, tacos.</p></div>
-  </article>
-  <article class="et rv">
-   <div class="ph ai c2"><img src="img/epingle_carte.webp" alt="Une épingle avec un burger et un chrono" loading="lazy"></div>
-   <div class="tx"><span class="n">2</span><h3>Regarde l'épingle</h3>
-    <p>Sa couleur te dit s'il y a du monde. Pâle : c'est estimé. Pleine : quelqu'un sur place l'a confirmé.</p></div>
-  </article>
-  <article class="et rv">
-   <div class="ph ui c3"><img src="img/ui_signal.webp" alt="Les trois boutons pour dire combien ça attend" loading="lazy"></div>
-   <div class="tx"><span class="n">3</span><h3>T'y es ? Dis-le en 1 clic</h3>
-    <p>Ton info s'affiche pour tout le monde et compte pendant 1 h 30. Tu gagnes 10 points à chaque fois.</p></div>
-  </article>
+ <h2 class="rv">Comment ça marche</h2>
+ <p class="sous rv">Les gens sur place disent en 1 clic s'il y a la queue. Plus on est nombreux à le faire, plus la carte est juste.</p>
+ <div class="cm-a">
+  <div>
+   <ol class="cm-etp rv" id="cmEtp">
+    <li class="on" data-i="1"><button type="button" aria-label="Voir l'étape 1 dans la démo"></button><div class="cm-n">Étape 1</div><h3>Trouve ton resto</h3><p>Tape ta ville ou l'enseigne : « Quick », « tacos rennes »… Les restos autour de toi s'affichent avec leur état.</p></li>
+    <li data-i="2"><button type="button" aria-label="Voir l'étape 2 dans la démo"></button><div class="cm-n">Étape 2</div><h3>Regarde la couleur</h3><p>Chaque épingle dit s'il y a du monde. Pâle, c'est une estimation d'après les habitudes du resto. Pleine, quelqu'un sur place vient de le dire.</p></li>
+    <li data-i="3"><button type="button" aria-label="Voir l'étape 3 dans la démo"></button><div class="cm-n">Étape 3</div><h3>T'y es ? Dis-le en 1 clic</h3><p>Quand tu es dans un fast-food, Narabu te demande s'il y a du monde. Ton info sert à tout le monde pendant 1 h 30, et tu gagnes 10 points.</p></li>
+   </ol>
+   <div class="cm-leg rv" id="couleurs">
+    <div><i style="background:#1e9e5a"></i><p><b>Calme</b> <span>moins de 5 min</span></p></div>
+    <div><i style="background:#e07b0a"></i><p><b>Du monde</b> <span>5 à 15 min</span></p></div>
+    <div><i style="background:#d93025"></i><p><b>Blindé</b> <span>plus de 15 min</span></p></div>
+    <div><i style="background:#9aa1a9"></i><p><b>Gris</b> <span>fermé ou pas d'info</span></p></div>
+    <div class="cm-pale"><i></i>Couleur pâle : estimé. Couleur pleine : dit par quelqu'un sur place.</div>
+   </div>
+  </div>
+  <div class="cm-cote rv">
+   <div class="cm-tel" role="img" aria-label="Démo de l'appli : on cherche « tacos rennes », on regarde la couleur de l'épingle du O'Tacos, puis on répond « Blindé » et on gagne 10 points."><div class="cm-app" id="cmApp" aria-hidden="true">
+    <div class="cm-sb">9:41<i>●●● ▲ ▮</i></div>
+    <div class="cm-bar"><span class="cm-ham"><span></span><span></span><span></span></span><span class="cm-srch" id="cmSrch"><span id="cmTxt">Ville, enseigne, resto…</span><span class="cm-cur"></span></span></div>
+    <div class="cm-chips"><span class="cm-seg"><span class="on">Fast-food</span><span>Restaurants</span></span><span class="cm-chip ic">⌖</span><span class="cm-chip">Filtres</span></div>
+    <div class="cm-vue"><div class="cm-zone" id="cmZone"></div>
+     <div class="cm-res" id="cmRes"></div>
+     <div class="cm-near" id="cmNear"></div>
+     <div class="cm-toast" id="cmToast">Merci ! Info partagée · <em>+10 points</em></div>
+     <span class="cm-legb"><i style="background:#1e9e5a"></i><i style="background:#e07b0a"></i><i style="background:#d93025"></i>Couleurs</span>
+     <span class="cm-attr">© OpenStreetMap</span>
+     <div class="cm-nav" id="cmNav"></div>
+    </div>
+   </div></div>
+   <button type="button" class="cm-pause" id="cmPause" aria-pressed="false">Mettre la démo en pause</button>
+  </div>
  </div>
-</div></section>
-
-<section id="couleurs" style="padding-top:0"><div class="in">
- <span class="lbl rv">Le code couleur</span>
- <h2 class="rv">Vert, orange, <em>rouge</em></h2>
- <p class="sous rv">Pas besoin de lire, la couleur suffit.</p>
- <div class="trois rv">
-  <div class="c v"><svg style="color:#167a45"><use href="#pin"/></svg><h3>Calme</h3><div class="w">moins de 5 min d'attente</div><span class="conseil">Fonce.</span></div>
-  <div class="c o"><svg style="color:#b5620a"><use href="#pin"/></svg><h3>Du monde</h3><div class="w">5 à 15 min d'attente</div><span class="conseil">Prévois un peu.</span></div>
-  <div class="c r"><svg style="color:#9e1a12"><use href="#pin"/></svg><h3>Blindé</h3><div class="w">plus de 15 min d'attente</div><span class="conseil">Regarde le resto d'à côté.</span></div>
- </div>
- <p class="note rv">Épingle grise : le resto est fermé, ou il n'y a pas encore d'info.</p>
 </div></section>
 
 <section class="prev"><div class="in">
@@ -392,6 +456,67 @@ footer a{color:var(--mut)}
 </div></footer>
 
 <script src="config.js"></script>
+<script>
+/* « Comment ça marche » : la démo du téléphone. Dessin en code, mêmes épingles que la carte (pinSVG de carte.html). */
+(function(){
+ var app=document.getElementById('cmApp');if(!app)return;
+ var ICO={m:'<svg viewBox="0 0 24 24" fill="currentColor"><g transform="rotate(-14 8 11)"><rect x="6.4" y="3" width="1.9" height="9" rx=".9"/></g><rect x="9.6" y="1.6" width="1.9" height="10" rx=".9"/><rect x="12.6" y="2.4" width="1.9" height="9" rx=".9"/><g transform="rotate(14 16 11)"><rect x="15.6" y="3.4" width="1.9" height="8.4" rx=".9"/></g><path d="M3.8 11.4h16.4l-2.6 9.4a1.3 1.3 0 0 1-1.3 1H7.7a1.3 1.3 0 0 1-1.3-1z"/></svg>',
+  b:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.6 10.6C3.6 6.3 7.4 3.4 12 3.4s8.4 2.9 8.4 7.2z"/><rect x="2.6" y="12" width="18.8" height="3" rx="1.5" opacity=".8"/><rect x="3.6" y="16.4" width="16.8" height="4.2" rx="2.1"/></svg>',
+  k:'<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="15" cy="9" rx="6.2" ry="5.6" transform="rotate(-40 15 9)"/><path d="M11.4 12.6 6.8 17.2" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><circle cx="5.2" cy="16.6" r="1.9"/><circle cx="7.4" cy="18.8" r="1.9"/></svg>',
+  q:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9.6C4 6 7.6 3.6 12 3.6s8 2.4 8 6z"/><rect x="3" y="11" width="18" height="2.6" rx="1.3"/><rect x="3" y="14.6" width="18" height="2.4" rx="1.2" opacity=".7"/><rect x="4" y="18" width="16" height="3" rx="1.5"/></svg>',
+  o:'<svg viewBox="0 0 24 24" fill="currentColor"><g transform="rotate(-10 12 12)"><rect x="3.2" y="5.5" width="17.6" height="13" rx="3" opacity=".55"/><path d="M3.2 10.2 20.8 18.5H6.2a3 3 0 0 1-3-3z"/></g></svg>',
+  t:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.8 18a9.2 9.2 0 0 1 18.4 0z"/><path d="M5 11.6c.6-1.6 1.8-2 2.6-1.3.8-1.3 2.4-1.5 3.3-.4 1-1.1 2.7-.9 3.3.4 1-.7 2.3-.2 2.7 1.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".7"/></svg>'};
+ var BG={m:'#ffc72c',b:'#1f4e9c',k:'#222222',q:'#d7192d',o:'#16181d',t:'#0f8f7e'},FG={m:'#4a2300',b:'#ffffff',k:'#ffffff',q:'#ffffff',o:'#ffd200',t:'#ffffff'};
+ var PINC={0:['#9aa1a9','#9aa1a9'],1:['#1e9e5a','#a9dcbf'],2:['#e07b0a','#f5c58e'],3:['#d93025','#f0a7a0']},LV={0:'Fermé',1:'Calme',2:'Du monde',3:'Blindé'};
+ function pinURL(b,lv,e){var inner=ICO[b].replace('<svg ','<svg x="24" y="22" width="24" height="24" ').replace(/currentColor/g,FG[b]);
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="92" viewBox="0 0 72 92"><ellipse cx="36" cy="88" rx="10" ry="3.5" fill="#000" opacity=".3"/><path d="M36 86C30 73 5 58 5 34a31 31 0 1 1 62 0c0 24-25 39-31 52z" fill="'+PINC[lv][e?1:0]+'" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="36" cy="34" r="20" fill="#fff"/><circle cx="36" cy="34" r="17" fill="'+BG[b]+'"/>'+inner+'</svg>')}
+ function logo(b){return '<span class="cm-lo" style="background:'+BG[b]+'">'+ICO[b].replace(/currentColor/g,FG[b])+'</span>'}
+ function rnd(s){return function(){s=(s*16807)%2147483647;return (s-1)/2147483646}}
+ function fond(){var r=rnd(7),o='<svg class="cm-fond" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="700" fill="#1a1c20"/><path d="M0 60 L120 40 L150 140 L40 175 L0 170Z" fill="#1d2b22"/><path d="M300 560 L400 540 L400 700 L320 700Z" fill="#1d2b22"/>';
+  for(var y=0;y<700;y+=34)for(var x=0;x<400;x+=30){if(r()<.18)continue;var w=10+r()*16,h=10+r()*20;o+='<rect x="'+(x+r()*8).toFixed(1)+'" y="'+(y+r()*8).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" fill="#23262b" stroke="#2a2d32" stroke-width=".6"/>'}
+  o+='<path d="M-10 452 C80 430 140 470 220 448 S350 400 410 410" fill="none" stroke="#1b2633" stroke-width="30"/><path d="M-10 452 C80 430 140 470 220 448 S350 400 410 410" fill="none" stroke="#22303f" stroke-width="22"/>';
+  [['M-10 250 L410 175',13,'#33373d'],['M215 -10 L188 710',10,'#30343a'],['M-10 600 L410 520',9,'#2d3136'],['M70 -10 L110 710',6,'#2a2d33'],['M330 -10 L300 710',6,'#2a2d33'],['M-10 330 L410 300',6,'#2a2d33'],['M-10 120 L410 90',5,'#282b30'],['M-10 395 L230 360',4,'#282b30'],['M150 230 L270 330 L360 360',4,'#282b30'],['M20 520 L140 470',4,'#282b30']].forEach(function(x){o+='<path d="'+x[0]+'" fill="none" stroke="'+x[2]+'" stroke-width="'+x[1]+'" stroke-linecap="round"/>'});
+  o+='<circle cx="205" cy="318" r="22" fill="#262a2f" stroke="#30343a" stroke-width="4"/>';
+  var t='font-family:Figtree,sans-serif;font-size:9.5px;fill:#7f858d;font-weight:600';
+  o+='<text style="'+t+'" transform="translate(22 232) rotate(-10.5)">Boulevard de la Liberté</text><text style="'+t+'" transform="translate(222 120) rotate(94)">Rue d\'Antrain</text><text style="'+t+';fill:#5d7a96;font-style:italic" transform="translate(40 447) rotate(-6)">La Vilaine</text><text style="'+t+'" transform="translate(232 340)">Place Sainte-Anne</text><text style="'+t+'" transform="translate(150 586) rotate(-11)">Rue de Nantes</text><text style="'+t+';fill:#5f8a6c" transform="translate(34 100)">Parc du Thabor</text>';
+  return o+'</svg>'}
+ var RESTOS=[{id:'o',b:'o',nm:"O'Tacos",x:46,y:50,lv:2,e:1,ord:12,cible:1},{id:'m',b:'m',nm:"McDonald's",x:22,y:33,lv:1,e:0,ord:3},{id:'k',b:'k',nm:'KFC',x:76,y:30,lv:2,e:0,ord:9},{id:'q',b:'q',nm:'Quick',x:20,y:64,lv:3,e:1},{id:'t',b:'t',nm:'Chamas Tacos',x:42,y:74,lv:1,e:1},{id:'bk',b:'b',nm:'Burger King',x:78,y:66,lv:0,e:0}];
+ var zone=document.getElementById('cmZone');
+ zone.innerHTML=fond()+'<div class="cm-pins">'+RESTOS.map(function(p){var oc=PINC[p.lv][0],st=p.lv?LV[p.lv]+(p.e?', estimé':''):'Fermé';
+  return '<span class="cm-pt'+(p.cible?' cible':'')+'" data-id="'+p.id+'" style="left:'+p.x+'%;top:'+p.y+'%"><span class="cm-ordp'+(p.ord&&!p.e?' on':'')+'" style="--oc:'+oc+'">⏱ '+(p.ord||'')+' min</span><img alt="" src="'+pinURL(p.b,p.lv,p.e)+'"><span class="cm-nm">'+p.nm+'</span><span class="cm-st" style="color:'+(p.e?PINC[p.lv][1]:oc)+'">'+st+'</span></span>'}).join('')+'</div><span class="cm-moi" style="left:60%;top:56%"></span>';
+ var cible=zone.querySelector('[data-id="o"]');
+ function setCible(lv,e,ord){var oc=PINC[lv][0],st=cible.querySelector('.cm-st'),o=cible.querySelector('.cm-ordp');cible.querySelector('img').src=pinURL('o',lv,e);
+  st.textContent=LV[lv]+(e?', estimé':'');st.style.color=e?PINC[lv][1]:oc;o.style.setProperty('--oc',oc);o.textContent='⏱ '+ord+' min';o.classList.toggle('on',!e)}
+ var res=document.getElementById('cmRes');
+ res.innerHTML='<div class="cm-h">Restos</div><div class="cm-row sel">'+logo('o')+'<div><b>O\'Tacos Rennes Sainte-Anne</b><small>Rennes · 350 m</small></div><span class="cm-et" style="color:#f5c58e">Du monde, estimé</span></div><div class="cm-row">'+logo('t')+'<div><b>Chamas Tacos Rennes</b><small>Rennes · 900 m</small></div><span class="cm-et" style="color:#a9dcbf">Calme, estimé</span></div><div class="cm-row">'+logo('o')+'<div><b>O\'Tacos Cesson</b><small>Cesson-Sévigné · 5,2 km</small></div><span class="cm-et" style="color:#9aa1a9">Fermé</span></div>';
+ var near=document.getElementById('cmNear');
+ near.innerHTML='<div class="cm-nt"><b>📍 O\'Tacos Rennes Sainte-Anne : ça attend ?</b><span class="cm-nx">×</span></div><div class="cm-nb"><span class="cm-k1">Calme</span><span class="cm-k2">Du monde</span><span class="cm-k3">Blindé</span></div>';
+ document.getElementById('cmNav').innerHTML='<span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Carte</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Favoris</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profil</span>';
+ var toast=document.getElementById('cmToast'),srch=document.getElementById('cmSrch'),txt=document.getElementById('cmTxt'),k3=near.querySelector('.cm-k3'),
+     ol=document.getElementById('cmEtp'),li=[].slice.call(ol.querySelectorAll('li')),pause=document.getElementById('cmPause'),
+     mot='tacos rennes',T=[],etape=1,enPause=false,visible=false,
+     reduit=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function plus(f,ms){T.push(setTimeout(f,ms))}
+ function stop(){T.forEach(clearTimeout);T=[]}
+ function raz(){stop();res.classList.remove('on');near.classList.remove('on');toast.classList.remove('on');zone.classList.remove('zoom');k3.classList.remove('tap');cible.classList.remove('vise');setCible(2,1,12)}
+ function montre(i,fige){raz();etape=i;ol.classList.toggle('fige',!!fige);
+  li.forEach(function(l){l.classList.remove('on')});void ol.offsetWidth;li.forEach(function(l){l.classList.toggle('on',+l.dataset.i===i)});
+  srch.classList.add('ec');txt.textContent=mot;
+  if(i===1){if(fige){res.classList.add('on');return}
+   txt.textContent='';for(var k=1;k<=mot.length;k++)(function(k){plus(function(){txt.textContent=mot.slice(0,k)},110*k+200)})(k);
+   plus(function(){res.classList.add('on')},1700)}
+  if(i===2){zone.classList.add('zoom');plus(function(){cible.classList.add('vise')},fige?0:900)}
+  if(i===3){zone.classList.add('zoom');near.classList.add('on');var go=function(){k3.classList.add('tap');setCible(3,0,20);toast.classList.add('on')};if(fige)go();else plus(go,1500)}}
+ function boucle(){montre(etape,false);T.push(setTimeout(function(){etape=etape%3+1;boucle()},4000))}
+ function relance(){if(reduit||enPause||!visible){montre(etape,true)}else boucle()}
+ li.forEach(function(l){l.querySelector('button').addEventListener('click',function(){etape=+l.dataset.i;relance()})});
+ pause.addEventListener('click',function(){enPause=!enPause;pause.setAttribute('aria-pressed',enPause?'true':'false');pause.textContent=enPause?'Relancer la démo':'Mettre la démo en pause';relance()});
+ if(reduit){pause.hidden=true;etape=3}
+ if('IntersectionObserver' in window){new IntersectionObserver(function(es){var v=es[0].isIntersecting;if(v===visible)return;visible=v;if(v)relance();else{stop();montre(etape,true)}},{threshold:.25}).observe(app)}
+ else{visible=true}
+ relance();
+})();
+</script>
 <script src="compteur.js" data-p="a"></script>
 <script>
 (function(){
