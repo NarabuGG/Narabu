@@ -48,6 +48,13 @@
 "n": "Groupama Stadium",
 "v": "Lyon, France"
 },
+"16183": {
+"cap": 18110,
+"lat": 47.74889,
+"lon": -3.36944,
+"n": "Stade du Moustoir",
+"v": "Lorient, France"
+},
 "16184": {
 "cap": 10607,
 "lat": null,
@@ -110,6 +117,13 @@
 "lon": -4.46167,
 "n": "Stade Francis-Le Blé",
 "v": "Brest"
+},
+"17899": {
+"cap": 11107,
+"lat": 48.0825,
+"lon": -0.75472,
+"n": "Stade Francis Le Basser",
+"v": "Laval, France"
 },
 "17906": {
 "cap": 9534,
@@ -279,6 +293,13 @@
 "n": "Stade Raymond Kopa",
 "v": "Angers"
 },
+"30195": {
+"cap": 12523,
+"lat": 45.76861,
+"lon": 4.97833,
+"n": "LDLC Arena",
+"v": "Décines-Charpieu, Lyon"
+},
 "31023": {
 "cap": 5600,
 "lat": 48.90583,
@@ -341,6 +362,13 @@
 "lon": null,
 "n": "Palais des Sports Andre-Brouat",
 "v": ""
+},
+"31810": {
+"cap": 5500,
+"lat": null,
+"lon": null,
+"n": "Le palais des sports de Beaulieu",
+"v": "5, rue André-Tardieu 44200 Nantes"
 },
 "31812": {
 "cap": 5516,
