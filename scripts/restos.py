@@ -121,7 +121,15 @@ def main():
     nouveau = []
     for spider, b in ENSEIGNES:
         lot = []
-        for f in get(f"{base}/{spider}.geojson")["features"]:
+        avant = sum(1 for o in ancien if o[0] == b)
+        try:
+            entites = get(f"{base}/{spider}.geojson")["features"]
+        except Exception as e:
+            # fichier vide ou illisible à la source (ça arrive) : on garde l'ancienne liste de cette enseigne
+            print(f"{spider} : source illisible ({type(e).__name__}), on garde les {avant} restos d'avant")
+            nouveau += [o for o in ancien if o[0] == b]
+            continue
+        for f in entites:
             p, g = f["properties"], f.get("geometry")
             if not p.get("ref"):
                 continue
@@ -171,9 +179,10 @@ def main():
                 nom = nom.title()
             lot.append([b, round(y, 5), round(x, 5), nom, adr, cp, ville,
                         (vieux[7] if vieux else "") or departement(x, y, cp), oh, drive, ref_courte(b, p["ref"])])
-        avant = sum(1 for o in ancien if o[0] == b)
         if len(lot) < 0.7 * avant:      # sécurité : si la source est en panne, on ne casse pas la carte
-            sys.exit(f"{spider} : seulement {len(lot)} restos contre {avant} avant. On garde l'ancienne liste.")
+            print(f"{spider} : seulement {len(lot)} restos contre {avant} avant. On garde l'ancienne liste de cette enseigne.")
+            nouveau += [o for o in ancien if o[0] == b]
+            continue
         print(f"{spider} : {len(lot)} restos (avant : {avant})")
         nouveau += lot
     nouveau += osm(ancien, par_id, departement, en_france)
