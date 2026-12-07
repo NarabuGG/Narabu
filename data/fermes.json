@@ -1,0 +1,10 @@
+{
+ "_": "Restos fermés pour de bon mais encore listés par la source (site de l'enseigne ou OpenStreetMap). scripts/restos.py les retire à chaque mise à jour. Retirer une ligne pour remettre le resto.",
+ "ids": {
+  "xbi:n9170049987": {
+   "nom": "Big Fernand, 2 place Saint-Michel, Rennes",
+   "depuis": "2026-12-07",
+   "source": "Actu Rennes (rencontre du 7 décembre 2026)"
+  }
+ }
+}
