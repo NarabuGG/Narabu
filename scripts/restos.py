@@ -177,6 +177,13 @@ def main():
         print(f"{spider} : {len(lot)} restos (avant : {avant})")
         nouveau += lot
     nouveau += osm(ancien, par_id, departement, en_france)
+    # restos fermés pour de bon mais encore listés par la source : data/fermes.json (rempli à la main ou par le robot)
+    try:
+        fermes = set(json.load(open(D("fermes.json"), encoding="utf-8")).get("ids", {}))
+    except FileNotFoundError:
+        fermes = set()
+    if fermes:
+        nouveau = [o for o in nouveau if o[0] + o[10] not in fermes]
     if nouveau == ancien:
         print("Liste déjà à jour.")
         return
