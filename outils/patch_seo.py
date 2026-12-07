@@ -10,7 +10,7 @@ Usage : python3 patch_seo.py <dossier du site>   (modifie index.html, carte.html
 """
 import sys, os, json
 D = sys.argv[1]
-SITE = 'https://narabugg.github.io/Narabu/'
+SITE = 'https://narabu.fr/'
 
 def patch(nom, R):
     p = os.path.join(D, nom); h = open(p, encoding='utf-8').read()
