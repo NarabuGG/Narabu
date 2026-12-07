@@ -52,7 +52,8 @@ jobs:
         with:
           node-version: 20
       - name: Apprendre des infos des gens, classement, ménage
-        run: node scripts/apprendre.mjs || echo "Apprentissage sauté (voir le message au-dessus)"
+        run: |
+          if node scripts/apprendre.mjs; then echo ok > /tmp/apprendre; else echo echec > /tmp/apprendre; echo "Apprentissage sauté (voir le message au-dessus)"; fi
       - name: Calendrier officiel (la nuit, ou lancement à la main)
         if: github.event_name != 'push'
         run: |
@@ -71,6 +72,11 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add data
           git diff --cached --quiet || (git commit -m "Mise à jour automatique des données" && git push)
+      # « pouls » du robot, lisible sur narabu.fr/etat.json : la vérification régulière regarde qu'il a moins de 2 h
+      - name: Pouls du robot
+        run: |
+          echo "{\"maj\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"apprendre\":\"$(cat /tmp/apprendre 2>/dev/null || echo inconnu)\",\"evenement\":\"${{ github.event_name }}\"}" > etat.json
+          cat etat.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
