@@ -105,7 +105,7 @@ h2 em{font-style:normal;color:var(--hl)}
 #comment .cm-etp li>button{position:absolute;inset:0;width:100%;background:none;border:0;cursor:pointer;border-radius:10px;padding:0}
 #comment .cm-etp li>button:focus-visible{outline:2px solid #f07c0c;outline-offset:2px}
 #comment .cm-etp li::before{content:"";position:absolute;left:-2px;top:0;width:2px;height:0;background:#f07c0c}
-#comment .cm-etp li.on::before{height:100%;transition:height 4s linear}
+#comment .cm-etp li.on::before{height:100%;transition:height var(--cmd,4s) linear}
 #comment .cm-etp.fige li.on::before{transition:none}
 #comment .cm-n{font-size:12px;font-weight:800;color:var(--mut)}
 #comment .cm-etp li.on .cm-n{color:#b85600}
@@ -184,6 +184,25 @@ h2 em{font-style:normal;color:var(--hl)}
 #comment .cm-toast{position:absolute;left:50%;bottom:64px;transform:translate(-50%,60px);opacity:0;background:#2a2e33;color:#fff;padding:7px 11px;border-radius:9px;font-weight:700;font-size:11px;z-index:8;transition:transform .3s,opacity .3s;white-space:nowrap;box-shadow:0 4px 14px #0007}
 #comment .cm-toast.on{transform:translate(-50%,0);opacity:1}
 #comment .cm-toast em{font-style:normal;color:#ffb02e}
+#comment .cm-leg .cm-chr{display:flex;align-items:center;gap:9px;border-top:0;padding-top:0}
+#comment .cm-pill{flex:none;display:inline-flex;align-items:center;padding:0 7px;border-radius:9px;border:1.5px solid #e07b0a;color:#b85600;font-size:12px;font-weight:800;line-height:18px;white-space:nowrap}
+@media (prefers-color-scheme:dark){#comment .cm-pill{color:#ffa040}}
+#comment .cm-ordp.pop{animation:cmPop 1.2s ease-out}
+@keyframes cmPop{0%{transform:scale(.4);box-shadow:0 0 0 0 var(--oc)}35%{transform:scale(1.35);box-shadow:0 0 0 6px transparent}60%{transform:scale(1)}}
+#comment .cm-q{font-size:11.5px;font-weight:800;margin:0 0 6px}
+#comment .cm-dc{display:flex;flex-wrap:wrap;gap:4px}
+#comment .cm-dc span{border:1px solid #3d4146;border-radius:999px;padding:3px 8px;font-size:10.5px;font-weight:700;color:#e8eaed;transition:transform .15s,background .15s}
+#comment .cm-dc span.tap{background:#f08a0c;border-color:#f08a0c;color:#2b1300;transform:scale(.94)}
+#comment .cm-rap{position:absolute;left:0;right:0;bottom:54px;z-index:5;background:#1f2226;border-radius:14px 14px 0 0;box-shadow:0 -6px 18px #0008;padding:6px 10px 8px;transform:translateY(calc(100% + 70px));transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#comment .cm-rap.on{transform:none}
+#comment .cm-rap .cm-hd{width:30px;height:3px;border-radius:2px;background:#4a4e54;margin:0 auto 6px}
+#comment .cm-rap h4{margin:0 0 4px;font-size:12px;font-weight:800}
+#comment .cm-rap h4 small{color:#8d939b;font-weight:600}
+#comment .cm-rr{display:flex;align-items:center;gap:8px;padding:5px 2px;border-top:1px solid #2a2d31;font-size:11px}
+#comment .cm-rr b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#comment .cm-rr .cm-ordp{position:static;opacity:1}
+#comment .cm-rr.neuf{animation:cmNeuf 1.6s ease-out}
+@keyframes cmNeuf{0%,40%{background:#3a2a12}100%{background:transparent}}
 @media (max-width:880px){#comment .cm-a{grid-template-columns:minmax(0,1fr);gap:36px}}
 @media (max-width:360px){#comment .cm-tel{transform:scale(.9);transform-origin:top center;margin-bottom:-60px}}
 @media (prefers-reduced-motion:reduce){#comment *,#comment *::before{transition:none!important;animation:none!important}}
@@ -319,7 +338,7 @@ footer a{color:var(--mut)}
 </div>
 
 <section id="comment"><div class="in">
- <span class="lbl rv">En 3 étapes</span>
+ <span class="lbl rv">En 4 étapes</span>
  <h2 class="rv">Comment ça marche</h2>
  <p class="sous rv">Les gens sur place disent en 1 clic s'il y a la queue. Plus on est nombreux à le faire, plus la carte est juste.</p>
  <div class="cm-a">
@@ -328,6 +347,7 @@ footer a{color:var(--mut)}
     <li class="on" data-i="1"><button type="button" aria-label="Voir l'étape 1 dans la démo"></button><div class="cm-n">Étape 1</div><h3>Trouve ton resto</h3><p>Tape ta ville ou l'enseigne : « Quick », « tacos rennes »… Les restos autour de toi s'affichent avec leur état.</p></li>
     <li data-i="2"><button type="button" aria-label="Voir l'étape 2 dans la démo"></button><div class="cm-n">Étape 2</div><h3>Regarde la couleur</h3><p>Chaque épingle dit s'il y a du monde. Pâle, c'est une estimation d'après les habitudes du resto. Pleine, quelqu'un sur place vient de le dire.</p></li>
     <li data-i="3"><button type="button" aria-label="Voir l'étape 3 dans la démo"></button><div class="cm-n">Étape 3</div><h3>T'y es ? Dis-le en 1 clic</h3><p>Quand tu es dans un fast-food, Narabu te demande s'il y a du monde. Ton info sert à tout le monde pendant 1 h 30, et tu gagnes 10 points.</p></li>
+    <li data-i="4"><button type="button" aria-label="Voir l'étape 4 dans la démo"></button><div class="cm-n">Étape 4</div><h3>Ta commande a mis combien de temps ?</h3><p>Plateau en main, dis en 1 clic combien de temps ça a mis, ou lance le chrono en commandant. Un petit chrono ⏱ s'affiche à côté du resto et la liste « Les plus rapides à servir » se met à jour. +5 points, +15 avec le chrono.</p></li>
    </ol>
    <div class="cm-leg rv" id="couleurs">
     <div><i style="background:#1e9e5a"></i><p><b>Calme</b> <span>moins de 5 min</span></p></div>
@@ -335,17 +355,19 @@ footer a{color:var(--mut)}
     <div><i style="background:#d93025"></i><p><b>Blindé</b> <span>plus de 15 min</span></p></div>
     <div><i style="background:#9aa1a9"></i><p><b>Gris</b> <span>fermé ou pas d'info</span></p></div>
     <div class="cm-pale"><i></i>Couleur pâle : estimé. Couleur pleine : dit par quelqu'un sur place.</div>
+    <div class="cm-pale cm-chr"><span class="cm-pill">⏱ 6-10 min</span>Temps de commande donné par les gens dans la dernière heure et demie. Jamais estimé.</div>
    </div>
   </div>
   <div class="cm-cote rv">
-   <div class="cm-tel" role="img" aria-label="Démo de l'appli : on cherche « tacos rennes », on regarde la couleur de l'épingle du O'Tacos, puis on répond « Blindé » et on gagne 10 points."><div class="cm-app" id="cmApp" aria-hidden="true">
+   <div class="cm-tel" role="img" aria-label="Démo de l'appli : on cherche « tacos rennes », on regarde la couleur de l'épingle du O'Tacos, on répond « Blindé », puis on dit que la commande a mis 10 à 15 minutes : un chrono s'affiche à côté du resto et la liste des plus rapides à servir se met à jour."><div class="cm-app" id="cmApp" aria-hidden="true">
     <div class="cm-sb">9:41<i>●●● ▲ ▮</i></div>
     <div class="cm-bar"><span class="cm-ham"><span></span><span></span><span></span></span><span class="cm-srch" id="cmSrch"><span id="cmTxt">Ville, enseigne, resto…</span><span class="cm-cur"></span></span></div>
     <div class="cm-chips"><span class="cm-seg"><span class="on">Fast-food</span><span>Restaurants</span></span><span class="cm-chip ic">⌖</span><span class="cm-chip">Filtres</span></div>
     <div class="cm-vue"><div class="cm-zone" id="cmZone"></div>
      <div class="cm-res" id="cmRes"></div>
      <div class="cm-near" id="cmNear"></div>
-     <div class="cm-toast" id="cmToast">Merci ! Info partagée · <em>+10 points</em></div>
+     <div class="cm-toast" id="cmToast"></div>
+     <div class="cm-rap" id="cmRap"></div>
      <span class="cm-legb"><i style="background:#1e9e5a"></i><i style="background:#e07b0a"></i><i style="background:#d93025"></i>Couleurs</span>
      <span class="cm-attr">© OpenStreetMap</span>
      <div class="cm-nav" id="cmNav"></div>
@@ -485,33 +507,44 @@ footer a{color:var(--mut)}
  zone.innerHTML=fond()+'<div class="cm-pins">'+RESTOS.map(function(p){var oc=PINC[p.lv][0],st=p.lv?LV[p.lv]+(p.e?', estimé':''):'Fermé';
   return '<span class="cm-pt'+(p.cible?' cible':'')+'" data-id="'+p.id+'" style="left:'+p.x+'%;top:'+p.y+'%"><span class="cm-ordp'+(p.ord&&!p.e?' on':'')+'" style="--oc:'+oc+'">⏱ '+(p.ord||'')+' min</span><img alt="" src="'+pinURL(p.b,p.lv,p.e)+'"><span class="cm-nm">'+p.nm+'</span><span class="cm-st" style="color:'+(p.e?PINC[p.lv][1]:oc)+'">'+st+'</span></span>'}).join('')+'</div><span class="cm-moi" style="left:60%;top:56%"></span>';
  var cible=zone.querySelector('[data-id="o"]');
- function setCible(lv,e,ord){var oc=PINC[lv][0],st=cible.querySelector('.cm-st'),o=cible.querySelector('.cm-ordp');cible.querySelector('img').src=pinURL('o',lv,e);
-  st.textContent=LV[lv]+(e?', estimé':'');st.style.color=e?PINC[lv][1]:oc;o.style.setProperty('--oc',oc);o.textContent='⏱ '+ord+' min';o.classList.toggle('on',!e)}
+ function setCible(lv,e,ord,oc){var st=cible.querySelector('.cm-st'),o=cible.querySelector('.cm-ordp');cible.querySelector('img').src=pinURL('o',lv,e);
+  st.textContent=LV[lv]+(e?', estimé':'');st.style.color=e?PINC[lv][1]:PINC[lv][0];o.classList.remove('pop');
+  if(ord){o.style.setProperty('--oc',oc);o.textContent='⏱ '+ord;o.classList.add('on');void o.offsetWidth;o.classList.add('pop')}else o.classList.remove('on')}
  var res=document.getElementById('cmRes');
  res.innerHTML='<div class="cm-h">Restos</div><div class="cm-row sel">'+logo('o')+'<div><b>O\'Tacos Rennes Sainte-Anne</b><small>Rennes · 350 m</small></div><span class="cm-et" style="color:#f5c58e">Du monde, estimé</span></div><div class="cm-row">'+logo('t')+'<div><b>Chamas Tacos Rennes</b><small>Rennes · 900 m</small></div><span class="cm-et" style="color:#a9dcbf">Calme, estimé</span></div><div class="cm-row">'+logo('o')+'<div><b>O\'Tacos Cesson</b><small>Cesson-Sévigné · 5,2 km</small></div><span class="cm-et" style="color:#9aa1a9">Fermé</span></div>';
- var near=document.getElementById('cmNear');
- near.innerHTML='<div class="cm-nt"><b>📍 O\'Tacos Rennes Sainte-Anne : ça attend ?</b><span class="cm-nx">×</span></div><div class="cm-nb"><span class="cm-k1">Calme</span><span class="cm-k2">Du monde</span><span class="cm-k3">Blindé</span></div>';
+ var near=document.getElementById('cmNear'),ASK='<div class="cm-nt"><b>📍 O\'Tacos Rennes Sainte-Anne : ça attend ?</b><span class="cm-nx">×</span></div><div class="cm-nb"><span class="cm-k1">Calme</span><span class="cm-k2">Du monde</span><span class="cm-k3">Blindé</span></div>',
+  QST='<p class="cm-q">🍔 Tu as ta commande ? Ça a mis combien de temps ?</p><div class="cm-dc"><span>moins de 3 min</span><span>3 à 6 min</span><span>6 à 10 min</span><span class="cm-d4">10 à 15 min</span><span>plus de 15 min</span></div>';
+ near.innerHTML=ASK;
+ var rap=document.getElementById('cmRap'),pill=function(t,c){return '<span class="cm-ordp" style="--oc:'+c+'">⏱ '+t+'</span>'};
+ rap.innerHTML='<div class="cm-hd"></div><h4>Les plus rapides à servir <small>autour de toi</small></h4><div class="cm-rr">'+logo('m')+'<b>McDonald\'s Rennes République</b>'+pill('3 min','#1e9e5a')+'</div><div class="cm-rr">'+logo('k')+'<b>KFC Rennes Centre</b>'+pill('9 min','#e07b0a')+'</div><div class="cm-rr" id="cmRrO">'+logo('o')+'<b>O\'Tacos Rennes Sainte-Anne</b>'+pill('10-15 min','#d93025')+'</div>';
+ var rrO=document.getElementById('cmRrO');
  document.getElementById('cmNav').innerHTML='<span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Carte</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Favoris</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profil</span>';
- var toast=document.getElementById('cmToast'),srch=document.getElementById('cmSrch'),txt=document.getElementById('cmTxt'),k3=near.querySelector('.cm-k3'),
+ var toast=document.getElementById('cmToast'),srch=document.getElementById('cmSrch'),txt=document.getElementById('cmTxt'),
      ol=document.getElementById('cmEtp'),li=[].slice.call(ol.querySelectorAll('li')),pause=document.getElementById('cmPause'),
      mot='tacos rennes',T=[],etape=1,enPause=false,visible=false,
      reduit=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  function plus(f,ms){T.push(setTimeout(f,ms))}
  function stop(){T.forEach(clearTimeout);T=[]}
- function raz(){stop();res.classList.remove('on');near.classList.remove('on');toast.classList.remove('on');zone.classList.remove('zoom');k3.classList.remove('tap');cible.classList.remove('vise');setCible(2,1,12)}
- function montre(i,fige){raz();etape=i;ol.classList.toggle('fige',!!fige);
+ var DUR={1:4000,2:4000,3:4000,4:6500};
+ function dit(t){toast.innerHTML=t;toast.classList.add('on')}
+ function raz(){stop();res.classList.remove('on');near.classList.remove('on');near.innerHTML=ASK;toast.classList.remove('on');rap.classList.remove('on');rrO.classList.remove('neuf');zone.classList.remove('zoom');cible.classList.remove('vise');setCible(2,1,null)}
+ function montre(i,fige){raz();etape=i;ol.classList.toggle('fige',!!fige);ol.style.setProperty('--cmd',DUR[i]+'ms');
   li.forEach(function(l){l.classList.remove('on')});void ol.offsetWidth;li.forEach(function(l){l.classList.toggle('on',+l.dataset.i===i)});
   srch.classList.add('ec');txt.textContent=mot;
   if(i===1){if(fige){res.classList.add('on');return}
    txt.textContent='';for(var k=1;k<=mot.length;k++)(function(k){plus(function(){txt.textContent=mot.slice(0,k)},110*k+200)})(k);
    plus(function(){res.classList.add('on')},1700)}
   if(i===2){zone.classList.add('zoom');plus(function(){cible.classList.add('vise')},fige?0:900)}
-  if(i===3){zone.classList.add('zoom');near.classList.add('on');var go=function(){k3.classList.add('tap');setCible(3,0,20);toast.classList.add('on')};if(fige)go();else plus(go,1500)}}
- function boucle(){montre(etape,false);T.push(setTimeout(function(){etape=etape%3+1;boucle()},4000))}
+  if(i===3){zone.classList.add('zoom');near.classList.add('on');var go=function(){near.querySelector('.cm-k3').classList.add('tap');setCible(3,0,null);dit('Merci ! Info partagée · <em>+10 points</em>')};if(fige)go();else plus(go,1500)}
+  if(i===4){zone.classList.add('zoom');setCible(3,0,null);near.innerHTML=QST;near.classList.add('on');
+   var tape=function(){near.querySelector('.cm-d4').classList.add('tap');setCible(3,0,'10-15 min','#d93025');dit('Merci ! Commande : 10 à 15 min · <em>+5 points</em>')},
+       liste=function(){near.classList.remove('on');toast.classList.remove('on');rap.classList.add('on');rrO.classList.add('neuf')};
+   if(fige){tape();liste()}else{plus(tape,1400);plus(liste,3300)}}}
+ function boucle(){montre(etape,false);T.push(setTimeout(function(){etape=etape%4+1;boucle()},DUR[etape]))}
  function relance(){if(reduit||enPause||!visible){montre(etape,true)}else boucle()}
  li.forEach(function(l){l.querySelector('button').addEventListener('click',function(){etape=+l.dataset.i;relance()})});
  pause.addEventListener('click',function(){enPause=!enPause;pause.setAttribute('aria-pressed',enPause?'true':'false');pause.textContent=enPause?'Relancer la démo':'Mettre la démo en pause';relance()});
- if(reduit){pause.hidden=true;etape=3}
+ if(reduit){pause.hidden=true;etape=4}
  if('IntersectionObserver' in window){new IntersectionObserver(function(es){var v=es[0].isIntersecting;if(v===visible)return;visible=v;if(v)relance();else{stop();montre(etape,true)}},{threshold:.25}).observe(app)}
  else{visible=true}
  relance();
