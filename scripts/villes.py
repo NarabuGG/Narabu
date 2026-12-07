@@ -8,7 +8,7 @@ et des données structurées (FastFoodRestaurant, fil d'Ariane). Aucune note ni 
 import json, os, re, unicodedata, html, collections, math
 
 RAC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITE = 'https://narabugg.github.io/Narabu/'
+SITE = 'https://narabu.fr/'
 MIN = 3
 def _ens():
     t = open(os.path.join(RAC, 'enseignes.js'), encoding='utf-8').read()
