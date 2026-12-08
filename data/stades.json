@@ -90,6 +90,13 @@
 "n": "Stade Louis II",
 "v": "Fontvieille, Monaco"
 },
+"16244": {
+"cap": 35318,
+"lat": 47.256,
+"lon": -1.525,
+"n": "Stade de la Beaujoire - Louis Fonteneau",
+"v": "Route de Saint Joseph 44300, Nantes, France"
+},
 "16416": {
 "cap": 15459,
 "lat": 47.32444,
@@ -328,6 +335,13 @@
 "n": "Stade Pierre-de-Coubertin Paris",
 "v": "Paris"
 },
+"31785": {
+"cap": 5000,
+"lat": 47.33211,
+"lon": 5.05517,
+"n": "Palais des Sports Jean-Michel-Geoffroy",
+"v": "Dijon"
+},
 "31805": {
 "cap": 3920,
 "lat": null,
@@ -432,6 +446,20 @@
 "lon": 5.24778,
 "n": "Ekinox",
 "v": "Bourg-en-Bresse"
+},
+"31954": {
+"cap": 5191,
+"lat": 47.05794,
+"lon": -0.89637,
+"n": "La Meilleraie",
+"v": "Cholet"
+},
+"31955": {
+"cap": 5000,
+"lat": 46.78663,
+"lon": 4.86533,
+"n": "Le Colisée (Chalon-sur-Saône)",
+"v": "Chalon-sur-Saône"
 },
 "31957": {
 "cap": 6035,
