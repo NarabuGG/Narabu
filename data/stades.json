@@ -76,6 +76,13 @@
 "n": "Stade de l'Aube",
 "v": "Troyes"
 },
+"16193": {
+"cap": 20087,
+"lat": 48.6955,
+"lon": 6.21069,
+"n": "Stade Marcel-Picot",
+"v": "Tomblaine, Nancy"
+},
 "16242": {
 "cap": 30000,
 "lat": 49.10972,
@@ -166,6 +173,13 @@
 "lon": 4.83222,
 "n": "Stade de Gerland",
 "v": "Lyon"
+},
+"18272": {
+"cap": 19033,
+"lat": 48.56639,
+"lon": -3.16472,
+"n": "Stade du Roudourou",
+"v": "Guingamp, France"
 },
 "18273": {
 "cap": 6800,
