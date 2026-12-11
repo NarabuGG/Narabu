@@ -216,6 +216,13 @@ h3{font-size:15px;margin:20px 0 8px;font-weight:800}
 @media (prefers-reduced-motion:reduce){.act .pulse{animation:none}}
 .conn{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut);margin-top:22px}
 #modal{position:fixed;inset:0;background:#0007;z-index:3000;display:none;align-items:center;justify-content:center;padding:16px}
+.lgd{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.lgd span{padding:7px 14px;border-radius:999px;font-weight:800;color:#fff;font-size:15px}
+.lgd .g{background:#157a45}.lgd .o{background:#a85400}.lgd .r{background:#d93025}
+.mdet{margin:12px 0 4px;font-size:14px}.mdet summary{cursor:pointer;text-align:center;color:var(--mut);text-decoration:underline;min-height:32px;padding-top:6px}
+.rush{position:relative;border-radius:14px;padding:12px 44px 12px 14px;margin:10px 0;background:light-dark(#fff4e5,#3a2a12);border:1px solid light-dark(#ffd59e,#6b4a1a)}
+.rush p{margin:4px 0 8px;font-size:14px}.rush .nx{position:absolute;right:6px;top:6px;width:34px;height:34px;border-radius:17px;font-size:20px;line-height:1;color:var(--ink)}
+.rush.inst{background:light-dark(#eef6ff,#14263a);border-color:light-dark(#bcd8f5,#2c4f75)}
 #modal .box{background:var(--bg);border-radius:16px;max-width:420px;width:100%;padding:22px}
 /* fenêtre « Tu es au resto en ce moment ? » avant d'envoyer une info sans position */
 #posAsk{position:fixed;inset:0;background:#0007;z-index:3100;display:none;align-items:flex-end;justify-content:center;padding:12px}
@@ -570,10 +577,14 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--i
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="box">
  <img class="mas" src="icons/icon-192.png" alt="" width="84" height="84">
  <h2 id="mt" style="text-align:center">Bienvenue sur Narabu</h2>
- <p class="mut" style="margin:0">Y a la queue ou pas ? Regarde s'il y a du monde au McDo, au Burger King, au KFC, au Quick, à O'Tacos, chez Subway et dans d'autres fast-foods connus avant d'y aller.</p>
+ <p style="margin:0;text-align:center">Y a la queue ou pas ? Regarde la couleur du fast-food avant d'y aller.</p>
+ <div class="lgd" aria-label="Les couleurs"><span class="g">Calme</span><span class="o">Du monde</span><span class="r">Blindé</span></div>
+ <p class="mut" style="margin:0;text-align:center">Tu y es ? <b>Dis-le en 1 clic</b>, ça aide tout le monde.</p>
+ <details class="mdet"><summary>Comment lire la carte</summary>
  <div class="step"><span class="num">1</span><div><b>Trouve un resto</b><br><span class="mut">Tape ta ville ou une enseigne en haut (« Quick », « tacos rennes »…), ou clique sur un rond numéroté pour zoomer.</span></div></div>
  <div class="step"><span class="num">2</span><div><b>Regarde la couleur de l'épingle</b><br><span class="mut"><span style="color:light-dark(#157a45,#4fd18b);font-weight:800">Vert</span> calme, <span style="color:light-dark(#a85400,#ffb35c);font-weight:800">orange</span> du monde, <span style="color:light-dark(#d93025,#ff6b5e);font-weight:800">rouge</span> blindé, gris fermé ou pas d'info. <b>Couleur pâle</b> = estimation automatique, <b>couleur pleine</b> = confirmé par quelqu'un sur place. Dans le rond : l'icône de l'enseigne (frites = McDonald's, pilon = KFC, tacos = O'Tacos…).</span></div></div>
  <div class="step"><span class="num">3</span><div><b>Tu y es ? Dis-le en 1 clic</b><br><span class="mut">Ton info s'affiche pour tout le monde et compte pendant 1 h 30.</span></div></div>
+ </details>
  <button class="btn" id="okBtn">C'est parti</button>
 </div></div>
 <script>try{if(!localStorage.getItem('foodloc-onboard'))document.getElementById('modal').style.display='flex'}catch(e){}</script>
@@ -983,8 +994,9 @@ function actBox(){const now=Date.now(),me=uid||'moi',rec=reports.filter(x=>now-x
 function renderHome(){if(TAB==='rs')return rsHome();view='home';navSet('carte');const z=map?map.getZoom():0;let h='';
  if(z>=10.5){const b=map.getBounds(),ctr=map.getCenter(),dist=r=>ctr.distanceTo(new maplibregl.LngLat(r.lon,r.lat)),conf=r=>r.st.cur&&!r.st.est?1:0;const list=R.filter(r=>visible(r)&&b.contains([r.lon,r.lat]));
   list.sort((a,b)=>(conf(b)-conf(a))||dist(a)-dist(b));
-  h+=`<div class="hrow"><h2>${list.length} resto${list.length>1?'s':''} ici</h2></div>${favHome()}${geoCard()}${calmBox()}${fastBox()}${nearBox()}${ME||calmBox()?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
- else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div><p class="mut" style="margin:0">Choisis une ville ou zoome sur la carte.</p>${favHome()}${geoCard()}${calmBox()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
+  const prs=ME&&distM(ME.lat,ME.lon,ctr.lat,ctr.lng)<2500;
+  h+=`<div class="hrow"><h2>${prs?'Autour de toi':list.length+' resto'+(list.length>1?'s':'')+' ici'}</h2></div>${prs?`<p class="mut" style="margin:0">${list.length} resto${list.length>1?'s':''} sur la carte</p>`:''}${rushBox()}${instCard()}${favHome()}${geoCard()}${calmBox()}${fastBox()}${nearBox()}${ME||calmBox()?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
+ else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div><p class="mut" style="margin:0">Tape ta ville en haut, ou touche ⌖ Près de moi.</p>${rushBox()}${instCard()}${favHome()}${geoCard()}${calmBox()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
  const now=Date.now(),hot=[...new Set(reports.filter(x=>now-x.ts<WIN&&byId[x.r]).sort((a,b)=>b.ts-a.ts).map(x=>x.r))].slice(0,3);
  const ab=actBox();h+=`<h3>En direct, par les gens</h3>${ab}`+(hot.length?hot.map(id=>rowLive(byId[id])).join(''):ab.includes('act0')?'':'<p class="note">Rien ces 90 dernières minutes. Tu es dans un fast-food ? Clique dessus et dis-le.</p>');
  $('pin').innerHTML=(view==='home'?newsBan():'')+h;hint()}
@@ -1125,6 +1137,7 @@ const geoFlag=r=>{if(!meFresh())return 0;const d=distM(ME.lat,ME.lon,r.lat,r.lon
 function setMe(p){const pv=ME;ME={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||0,ts:Date.now()};
  if(!meMk){const el=document.createElement('div');el.className='me';meMk=new maplibregl.Marker({element:el}).setLngLat([ME.lon,ME.lat]).addTo(map);skinMe()}else meMk.setLngLat([ME.lon,ME.lat]);
  if(pv&&meMk){const dx=(ME.lon-pv.lon)*Math.cos(ME.lat*Math.PI/180)*111320;if(Math.abs(dx)>4)meMk.getElement().classList.toggle('gauche',dx<0)}
+ if(!pv&&!setMe.vu&&map&&map.getZoom()<11&&!sel&&!location.hash){setMe.vu=1;map.flyTo({center:[ME.lon,ME.lat],zoom:14.2,offset:[0,innerWidth<=820?-map.getContainer().clientHeight*.18:0],duration:900})}
  banner();if(TAB==='rs'&&PAUSE)rsBuild();if(view==='home'&&Date.now()-(setMe.t||0)>5e3){setMe.t=Date.now();filters();renderHome()}}
 /* « Près de moi » : coupée = on la réactive (et elle reste activée aux prochaines ouvertures) ; active = on propose de la désactiver ou de recentrer */
 function meBtn(){if(!NOGEO()&&ME&&watchId!=null)return geoAskOff();if(NOGEO())geoToggle();try{localStorage.setItem('narabu-geo-on','1')}catch(e){}cloudPush();locate()}
@@ -2246,6 +2259,16 @@ const slug=s=>norm(s).trim().replace(/\s+/g,'-').slice(0,40)||'resto';
 /* --- installer l'appli : bouton direct sur Android, guide pas à pas sur iPhone --- */
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+/* bandeau « heure du rush » dans l'appli (11 h 45-13 h 30, 18 h 45-21 h), fermable pour le créneau */
+function rushBox(){if(ART)return'';const d=new Date(),m=d.getHours()*60+d.getMinutes(),slot=m>=705&&m<=810?'midi':m>=1125&&m<=1260?'soir':'';if(!slot)return'';
+ const k=d.toISOString().slice(0,10)+slot;if(store.get('narabu-rush-x')===k)return'';const nb=$('near');if(nb&&nb.style.display==='block')return'';
+ let r=null;if(ME&&meFresh()){const l=R.filter(visible).map(x=>[x,dOf(x)]).filter(x=>x[1]<=300).sort((a,b)=>a[1]-b[1]);if(l.length)r=l[0][0]}
+ return `<div class="rush"><button class="nx" data-rushx="${k}" aria-label="Fermer">×</button><b>🍔 C'est le rush ${slot==='midi'?'de midi':'du soir'} !</b><p>Tu es dans un fast-food ? Dis-nous s'il y a du monde, ça aide tout le monde.</p>${r?`<button class="chip" data-r="${r.id}">Donner l'info : ${esc(BR[r.b].n)} ${esc(r.name)}</button>`:`<button class="chip" data-rushq>Trouver mon resto</button>`}</div>`}
+/* « installer » proposé dans l'accueil à partir de la 3e journée de visite, fermable pour de bon */
+function instCard(){if(ART||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||store.get('narabu-inst-x'))return'';
+ if((store.get('narabu-jours')||'').split(',').filter(Boolean).length<3)return'';let dd=false;try{dd=!!deferred}catch(e){}
+ return `<div class="rush inst"><button class="nx" data-instx aria-label="Fermer">×</button><b>📲 Installe Narabu</b><p>Sur ton écran d'accueil, comme une vraie appli. Gratuit, sans passer par un store.</p><button class="chip" ${dd?'data-inst':'data-instg'}>${dd?'Installer':'Comment faire ?'}</button></div>`}
+(()=>{const t=new Date().toISOString().slice(0,10),v=store.get('narabu-jours')||'';if(!v.includes(t))store.set('narabu-jours',(v?v.split(','):[]).concat(t).slice(-5).join(','))})();
 function instBox(){if(ART||STANDALONE)return'';return`<h3>Installer l'appli</h3><p class="mut" style="margin:0 0 8px;font-size:13px">Narabu sur ton écran d'accueil, comme une vraie appli. Gratuit, sans passer par un store.</p><button class="chip" ${deferred?'data-inst':'data-instg'}>${deferred?'Installer sur ce téléphone':IOS?'Installer sur iPhone':'Comment l\'installer ?'}</button>`}
 function instView(){const SH='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11v9h12v-9"/></svg>';
  const st=(n,t,s)=>`<div class="ist"><span class="num">${n}</span><div><b>${t}</b>${s?`<small>${s}</small>`:''}</div></div>`;
@@ -2264,7 +2287,10 @@ $('panel').addEventListener('click',e=>{const t=e.target;
  if(t.closest('[data-qrapp]'))return qrShow(SITE,'Les fast-foods près de chez toi','Scanne pour découvrir Narabu','narabu-qr');
  if(t.closest('[data-shareapp]')){const url=SITE,text='Y a la queue ou pas ? Narabu montre l\'affluence dans les fast-foods, en temps réel grâce aux gens.';
   (async()=>{try{if(navigator.share)await navigator.share({title:'Narabu',text,url});else{await navigator.clipboard.writeText(text+' '+url);toast('Lien copié.')}}catch(e){}})();return}
- if(t.closest('[data-instg]')){view='inst';$('pin').innerHTML=instView();$('panel').scrollTop=0;return}
+ const rx=t.closest('[data-rushx]');if(rx){store.set('narabu-rush-x',rx.dataset.rushx);return renderHome()}
+  if(t.closest('[data-rushq]')){$('q').focus();return}
+  if(t.closest('[data-instx]')){store.set('narabu-inst-x','1');return renderHome()}
+  if(t.closest('[data-instg]')){view='inst';$('pin').innerHTML=instView();$('panel').scrollTop=0;return}
  const hr=t.closest('[data-hr]');if(hr&&byId[hr.dataset.hr]){navSet('carte');if(TAB==='rs'&&typeof setTab==='function')setTab('ff');openR(byId[hr.dataset.hr],true);return}});
 /* ===== mise à jour 4 : classement par ville, partage après une info ===== */
 /* classement de ta ville : la ville où tu donnes le plus d'infos ; points du mois par resto (classement.json, champ gp) */
