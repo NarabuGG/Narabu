@@ -82,9 +82,10 @@ def point(v):
 
 
 def lieux(maintenant):
-    """Grandes salles et grandes villes (Wikidata), gardées 7 jours dans data/lieux_foule.json."""
+    """Grandes salles et grandes villes (Wikidata), gardées 30 jours dans data/lieux_foule.json.
+    Si Wikidata refuse (ça arrive depuis GitHub), on garde la liste déjà enregistrée."""
     old = charger(F_LIEUX, {})
-    if old.get('maj') and (maintenant - datetime.fromisoformat(old['maj'])).days < 7 and old.get('salles'):
+    if old.get('maj') and (maintenant - datetime.fromisoformat(old['maj'])).days < 30 and old.get('salles'):
         return old
     q_salles = ('SELECT ?v ?vLabel (MAX(?c) AS ?cap) (SAMPLE(?co) AS ?coord) WHERE { ?v wdt:P17 wd:Q142; wdt:P1083 ?c; '
                 'wdt:P625 ?co. FILTER(?c >= 5000) SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". } } '
@@ -226,8 +227,9 @@ def main():
         if m['id'] not in vus:
             vus.add(m['id']); out.append(m)
     os.makedirs(DATA, exist_ok=True)
-    with open(F_LIEUX, 'w', encoding='utf-8') as h:
-        json.dump(L, h, ensure_ascii=False, separators=(',', ':'))
+    if L.get('salles'):  # ne jamais remplacer la liste des lieux par une liste vide
+        with open(F_LIEUX, 'w', encoding='utf-8') as h:
+            json.dump(L, h, ensure_ascii=False, separators=(',', ':'))
     with open(F_EV, 'w', encoding='utf-8') as h:
         json.dump({'maj': maintenant.strftime('%Y-%m-%dT%H:%MZ'), 'source': 'OpenAgenda, Wikidata', 'm': out},
                   h, ensure_ascii=False, separators=(',', ':'))

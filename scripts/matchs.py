@@ -33,7 +33,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(ICI, '..', 'data')
 F_MATCHS = os.path.join(DATA, 'matchs.json')
 F_STADES = os.path.join(DATA, 'stades.json')
-PAUSE = 3.0  # l'API gratuite accepte environ 30 appels par minute (on reste en dessous)
+PAUSE = 4.0  # l'API gratuite accepte environ 30 appels par minute, partagés : on reste bien en dessous
 
 
 def get(chemin):
@@ -45,7 +45,7 @@ def get(chemin):
                 return json.loads(r.read().decode('utf-8') or '{}') or {}
         except Exception as e:
             print('  appel raté', chemin, e)
-            time.sleep(5 * (essai + 1))
+            time.sleep(60 if '429' in str(e) else 5 * (essai + 1))  # 429 = trop d'appels : on attend une minute
     return None
 
 
