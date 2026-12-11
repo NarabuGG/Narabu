@@ -278,3 +278,14 @@ test('avis : le ménage supprime ceux de plus de 60 jours, pas les récents', as
   await assertSucceeds(deleteDoc(doc(anonyme('robot-avis'), 'avis/vieux')));
   await assertFails(deleteDoc(doc(anonyme('robot-avis'), 'avis/neuf')));
 });
+
+// compte : le choix de localisation (geo) suit la personne sur ses appareils
+test('comptes : le choix de localisation (geo) accepte 0 ou 1, rien d\'autre', async () => {
+  const base = { pts: { t: 0 }, shop: {}, moi: [], fav: [], ts: Date.now() };
+  await assertSucceeds(setDoc(doc(compte('g1'), 'users/g1'), { ...base, geo: 1 }));
+  await assertSucceeds(setDoc(doc(compte('g1'), 'users/g1'), { ...base, geo: 0 }));
+  await assertSucceeds(setDoc(doc(compte('g1'), 'users/g1'), base));
+  await assertFails(setDoc(doc(compte('g1'), 'users/g1'), { ...base, geo: 'oui' }));
+  await assertFails(setDoc(doc(compte('g1'), 'users/g1'), { ...base, geo: 5 }));
+  await assertFails(setDoc(doc(compte('g2'), 'users/g1'), { ...base, geo: 1 }));
+});
