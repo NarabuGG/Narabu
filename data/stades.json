@@ -314,6 +314,13 @@
 "n": "Orange Vélodrome",
 "v": "Marseille, Bouches-du-Rhône, France"
 },
+"28685": {
+"cap": 5000,
+"lat": 43.72761,
+"lon": 7.41561,
+"n": "Salle Gaston Medecin",
+"v": "Fontvieille, Monaco"
+},
 "29067": {
 "cap": 18752,
 "lat": 47.46046,
@@ -327,6 +334,13 @@
 "lon": 4.97833,
 "n": "LDLC Arena",
 "v": "Décines-Charpieu, Lyon"
+},
+"30865": {
+"cap": 8000,
+"lat": 48.89959,
+"lon": 2.36075,
+"n": "Adidas Arena",
+"v": "Paris, France"
 },
 "31023": {
 "cap": 5600,
