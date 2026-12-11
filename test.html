@@ -814,7 +814,7 @@ function hint(){const h=$('hint');if(!map||$('near').style.display==='block'){h.
 function selName(){const k=F.sel;if(!k)return'';const c=Object.keys(CATS).find(c=>brOf(c).join()===k.join());return c?CATS[c].n:k.length===1?BR[k[0]].n:k.map(x=>BR[x].n).join(', ')}
 function filters(){if(TAB==='rs'){$('filters').innerHTML=rsFilters();return}const same=c=>F.sel&&brOf(c).join()===F.sel.join(),custom=F.sel&&!Object.keys(CATS).some(same);
  const n=(F.sel?1:0)+(F.open?1:0),act=(F.sel?`<button class="f" data-f="all" aria-pressed="true" aria-label="Retirer le filtre ${esc(selName())}">${F.sel.length===1?badge(F.sel[0],0):''}${esc(selName())}<span class="x">×</span></button>`:'')+(F.open?`<button class="f" data-f="open" aria-pressed="true" aria-label="Retirer le filtre Ouvert">Ouvert<span class="x">×</span></button>`:'');
- $('filters').innerHTML=rsTabs()+(CFG.position&&!ART&&navigator.geolocation?`<button class="f me-f" data-f="me" aria-pressed="${!!ME}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="fl">Près de moi</span></button>`:'')+fMore(n)
+ $('filters').innerHTML=rsTabs()+(POS0&&!ART&&navigator.geolocation?`<button class="f me-f" data-f="me" aria-pressed="${!!ME&&!NOGEO()}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="fl">Près de moi</span></button>`:'')+fMore(n)
   +(FOPEN?`<button class="f" data-f="all" aria-pressed="${!F.sel}">Tout</button>`
   +Object.entries(CATS).filter(([c])=>R.some(r=>BR[r.b].cat===c)).map(([c,v])=>`<button class="f" data-f="c-${c}" aria-pressed="${!!same(c)}">${v.n}</button>`).join('')
   +`<button class="f" data-f="pick">Une enseigne…</button><button class="f" data-f="open" aria-pressed="${F.open}">Ouvert maintenant</button>`:act)}
@@ -824,7 +824,7 @@ function setSelB(list,msg){F.sel=list&&list.length&&list.length<Object.keys(BR).
 $('filters').addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb)return setTab(tb.dataset.tab);const b=e.target.closest('[data-f]');if(!b)return;const k=b.dataset.f;
  if(k==='more'){FOPEN=!FOPEN;filters();$('filters').scrollLeft=FOPEN?$('filters').scrollWidth:0;return}if(k!=='me'&&k!=='pick')FOPEN=false;
  if(TAB==='rs')return rsFilterClick(k);
- if(k==='me')return locate();
+ if(k==='me')return meBtn();
  if(k==='open'){F.open=!F.open;return rebuild()}
  if(k==='all')return setSelB(null,!!F.sel);
  if(k==='pick'){$('q').value='';$('q').focus();return search(true)}
@@ -1126,6 +1126,12 @@ function setMe(p){const pv=ME;ME={lat:p.coords.latitude,lon:p.coords.longitude,a
  if(!meMk){const el=document.createElement('div');el.className='me';meMk=new maplibregl.Marker({element:el}).setLngLat([ME.lon,ME.lat]).addTo(map);skinMe()}else meMk.setLngLat([ME.lon,ME.lat]);
  if(pv&&meMk){const dx=(ME.lon-pv.lon)*Math.cos(ME.lat*Math.PI/180)*111320;if(Math.abs(dx)>4)meMk.getElement().classList.toggle('gauche',dx<0)}
  banner();if(TAB==='rs'&&PAUSE)rsBuild();if(view==='home'&&Date.now()-(setMe.t||0)>5e3){setMe.t=Date.now();filters();renderHome()}}
+/* « Près de moi » : coupée = on la réactive (et elle reste activée aux prochaines ouvertures) ; active = on propose de la désactiver ou de recentrer */
+function meBtn(){if(!NOGEO()&&ME&&watchId!=null)return geoAskOff();if(NOGEO())geoToggle();try{localStorage.setItem('narabu-geo-on','1')}catch(e){}cloudPush();locate()}
+function geoAskOff(){let d=$('posAsk');if(!d){d=document.createElement('div');d.id='posAsk';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','paT');document.body.appendChild(d)}
+ d.innerHTML=`<div class="box"><button class="nx" data-go="x" aria-label="Fermer">×</button><h2 id="paT">📍 Veux-tu désactiver ta localisation ?</h2><p>Narabu ne l'utilisera plus${accUser()?' sur tous les appareils où tu es connecté à ton compte':' sur ce téléphone'}. Tu pourras la réactiver en touchant de nouveau « Près de moi ».</p><button class="btn" data-go="off">Oui, la désactiver</button><button class="chip pa2" data-go="re">Non, me recentrer sur moi</button></div>`;
+ const esc=e=>{if(e.key==='Escape')fin('x')},fin=v=>{d.style.display='none';d.onclick=null;document.removeEventListener('keydown',esc);if(v==='off')geoToggle();else if(v==='re')locate()};
+ d.style.display='flex';document.addEventListener('keydown',esc);d.onclick=e=>{if(e.target===d)return fin('x');const b=e.target.closest('[data-go]');if(b)fin(b.dataset.go)};d.querySelector('[data-go=off]').focus()}
 function locate(){if(!navigator.geolocation)return toast('Position non disponible sur cet appareil.');
  navigator.geolocation.getCurrentPosition(p=>{setMe(p);back();filters();if(TAB==='rs'){map.flyTo({center:[ME.lon,ME.lat],zoom:15.5});toast('Voilà les restaurants autour de toi');if(watchId==null)watchId=navigator.geolocation.watchPosition(setMe,()=>{},{enableHighAccuracy:true,maximumAge:20e3});return}const nr=R.filter(visible).map(r=>[r,dOf(r)]).sort((a,b)=>a[1]-b[1]).slice(0,3).filter(x=>x[1]<15000);
    if(nr.length){const bb=new maplibregl.LngLatBounds([ME.lon,ME.lat],[ME.lon,ME.lat]);for(const [r] of nr)bb.extend([r.lon,r.lat]);map.fitBounds(bb,{padding:pad(),maxZoom:16})}else map.flyTo({center:[ME.lon,ME.lat],zoom:14});toast(nr.length?'Voilà les plus proches de toi':'Aucun resto proche avec tes filtres');
@@ -1133,16 +1139,17 @@ function locate(){if(!navigator.geolocation)return toast('Position non disponibl
   e=>toast(e.code===1?'Position refusée : autorise-la dans ton navigateur.':'Position introuvable pour l\'instant.'),{enableHighAccuracy:true,timeout:10e3,maximumAge:30e3})}
 /* position : si elle est déjà autorisée, on la suit sans rien demander (la question « Tu es au … ? » arrive toute seule) */
 let GEO='?';
-let GEOBG=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){if(watchId!=null&&navigator.geolocation){navigator.geolocation.clearWatch(watchId);watchId=null;GEOBG=1}}else if(GEOBG){GEOBG=0;if(CFG.position&&GEO==='granted')startWatch()}});
-function geoToggle(){const off=!NOGEO();try{localStorage.setItem('narabu-nogeo',off?'1':'')}catch(e){}
+let GEOBG=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){if(watchId!=null&&navigator.geolocation){navigator.geolocation.clearWatch(watchId);watchId=null;GEOBG=1}}else if(GEOBG){GEOBG=0;if(CFG.position&&(GEO==='granted'||geoOnce()))startWatch()}});
+function geoToggle(){const off=!NOGEO();try{localStorage.setItem('narabu-nogeo',off?'1':'');localStorage.setItem('narabu-geo-on',off?'':'1')}catch(e){}
  if(off){if(watchId!=null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);watchId=null;GEOBG=0;ME=null;if(meMk){try{meMk.remove()}catch(e){}meMk=null}CFG.position=false;toast('Position coupée : Narabu ne l\'utilise plus sur ce téléphone.')}
- else{CFG.position=POS0;toast('Position réautorisée. Elle reste sur ton téléphone, elle n\'est jamais envoyée.')}
+ else{CFG.position=POS0;startWatch();toast('Position réautorisée. Elle reste sur ton téléphone, elle n\'est jamais envoyée.')}cloudPush();
  filters();if(NAV==='prof'&&view==='prof')$('pin').innerHTML=profView();else if(NAV==='set'&&view==='set')$('pin').innerHTML=setView()}
 function startWatch(){if(!CFG.position)return;if(watchId==null&&navigator.geolocation)watchId=navigator.geolocation.watchPosition(setMe,e=>{if(e.code===1){GEO='denied';if(view==='home')renderHome()}},{enableHighAccuracy:true,maximumAge:20e3})}
 /* l'état de l'autorisation est lu tout de suite (sans rien demander) ; le suivi démarre une fois la carte prête */
 const geoState=(async()=>{if(!navigator.geolocation||!CFG.position||ART)return GEO='denied';
  try{const p=await navigator.permissions.query({name:'geolocation'});GEO=p.state;p.onchange=()=>{GEO=p.state;if(GEO==='granted')startWatch();if(view==='home'&&TAB!=='rs')renderHome()}}catch(e){GEO='prompt'}return GEO})();
-async function geoAuto(){await geoState;if(GEO==='granted')startWatch();if(view==='home'&&TAB!=='rs')renderHome()}
+const geoOnce=()=>store.get('narabu-geo-on')==='1'&&!NOGEO();
+async function geoAuto(){await geoState;if(GEO==='granted'||geoOnce())startWatch();if(view==='home'&&TAB!=='rs')renderHome()}
 function geoOn(){navigator.geolocation.getCurrentPosition(p=>{GEO='granted';setMe(p);startWatch();toast('Position activée ✓');renderHome()},
  e=>{if(e.code===1)GEO='denied';toast(e.code===1?'Position refusée : tu peux l\'autoriser plus tard dans ton navigateur.':'Position introuvable pour l\'instant.');renderHome()},{enableHighAccuracy:true,timeout:10e3,maximumAge:30e3})}
 const geoCard=()=>ME||GEO!=='prompt'||mode==='ro'||!CFG.position||ART||store.get('narabu-geo-x')?'':
@@ -1157,7 +1164,7 @@ function nearPrompt(){const el=$('near'),r=nearest();
 $('near').addEventListener('click',e=>{const x=e.target.closest('[data-nx]');if(e.target.closest('[data-chopen]'))return chOpen();if(e.target.closest('[data-chf]'))return chStop(true);if(e.target.closest('[data-chx]'))return chStop(false);
  if(x){asked[x.dataset.nx]=1;return banner()}
  const b=e.target.closest('[data-nl]');if(b){const r=byId[b.dataset.nr];asked[r.id]=1;send(+b.dataset.nl,r).then(banner)}});
-$('locBtn').addEventListener('click',locate);
+$('locBtn').addEventListener('click',()=>meBtn());
 /* météo du moment par département (Open-Meteo). Hypothèse : sous la pluie, plus de monde au drive et moins de passage à pied ; neige = moins de monde */
 const SNOW=[71,73,75,77,85,86];
 const wxF=r=>{const w=WX[r.d];if(!w)return 1;if(SNOW.includes(w.code))return .85;if(w.rain>=2)return r.dr?1.12:.88;if(w.rain>=.3)return r.dr?1.06:.94;return 1};
@@ -1822,11 +1829,11 @@ function rsClick(t){const a=t.closest('[data-rsr]');if(a){rsOpenR(rsById[a.datas
  const rv=t.closest('[data-rv]');if(rv){rsSend('svc','',+rv.dataset.rv,'place');return true}
  return false}
 function rsTabs(){return RS_ON?`<span class="tabs" role="tablist"><button role="tab" data-tab="ff" aria-selected="${TAB==='ff'}">Fast-food</button><button role="tab" data-tab="rs" aria-selected="${TAB==='rs'}">Restaurants</button></span>`:''}
-function rsFilters(){const me=CFG.position&&!ART&&navigator.geolocation?`<button class="f me-f" data-f="me" aria-pressed="${!!ME}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="fl">Près de moi</span></button>`:'';
+function rsFilters(){const me=POS0&&!ART&&navigator.geolocation?`<button class="f me-f" data-f="me" aria-pressed="${!!ME&&!NOGEO()}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="fl">Près de moi</span></button>`:'';
  const n=(RF.ok?1:0)+(RF.ty?1:0)+(RF.open?1:0),act=(RF.ok?`<button class="f" data-f="rs-ok" aria-pressed="true">Table dispo<span class="x">×</span></button>`:'')+(RF.ty?`<button class="f" data-f="rs-all" aria-pressed="true">${RT[RF.ty]}<span class="x">×</span></button>`:'')+(RF.open?`<button class="f" data-f="rs-open" aria-pressed="true">Ouvert<span class="x">×</span></button>`:'');
  return rsTabs()+me+`<button class="f" data-f="rs-pause" aria-pressed="${!!PAUSE}">⏱ Pause déj</button>`+fMore(n)+(FOPEN?`<button class="f" data-f="rs-ok" aria-pressed="${RF.ok}">Table dispo</button><button class="f" data-f="rs-all" aria-pressed="${!RF.ty}">Tout</button>`
   +RTF.map(k=>`<button class="f" data-f="rs-t-${k}" aria-pressed="${RF.ty===k}">${RT[k]}</button>`).join('')+`<button class="f" data-f="rs-open" aria-pressed="${RF.open}">Ouvert maintenant</button>`:act)}
-function rsFilterClick(k){if(k==='me'){locate();return}
+function rsFilterClick(k){if(k==='me'){meBtn();return}
  if(k==='rs-pause'){PAUSE=PAUSE?null:45;if(PAUSE&&!ME&&CFG.position&&!ART&&navigator.geolocation)locate();if(PAUSE&&map&&map.getZoom()<13.5&&ME)map.flyTo({center:[ME.lon,ME.lat],zoom:15})}
  else if(k==='rs-ok')RF.ok=!RF.ok;else if(k==='rs-open')RF.open=!RF.open;else if(k==='rs-all')RF.ty=null;else if(k.startsWith('rs-t-')){const t=k.slice(5);RF.ty=RF.ty===t?null:t}
  filters();rsBuild();if(view!=='rsdetail')rsHome()}
@@ -2103,7 +2110,7 @@ Promise.all([load('restos.json'),load('deps-noms.json'),load('feat.json'),load('
  map.touchZoomRotate.disableRotation();
  map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
  map.on('moveend',()=>{hint();if(view==='home')renderHome();clearTimeout(VUET);VUET=setTimeout(()=>{const c=map.getCenter();store.set('narabu-vue',JSON.stringify({c:[+c.lng.toFixed(4),+c.lat.toFixed(4)],z:+map.getZoom().toFixed(2)}))},800)});let VUET=0;
- let ready=false;const init=async()=>{if(ready)return;ready=true;try{await addPins()}catch(e){console.warn('pins',e)}addRestos();setSel(sel);if(CH&&!byId[CH.r])CH=null;banner();if(CH&&Date.now()-CH.t0<30*60e3)setTimeout(chOpen,800);rebuild();refresh();if(RS_ON)rsInit().then(()=>rsRoute().then(ok=>{if(!ok)route()}));else route();connect().then(()=>{hashUid();actLoad(true)});geoAuto();meteo();if(innerWidth<=820){const at=document.querySelector('.maplibregl-ctrl-attrib');if(at){at.classList.remove('maplibregl-compact-show');at.removeAttribute('open')}}if(CFG.position&&!ART&&navigator.geolocation)$('locBtn').hidden=false};
+ let ready=false;const init=async()=>{if(ready)return;ready=true;try{await addPins()}catch(e){console.warn('pins',e)}addRestos();setSel(sel);if(CH&&!byId[CH.r])CH=null;banner();if(CH&&Date.now()-CH.t0<30*60e3)setTimeout(chOpen,800);rebuild();refresh();if(RS_ON)rsInit().then(()=>rsRoute().then(ok=>{if(!ok)route()}));else route();connect().then(()=>{hashUid();actLoad(true)});geoAuto();meteo();if(innerWidth<=820){const at=document.querySelector('.maplibregl-ctrl-attrib');if(at){at.classList.remove('maplibregl-compact-show');at.removeAttribute('open')}}if(POS0&&!ART&&navigator.geolocation)$('locBtn').hidden=false};
  map.on('load',init);map.once('idle',init);map.once('style.load',()=>setTimeout(init,0));const slT=setInterval(()=>{if(ready)return clearInterval(slT);if(map.isStyleLoaded()){clearInterval(slT);init()}},200);
 }).catch(()=>toast('Impossible de charger les données.'));
 /* ===== mise à jour 3 : compte, défis de la semaine, série, historique, impact, fiabilité, QR code, installation ===== */
@@ -2187,10 +2194,13 @@ function accInit(au){AU=au;try{au.languageCode='fr'}catch(e){}
  if(redir)au.getRedirectResult().then(r=>{if(r&&r.user)accAfter('Compte connecté ✓')}).catch(async e=>{if(e.code==='auth/credential-already-in-use'&&e.credential){try{await au.signInWithCredential(e.credential);accAfter('Compte connecté ✓')}catch(_){}}else if(e.code)toast(accErr(e))});
  if(accUser())cloudPull().then(accRe);else accRe()}
 /* synchro : un seul document par compte (users/<id>), lisible et modifiable seulement par son propriétaire */
-const cloudData=()=>JSON.parse(JSON.stringify({pts:PTS,shop:SHOP,moi:MOI.slice(-400),fav:FAV,ts:Date.now()}));
+const cloudData=()=>JSON.parse(JSON.stringify({pts:PTS,shop:SHOP,moi:MOI.slice(-400),fav:FAV,ts:Date.now(),geo:NOGEO()?0:store.get('narabu-geo-on')==='1'?1:undefined}));
 function cloudPush(){const u=accUser();if(!u||!db||mode!=='db')return;clearTimeout(CLOUDT);CLOUDT=setTimeout(()=>{db.collection('users').doc(u.uid).set(cloudData()).catch(()=>{})},1500)}
 async function cloudPull(){const u=accUser();if(!u||!db)return;try{const d=await db.collection('users').doc(u.uid).get();if(d.exists)cloudMerge(d.data()||{});cloudPush()}catch(e){}}
 function cloudMerge(c){
+  if(POS0&&(c.geo===0||c.geo===1)&&(c.geo===1)===NOGEO()){const on=c.geo===1;try{localStorage.setItem('narabu-nogeo',on?'':'1');localStorage.setItem('narabu-geo-on',on?'1':'')}catch(e){}
+   if(on){CFG.position=POS0;startWatch()}else{if(watchId!=null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);watchId=null;ME=null;if(meMk){try{meMk.remove()}catch(e){}meMk=null}CFG.position=false}filters()}
+  else if(POS0&&c.geo===1&&store.get('narabu-geo-on')!=='1'){store.set('narabu-geo-on','1');startWatch()}
  if(c.pts&&typeof c.pts.t==='number'){const m=mois();PTS={m,t:Math.max(PTS.t,c.pts.t),p:Math.max(PTS.m===m?PTS.p:0,c.pts.m===m?c.pts.p||0:0)};store.set('foodloc-pts',JSON.stringify(PTS))}
  if(c.shop&&typeof c.shop==='object'){const s=c.shop;SHOP.own=[...new Set([...SHOP.own,...(Array.isArray(s.own)?s.own:[])])].filter(id=>ITEM[id]);
   for(const [id,ts] of Object.entries(s.b||{}))if(BDG.some(b=>b[0]===id)&&(!SHOP.b[id]||ts<SHOP.b[id]))SHOP.b[id]=ts;

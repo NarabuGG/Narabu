@@ -200,7 +200,9 @@ service cloud.firestore {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.auth.token.firebase.sign_in_provider != 'anonymous'
-        && request.resource.data.keys().hasOnly(['pts', 'shop', 'moi', 'fav', 'ts'])
+        && request.resource.data.keys().hasOnly(['pts', 'shop', 'moi', 'fav', 'ts', 'geo'])
+        // geo : choix de la localisation (1 = activée, 0 = coupée), pour le retrouver sur ses autres appareils
+        && (!('geo' in request.resource.data) || request.resource.data.geo in [0, 1])
         && request.resource.data.moi is list && request.resource.data.moi.size() <= 400
         && request.resource.data.fav is list && request.resource.data.fav.size() <= 30
         && request.resource.data.pts is map && request.resource.data.shop is map
