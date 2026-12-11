@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Matchs des 7 prochains jours pour la carte Narabu (data/matchs.json).
+"""Matchs des 7 prochains jours pour la carte Narabu (data/matchs.json) :
+championnats français et coupes (France et Europe) quand le match se joue en France.
 
 Source : TheSportsDB (API gratuite, clé publique « 123 »). On prend les journées
 en cours et suivantes de chaque championnat, puis la position et la capacité
@@ -16,7 +17,18 @@ LIGUES = {  # id TheSportsDB : (sport, nom affiché)
     '4430': ('rugby', 'Top 14'),
     '4423': ('basket', 'Betclic Élite'),
     '4536': ('hand', 'Starligue'),
+    # coupes : seuls les matchs joués en France (ou à Monaco) sont gardés
+    '4484': ('foot', 'Coupe de France'),
+    '4480': ('foot', 'Ligue des champions'),
+    '4481': ('foot', 'Ligue Europa'),
+    '5071': ('foot', 'Ligue Conférence'),
+    '4550': ('rugby', 'Champions Cup'),
+    '5418': ('rugby', 'Challenge Cup'),
+    '4546': ('basket', 'EuroLigue'),
+    '4547': ('basket', 'EuroCoupe'),
+    '5275': ('hand', 'Ligue européenne EHF'),
 }
+PAYS_OK = ('France', 'Monaco')
 ICI = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(ICI, '..', 'data')
 F_MATCHS = os.path.join(DATA, 'matchs.json')
@@ -123,6 +135,9 @@ def main():
             if not (maintenant - timedelta(hours=4) <= t <= fin):
                 continue
             if (e.get('strStatus') or '').lower() in ('postponed', 'cancelled', 'canceled', 'abandoned'):
+                continue
+            pays = (e.get('strCountry') or '').strip()
+            if pays and pays not in PAYS_OK:  # match à l'étranger (coupes d'Europe) : inutile pour la carte
                 continue
             vid = e.get('idVenue')
             if not vid:
