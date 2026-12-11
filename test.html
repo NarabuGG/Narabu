@@ -217,6 +217,17 @@ h3{font-size:15px;margin:20px 0 8px;font-weight:800}
 .conn{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut);margin-top:22px}
 #modal{position:fixed;inset:0;background:#0007;z-index:3000;display:none;align-items:center;justify-content:center;padding:16px}
 #modal .box{background:var(--bg);border-radius:16px;max-width:420px;width:100%;padding:22px}
+/* fenêtre « Tu es au resto en ce moment ? » avant d'envoyer une info sans position */
+#posAsk{position:fixed;inset:0;background:#0007;z-index:3100;display:none;align-items:flex-end;justify-content:center;padding:12px}
+@media(min-width:700px){#posAsk{align-items:center}}
+#posAsk .box{position:relative;background:var(--bg);color:var(--ink);border-radius:18px;max-width:420px;width:100%;padding:20px 18px 16px;box-shadow:0 -6px 30px rgba(0,0,0,.25)}
+#posAsk h2{margin:0 40px 10px 0;font-size:20px;line-height:1.25}
+#posAsk p{margin:0 0 6px;font-size:15px;line-height:1.4}
+#posAsk .nx{position:absolute;right:10px;top:10px;width:36px;height:36px;border-radius:18px;background:var(--soft);font-size:22px;line-height:1;color:var(--ink)}
+#posAsk .pa2{width:100%;height:44px;margin-top:8px;font-size:15px}
+#posAsk .pa3{text-align:center;margin-top:8px}
+#posAsk .pa4{font-size:13px;margin-top:12px}
+#posAsk .lk{background:none;border:0;color:var(--red-t);text-decoration:underline;font:inherit;padding:0;min-height:0;cursor:pointer}
 .step{display:flex;gap:14px;align-items:flex-start;margin:14px 0}
 .num{width:30px;height:30px;border-radius:50%;background:var(--red);background-image:var(--grad);color:var(--on-red);font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
 .btn{background:var(--red);background-image:var(--grad);color:var(--on-red);font-weight:800;border-radius:10px;height:46px;width:100%;margin-top:8px}
@@ -1161,7 +1172,20 @@ function gateNote(lat,lon){if(mode==='ro')return'';const g=gateOf(lat,lon);if(g.
  if(g.far)return `<p class="note gate">📍 Tu es à ${dTxt(g.far)}. Pour donner ton info, il faut être à moins de 200 m de ce resto.</p>`;
  return `<p class="note gate">${g.left?`Sans ta position : encore <b>${g.left} info${g.left>1?'s':''}</b> aujourd'hui.`:'Sans ta position, tu as déjà donné tes 2 infos du jour.'}${geoUse()?' Active ta position pour en donner sans limite quand tu es sur place. <button class="chip" data-gate-me style="margin-top:8px">Activer ma position</button>':''}</p>`}
 const getPos=()=>new Promise(res=>{if(!geoUse())return res(false);navigator.geolocation.getCurrentPosition(p=>{setMe(p);res(true)},()=>res(false),{enableHighAccuracy:true,timeout:8000,maximumAge:60e3})});
-async function gateOk(lat,lon){if(!meFresh())await getPos();const g=gateOf(lat,lon);
+/* avant d'envoyer sans position : une fenêtre explique pourquoi la vérifier (elle passe avant la fenêtre du navigateur).
+ 'oui' = demander la position, 'non' = envoyer sans, 'x' = annuler. Rien si la position est déjà autorisée ou coupée dans les réglages. */
+function posAsk(){return new Promise(async res=>{if(!geoUse())return res('non');await geoState;if(GEO==='granted')return res('oui');
+ const left=Math.max(0,NOPOS-noPosN()),off=GEO==='denied',rs=TAB==='rs';if(left>0&&store.get('narabu-posask-x'))return res('non');
+ let d=$('posAsk');if(!d){d=document.createElement('div');d.id='posAsk';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','paT');document.body.appendChild(d)}
+ d.innerHTML=`<div class="box"><button class="nx" data-pa="x" aria-label="Annuler">×</button><h2 id="paT">📍 Tu es au resto en ce moment ?</h2>`+
+  (rs?`<p>Vérifier que tu es sur place rend ton info plus fiable pour tout le monde.</p>`:`<p>Une info donnée sur place vaut <b>15 points au lieu de 10</b>, compte plus dans l'estimation et te fait avancer pour devenir <b>Gardien</b> du resto.</p>`)+
+  (off?`<p class="note">Ta position est bloquée pour Narabu dans ton navigateur. Pour la réautoriser, touche l'icône à gauche de l'adresse (le cadenas, ou « aA » sur iPhone), puis autorise la position.</p>`:`<button class="btn" data-pa="oui">Oui, vérifier ma position</button>`)+
+  (left>0?`<button class="chip pa2" data-pa="non">Non, envoyer sans position</button><p class="mut pa3">Sans position : encore ${left} info${left>1?'s':''} aujourd'hui. <button class="lk" data-pa="jamais">Ne plus me demander</button></p>`:`<p class="mut pa3">Sans position, tu as déjà donné tes 2 infos du jour.</p>`)+
+  `<p class="mut pa4">🔒 Ta position reste sur ton téléphone : on vérifie juste que tu es à moins de ${GATE} m du resto.</p></div>`;
+ const esc=e=>{if(e.key==='Escape')done('x')},done=v=>{d.style.display='none';d.onclick=null;document.removeEventListener('keydown',esc);if(v==='jamais'){store.set('narabu-posask-x','1');v='non'}res(v)};
+ d.style.display='flex';document.addEventListener('keydown',esc);d.onclick=e=>{if(e.target===d)return done('x');const b=e.target.closest('[data-pa]');if(b)done(b.dataset.pa)};
+ const f=d.querySelector('[data-pa=oui]')||d.querySelector('[data-pa=non]')||d.querySelector('[data-pa=x]');if(f)f.focus()})}
+async function gateOk(lat,lon){if(!meFresh()){const a=await posAsk();if(a==='x')return false;if(a==='oui')await getPos()}const g=gateOf(lat,lon);
  if(g.ok)return true;
  if(g.far){toast(`Tu es à ${dTxt(g.far)} : il faut être à moins de 200 m pour donner ton info.`);return false}
  if(g.left>0){noPosAdd();return true}
