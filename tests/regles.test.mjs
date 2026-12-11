@@ -23,7 +23,7 @@ const code = uid => crypto.createHash('sha256').update(uid + '|' + MOIS).digest(
 const N = new Map();
 const envoi = (uid, col, data, k = 'f', db = anonyme(uid), n, jx = {}) => {
   const b = writeBatch(db); b.set(doc(collection(db, col)), data); b.set(doc(db, 'lim/' + uid + '_' + k), { t: serverTimestamp() });
-  if (k === 'f' || k === 'r' || k === 'p') { const v = n ?? (N.get(uid) || 0) + 1; N.set(uid, v); b.set(doc(db, 'lim/' + uid + '_j'), { t: serverTimestamp(), j: JOUR, n: v, ...(jx.a !== undefined && jx.at === undefined ? { ...jx, at: serverTimestamp() } : jx) }, { merge: true }); }
+  if (k === 'f' || k === 'r' || k === 'p' || k === 'a') { const v = n ?? (N.get(uid) || 0) + 1; N.set(uid, v); b.set(doc(db, 'lim/' + uid + '_j'), { t: serverTimestamp(), j: JOUR, n: v, ...(jx.a !== undefined && jx.at === undefined ? { ...jx, at: serverTimestamp() } : jx) }, { merge: true }); }
   if (k === 'f') b.set(doc(db, 'lim/' + uid + '_q_' + data.r), { t: serverTimestamp() });
   return b.commit();
 };
@@ -241,4 +241,40 @@ test('téléportation : vaut aussi pour les restaurants, et une ancienne carte s
   await assertFails(envoi('t11', 'rreports', rinfo('t11'), 'r', undefined, 2, MARSEILLE));
   await avant('t12', RENNES, 1);
   await assertSucceeds(envoi('t12', 'reports', info('t12'), 'f', undefined, 2));
+});
+
+// avis : tout le monde peut en envoyer, seul Romain (narabu.fr@gmail.com, e-mail vérifié) les lit et les supprime
+const romain = (verifie = true, mail = 'narabu.fr@gmail.com') => env.authenticatedContext('romain' + (verifie ? '' : '-nv') + (mail === 'narabu.fr@gmail.com' ? '' : '-autre'), { email: mail, email_verified: verifie, firebase: { sign_in_provider: 'google.com' } }).firestore();
+const avis = (x = {}) => ({ n: 4, s: 'idee', t: 'Super appli, il manque les horaires du drive.', m: '', ts: Date.now(), ...x });
+test('avis : un avis correct passe, mal formé refusé, jamais modifiable', async () => {
+  await assertSucceeds(envoi('v1', 'avis', avis(), 'a'));
+  await assertSucceeds(envoi('v2', 'avis', avis({ n: 0, s: '', m: 'moi@exemple.fr' }), 'a'));
+  await assertFails(envoi('v3', 'avis', avis({ t: 'ok' }), 'a'));
+  await assertFails(envoi('v4', 'avis', avis({ t: 'x'.repeat(501) }), 'a'));
+  await assertFails(envoi('v5', 'avis', avis({ n: 9 }), 'a'));
+  await assertFails(envoi('v6', 'avis', avis({ s: 'pirate' }), 'a'));
+  await assertFails(envoi('v7', 'avis', avis({ u: 'v7' }), 'a'));
+  await assertFails(envoi('v8', 'avis', avis(), 'f'));
+  await assertFails(addDoc(collection(personne(), 'avis'), avis()));
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'avis/a1'), avis()));
+  await assertFails(updateDoc(doc(romain(), 'avis/a1'), { t: 'changé' }));
+});
+test('avis et problèmes : lus et supprimés seulement par Romain', async () => {
+  await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await setDoc(doc(f, 'avis/a1'), avis()); await setDoc(doc(f, 'problemes/p1'), { r: 'm1013', k: 2, ts: Date.now(), u: 'x' }); });
+  await assertFails(getDoc(doc(anonyme('curieux'), 'avis/a1')));
+  await assertFails(getDocs(collection(anonyme('curieux'), 'avis')));
+  await assertFails(getDoc(doc(personne(), 'avis/a1')));
+  await assertFails(getDoc(doc(romain(false), 'avis/a1')));
+  await assertFails(getDoc(doc(romain(true, 'autre@gmail.com'), 'avis/a1')));
+  await assertFails(getDoc(doc(compte('curieux-compte'), 'problemes/p1')));
+  await assertSucceeds(getDocs(query(collection(romain(), 'avis'))));
+  await assertSucceeds(getDocs(query(collection(romain(), 'problemes'))));
+  await assertFails(deleteDoc(doc(anonyme('curieux'), 'avis/a1')));
+  await assertSucceeds(deleteDoc(doc(romain(), 'avis/a1')));
+  await assertSucceeds(deleteDoc(doc(romain(), 'problemes/p1')));
+});
+test('avis : le ménage supprime ceux de plus de 60 jours, pas les récents', async () => {
+  await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await setDoc(doc(f, 'avis/vieux'), avis({ ts: Date.now() - 61 * 86400e3 })); await setDoc(doc(f, 'avis/neuf'), avis()); });
+  await assertSucceeds(deleteDoc(doc(anonyme('robot-avis'), 'avis/vieux')));
+  await assertFails(deleteDoc(doc(anonyme('robot-avis'), 'avis/neuf')));
 });
