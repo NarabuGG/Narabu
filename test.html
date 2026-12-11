@@ -520,6 +520,22 @@ details.faq p{margin:0 0 12px;color:var(--mut);font-size:14px}
 .sigl{display:flex;flex-direction:column;gap:8px;margin:8px 0}
 .sigl button{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:700;min-height:48px}
 .sigl button:hover{border-color:var(--red)}
+/* Donner mon avis */
+.avst{display:flex;gap:4px;margin:2px 0}
+.avst button{font-size:34px;line-height:1;width:48px;height:48px;color:var(--line);border-radius:10px}
+.avst button.on{color:#f5b301}
+.avsj{display:flex;flex-wrap:wrap;gap:8px}
+#avtx,#avml{width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:10px 12px;font:16px Figtree,sans-serif;color:var(--ink)}
+#avtx{resize:vertical;min-height:110px;display:block}
+#avml{height:44px}
+#avtx:focus,#avml:focus{border-color:var(--red);outline:0}
+.avc{text-align:right;font-size:12px;color:var(--mut);margin-top:2px}
+h3 small{font-weight:400;color:var(--mut)}
+.btn[disabled]{opacity:.6}
+.bxc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.bxh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.bxh span{margin-left:auto;font-size:12px;color:var(--mut)}
+.bxt{white-space:pre-wrap;margin:6px 0;font-size:15px;overflow-wrap:anywhere}
 .sigl button::after{content:"›";margin-left:auto;font-size:20px;color:var(--mut)}
 .pmenu{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
 a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
@@ -1214,7 +1230,7 @@ function tpKm(J,z){if(!J||J.a==null||!J.at||!z)return 0;const d=Math.hypot((z.o-
 function limWait(k){const w=Math.ceil((LIMS-(Date.now()-(LIMT[k]||0)))/1e3);if(w>0){toast(`Doucement 🙂 Attends encore ${w} s avant d'envoyer une autre info.`);return true}return false}
 async function dbAdd(col,doc,k,pos){if(!CFG.firebase||ART||!uid||typeof firebase==='undefined'||!db.batch){const a=await db.collection(col).add(doc);LIMT[k]=Date.now();return a&&a.id}
  const T=firebase.firestore.FieldValue.serverTimestamp(),b=db.batch(),ref=db.collection(col).doc();if(col==='reports')doc.st=T;b.set(ref,doc);b.set(db.collection('lim').doc(uid+'_'+k),{t:T});
- let J=null,Z=null;if(k==='f'||k==='r'||k==='p'){J=await jourN();if(J.n>=40){const e=new Error('max');e.code='narabu-max';throw e}Z=TPZ(pos);if(Z&&tpKm(J,Z)){const e=new Error('tp');e.code='narabu-tp';throw e}b.set(db.collection('lim').doc(uid+'_j'),{t:T,j:J.j,n:J.n+1,...(Z?{a:Z.a,o:Z.o,at:T}:{})},{merge:true})}
+ let J=null,Z=null;if(k==='f'||k==='r'||k==='p'||k==='a'){J=await jourN();if(J.n>=40){const e=new Error('max');e.code='narabu-max';throw e}Z=TPZ(pos);if(Z&&tpKm(J,Z)){const e=new Error('tp');e.code='narabu-tp';throw e}b.set(db.collection('lim').doc(uid+'_j'),{t:T,j:J.j,n:J.n+1,...(Z?{a:Z.a,o:Z.o,at:T}:{})},{merge:true})}
  const qk=doc.r+(doc.z==='drive'?'_d':'');if(k==='f')b.set(db.collection('lim').doc(uid+'_q_'+qk),{t:T});
  await b.commit();LIMT[k]=Date.now();if(J){J.n++;if(Z){J.a=Z.a;J.o=Z.o;J.at=Date.now()}}if(k==='f')LIMQ[qk]=Date.now();return ref.id}
 /* infos des gens par zone : on écoute les départements regardés (+ position, favoris, resto choisi, chrono), plus les dernières infos de France pour « En direct » */
@@ -1285,7 +1301,7 @@ var NAV='carte',MORE=false;
 function navSet(k){NAV=k;document.querySelectorAll('#bnav [data-nav]').forEach(b=>b.setAttribute('aria-current',b.dataset.nav===k?'page':'false'))}
 function navGo(k){if(k==='carte'){navSet('carte');if(TAB==='rs'){if(rsSel){document.body.classList.add('det');rsDetail()}else rsHome()}else if(sel){document.body.classList.add('det');renderDetail()}else renderHome();setPanel(sel||rsSel?'big':'mid');return}
  navSet(k);NAV=k;view=k;document.body.classList.remove('det');
- $('pin').innerHTML=({fav:favView,news:newsView,set:setView,aide:aideView,sig:sigView}[k]||profView)();$('panel').scrollTop=0;setPanel('big');
+ $('pin').innerHTML=({fav:favView,news:newsView,set:setView,aide:aideView,sig:sigView,avis:avisView,boite:boiteView}[k]||profView)();$('panel').scrollTop=0;setPanel('big');
  if(k==='news')newsSeen();window.NX&&NX('onglet',{t:k})}
 document.getElementById('bnav').addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(b)navGo(b.dataset.nav)});
 /* garder « Plus d'infos » ouvert quand la fiche se met à jour */
@@ -1358,9 +1374,16 @@ $('panel').addEventListener('click',e=>{const t=e.target;
  if(t.closest('[data-menu]'))return drOpen();
  const dg=t.closest('[data-dg]');if(dg)return drGo(dg.dataset.dg);
  const sg=t.closest('[data-sgk]');if(sg)return sendSig(+sg.dataset.sgk);
+ const avn=t.closest('[data-avn]');if(avn){AV.n=+avn.dataset.avn;return avRe()}
+ const avs=t.closest('[data-avs]');if(avs){AV.s=AV.s===avs.dataset.avs?'':avs.dataset.avs;return avRe()}
+ if(t.closest('[data-avgo]'))return avisSend();
+ if(t.closest('[data-avnew]')){AV.ok=false;return avRe()}
+ if(t.closest('[data-bxr]'))return boiteLoad();
+ const bxd=t.closest('[data-bxd]');if(bxd){if(!bxd.dataset.ok){bxd.dataset.ok='1';bxd.textContent='Confirmer la suppression';return}const[c,id]=bxd.dataset.bxd.split('/'),k=c==='avis'?'av':'pb';
+  return db.collection(c).doc(id).delete().then(()=>{if(BX&&BX[k])BX[k]=BX[k].filter(x=>x.id!==id);boiteRe();toast('Supprimé.')}).catch(()=>toast('Suppression impossible, réessaie.'))}
  if(t.closest('[data-sigr]')){probOpen=true;MORE=true;navGo('carte');return setTimeout(()=>{const d=document.querySelector('#pin [data-pk]');d&&d.scrollIntoView({block:'center',behavior:'smooth'})},250)}});
 /* ===== menu ☰ : profil, personnaliser, boutique, boîte de réception, paramètres, aide, signaler ===== */
-const DRI={prof:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',perso:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.7-1.3-.7-2.1 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7" r="1.3" fill="currentColor"/><circle cx="15.5" cy="7.5" r="1.3" fill="currentColor"/>',shop:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',news:'<path d="M3 13l2.5-8h13L21 13v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',aide:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.8 9.5a2.3 2.3 0 0 1 4.4.8c0 1.5-2.2 2-2.2 3.2"/><circle cx="12" cy="16.3" r=".6" fill="currentColor"/>',sig:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>'};
+const DRI={prof:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',perso:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.7-1.3-.7-2.1 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7" r="1.3" fill="currentColor"/><circle cx="15.5" cy="7.5" r="1.3" fill="currentColor"/>',shop:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',news:'<path d="M3 13l2.5-8h13L21 13v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',aide:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.8 9.5a2.3 2.3 0 0 1 4.4.8c0 1.5-2.2 2-2.2 3.2"/><circle cx="12" cy="16.3" r=".6" fill="currentColor"/>',sig:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',avis:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M12 8.3l1.1 2.2 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z" fill="currentColor" stroke="none"/>',boite:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'};
 const drIc=(k,c)=>`<span class="ic" style="--c:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${DRI[k]}</svg></span>`;
 const newsN=()=>{const vu=store.get('narabu-news-vu')||'';return NEWS.filter(n=>n.d>vu).length};
 function drRender(){const el=$('dr');if(!el)return;const i=NIVEAUX.findLastIndex(n=>PTS.t>=n[0]),nn=newsN();
@@ -1375,6 +1398,8 @@ function drRender(){const el=$('dr');if(!el)return;const i=NIVEAUX.findLastIndex
   ${it('set','#6b7280','Paramètres','Thème jour ou nuit, position, carte')}
   ${it('aide','#1e9e5a','Aide et commentaires','Questions, ton avis')}
   ${it('sig','#d93025','Signaler un problème','')}
+  ${it('avis','#e8457a','Donner mon avis','Une idée, un bug, ce que tu en penses')}
+  ${isMoi()?it('boite','#0f766e','Messages reçus','Avis et problèmes signalés'):''}
   <div class="drft"><div class="drsw"><span>Mode nuit</span><button class="sw" role="switch" aria-checked="${NUIT()}" aria-label="Mode nuit" data-drth></button></div><a href="mentions.html">Mentions et sources</a></div>`}
 let DRT=0;
 function drOpen(){let el=$('dr');if(!el){el=document.createElement('div');el.id='dr';el.hidden=true;el.innerHTML='<nav class="drp" role="dialog" aria-modal="true" aria-label="Menu"></nav>';document.body.appendChild(el);el.addEventListener('click',drClick)}
@@ -1429,7 +1454,7 @@ function aideView(){return pgHead('Aide et commentaires')
  +`<h3>Questions fréquentes</h3>`+FAQ.map(f=>`<details class="faq"><summary>${esc(f[1])}</summary><p>${esc(f[2])}</p></details>`).join('')
  +`<h3>Les couleurs de la carte</h3><div class="leg2"><span><i style="background:#1e9e5a"></i>Calme</span><span><i style="background:#e07b0a"></i>Du monde</span><span><i style="background:#d93025"></i>Blindé</span><span><i style="background:#9aa1a9"></i>Fermé ou pas d'info</span></div><p class="mut" style="font-size:13px;margin:6px 0 0">Couleur pâle = estimée. Couleur pleine = confirmée sur place.</p>`
  +`<p style="margin:12px 0 0"><button class="chip" data-helpme>Revoir la présentation</button></p>`
- +`<h3>Ton avis</h3><p class="mut" style="margin:0 0 8px;font-size:14px">Une idée, un truc qui manque, un bug ? Dis-le-nous.</p><a class="chip" href="mailto:${MAIL}?subject=${encodeURIComponent('Mon avis sur Narabu')}">Donner mon avis</a>`}
+ +`<h3>Ton avis</h3><p class="mut" style="margin:0 0 8px;font-size:14px">Une idée, un truc qui manque, un bug ? Dis-le-nous.</p><button class="chip" data-dg="avis">Donner mon avis</button>`}
 /* Signaler un problème : sujet au choix (enregistré comme les signalements de resto, r = 'site') */
 const SIGS=[null,'Bug ou page qui ne marche pas','Info fausse sur un resto','Problème de compte ou de points','Contenu choquant ou abus','Autre chose'];
 function sigView(){let done={};try{done=JSON.parse(store.get('foodloc-pb')||'{}')}catch(e){}
@@ -1438,9 +1463,44 @@ function sigView(){let done={};try{done=JSON.parse(store.get('foodloc-pb')||'{}'
  if(sel)h+=`<div class="note" style="margin:0 0 10px">Un souci sur <b>${esc(BR[sel.b].n)} ${esc(sel.name)}</b> ? <button class="lnk" data-sigr>Le signaler sur ce resto</button></div>`;
  if(deja)return h+`<p class="note">Merci, ton signalement est noté. Pour donner des détails ou signaler autre chose aujourd'hui :</p>${mail}`;
  return h+`<p class="mut" style="margin:0">C'est à propos de quoi ?</p><div class="sigl">${SIGS.slice(1).map((t,i)=>`<button data-sgk="${i+1}">${t}</button>`).join('')}</div><p class="mut" style="font-size:13px;margin:12px 0 8px">Pour un resto précis, le plus simple : en bas de sa fiche, « Signaler un problème sur ce resto ». Tu veux expliquer en détail ?</p>${mail}`}
+/* Donner mon avis : enregistré dans Firebase (collection avis), lisible seulement par le compte narabu.fr@gmail.com (règles). 3 avis par jour et par téléphone. */
+var AV={n:0,s:'',t:'',m:'',busy:false,ok:false,mm:''};const AVS=[['idee','💡','Idée'],['bug','🐞','Bug'],['jaime','❤️',"J'aime"],['jaimepas','👎',"J'aime pas"]];
+const avDay=()=>{try{return JSON.parse(store.get('narabu-avis')||'[]').filter(t=>Date.now()-t<86400e3)}catch(e){return[]}};
+function avisView(){const h=pgHead('Donner mon avis')+`<p class="mut" style="margin:0 0 6px">Une idée, un bug, ce qui te plaît ou pas : tout est lu.</p>`;
+ if(AV.ok)return h+`<div class="note avok"><b>Merci, ton avis est bien arrivé ! 🙌</b><br>${AV.mm?'On pourra te répondre sur '+esc(AV.mm)+'.':'Il a bien été envoyé à l\'équipe Narabu.'}</div><p style="margin-top:12px"><button class="chip" data-avnew>Donner un autre avis</button></p>`;
+ if(avDay().length>=3)return h+`<p class="note">Tu as déjà envoyé 3 avis aujourd'hui, merci ! Reviens demain.</p>`;
+ return h+`<h3>Ta note</h3><div class="avst" role="radiogroup" aria-label="Ta note sur 5">${[1,2,3,4,5].map(i=>`<button role="radio" aria-checked="${AV.n===i}" aria-label="${i} sur 5" data-avn="${i}" class="${i<=AV.n?'on':''}">★</button>`).join('')}</div>`
+  +`<h3>C'est à propos de quoi ?</h3><div class="avsj">${AVS.map(s=>`<button class="chip" aria-pressed="${AV.s===s[0]}" data-avs="${s[0]}">${s[1]} ${s[2]}</button>`).join('')}</div>`
+  +`<h3><label for="avtx">Ton message</label></h3><textarea id="avtx" maxlength="500" rows="5" placeholder="Dis-nous tout…">${esc(AV.t)}</textarea><div class="avc" id="avn">${AV.t.length}/500</div>`
+  +`<h3><label for="avml">Ton e-mail <small>(facultatif)</small></label></h3><input id="avml" type="email" inputmode="email" autocomplete="email" placeholder="Seulement si tu veux une réponse" value="${esc(AV.m)}">`
+  +`<input type="checkbox" id="avbot" tabindex="-1" autocomplete="off" hidden><button class="btn" data-avgo ${AV.busy?'disabled':''}>${AV.busy?'Envoi…':'Envoyer mon avis'}</button>`
+  +`<p class="mut" style="font-size:12px;margin-top:10px">Ton avis est envoyé à l'équipe Narabu. Il n'est jamais publié.</p>`}
+const avRe=()=>{if(NAV==='avis')$('pin').innerHTML=avisView()};
+async function avisSend(){if(AV.busy)return;const t=(AV.t||'').trim(),m=(AV.m||'').trim();
+ if(t.length<3)return toast('Écris un petit message, même court.');
+ if(m&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m))return toast('Cette adresse e-mail a l\'air incorrecte.');
+ if(avDay().length>=3)return avRe();if($('avbot')&&$('avbot').checked)return;
+ if(mode!=='db')return toast('Envoi impossible pour le moment, réessaie dans un instant.');if(limWait('a'))return;
+ AV.busy=true;avRe();
+ try{await dbAdd('avis',{n:AV.n,s:AV.s,t,m,ts:Date.now()},'a');
+  const a=avDay();a.push(Date.now());store.set('narabu-avis',JSON.stringify(a));AV={n:0,s:'',t:'',m:'',busy:false,ok:true,mm:m}}
+ catch(e){AV.busy=false;toast(e&&e.code==='narabu-max'?'Tu as déjà envoyé 40 infos aujourd\'hui, merci ! Reviens demain.':'Avis non envoyé. Vérifie ta connexion et réessaie.')}
+ avRe()}
+/* Messages reçus : avis + problèmes signalés, seulement pour le compte narabu.fr@gmail.com (Firebase refuse tout autre compte) */
+var BX=null;const isMoi=()=>{const u=accUser();return !!(u&&u.email===MAIL&&u.emailVerified)};
+const AVL={idee:'💡 Idée',bug:'🐞 Bug',jaime:"❤️ J'aime",jaimepas:"👎 J'aime pas"},dFr=ts=>new Date(ts).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const boiteRe=()=>{if(NAV==='boite')$('pin').innerHTML=boiteView()};
+async function boiteLoad(){BX={wait:1};boiteRe();try{const[a,p]=await Promise.all(['avis','problemes'].map(c=>db.collection(c).orderBy('ts','desc').limit(100).get()));BX={av:a.docs.map(d=>({id:d.id,...d.data()})),pb:p.docs.map(d=>({id:d.id,...d.data()}))}}catch(e){BX={err:(e&&e.code)||'erreur'}}boiteRe()}
+function boiteView(){const h=pgHead('Messages reçus');if(!isMoi())return h+`<p class="note">Réservé à l'équipe Narabu.</p>`;
+ if(!BX||BX.wait){if(!BX)setTimeout(boiteLoad,0);return h+'<p class="mut">Chargement…</p>'}
+ if(BX.err)return h+`<p class="note">Impossible de lire les messages (${esc(BX.err)}). <button class="lnk" data-bxr>Réessayer</button></p>`;
+ return h+`<p class="mut" style="margin:0 0 6px">Visible seulement avec ton compte ${esc(MAIL)}. <button class="lnk" data-bxr>Actualiser</button></p>`
+  +`<h3>Avis (${BX.av.length})</h3>`+(BX.av.length?BX.av.map(a=>`<div class="bxc"><div class="bxh"><b>${a.n?'⭐'.repeat(a.n):'Sans note'}${a.s&&AVL[a.s]?' · '+AVL[a.s]:''}</b><span>${dFr(a.ts)}</span></div><p class="bxt">${esc(a.t||'')}</p>${a.m?`<p style="margin:0 0 6px"><a href="mailto:${esc(a.m)}?subject=${encodeURIComponent('Ton avis sur Narabu')}">Répondre à ${esc(a.m)}</a></p>`:''}<button class="chip" data-bxd="avis/${a.id}">Supprimer</button></div>`).join(''):'<p class="mut">Aucun avis pour l\'instant.</p>')
+  +`<h3>Problèmes signalés (${BX.pb.length})</h3>`+(BX.pb.length?BX.pb.map(p=>{const r=p.r==='site'?null:byId[p.r],ou=p.r==='site'?'🌐 Le site':r?`🏪 ${esc(BR[r.b].n)} ${esc(r.name)}${r.city?' ('+esc(r.city)+')':''}`:'🏪 '+esc(p.r),ty=(p.r==='site'?SIGS:PROBS)[p.k]||'Autre';
+   return `<div class="bxc"><div class="bxh"><b>${ou}</b><span>${dFr(p.ts)}</span></div><p class="bxt">${esc(ty)}</p><button class="chip" data-bxd="problemes/${p.id}">Supprimer</button></div>`}).join(''):'<p class="mut">Aucun problème signalé.</p>')}
 async function sendSig(k){if(!SIGS[k])return;try{if(mode==='db')await dbAdd('problemes',{r:'site',k,ts:Date.now(),u:uid||'moi'},'p')}catch(e){}
  let done={};try{done=JSON.parse(store.get('foodloc-pb')||'{}')}catch(e){}done.site=Date.now();store.set('foodloc-pb',JSON.stringify(done));toast('Merci, c\'est noté.');if(NAV==='sig')$('pin').innerHTML=sigView()}
-$('panel').addEventListener('input',e=>{if(e.target.id==='faqq')faqShow(e.target.value)});
+$('panel').addEventListener('input',e=>{if(e.target.id==='faqq')faqShow(e.target.value);if(e.target.id==='avtx'){AV.t=e.target.value;const c=$('avn');if(c)c.textContent=AV.t.length+'/500'}if(e.target.id==='avml')AV.m=e.target.value});
 
 document.getElementById('avBtn').addEventListener('click',()=>navGo('prof'));
 /* légende des couleurs repliée derrière un petit bouton */

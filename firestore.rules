@@ -20,6 +20,11 @@ service cloud.firestore {
       let km = 15.0 + 500.0 * float((request.time - t1).seconds()) / 3600.0;
       return dx * dx + dy * dy <= km * km;
     }
+    // Romain (compte Google narabu.fr@gmail.com, e-mail vérifié) : seul à lire les avis et les problèmes signalés
+    function estMoi() {
+      return request.auth != null && request.auth.token.get('email', '') == 'narabu.fr@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
     function lim(k) {
       return getAfter(/databases/$(database)/documents/lim/$(request.auth.uid + k)).data;
     }
@@ -80,7 +85,7 @@ service cloud.firestore {
     // problèmes signalés sur un resto : on peut en envoyer, personne ne peut les lire depuis le site (tu les lis dans la console Firebase)
     match /problemes/{id} {
       // lecture impossible depuis le site, sauf les vieux signalements (plus de 60 jours) que le robot de ménage supprime
-      allow read: if request.auth != null && resource.data.ts < request.time.toMillis() - 5184000000;
+      allow read: if estMoi() || (request.auth != null && resource.data.ts < request.time.toMillis() - 5184000000);
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['r', 'k', 'ts', 'u'])
         && request.resource.data.u == request.auth.uid
@@ -92,8 +97,26 @@ service cloud.firestore {
         && lim('_p').t == request.time
         // comptent dans les 40 infos du jour, comme les autres
         && lim('_j').t == request.time;
-      allow delete: if request.auth != null
-        && resource.data.ts < request.time.toMillis() - 5184000000;
+      // Romain peut supprimer un problème traité ; le robot de ménage, ceux de plus de 60 jours
+      allow delete: if estMoi() || (request.auth != null
+        && resource.data.ts < request.time.toMillis() - 5184000000);
+    }
+    // avis (menu ☰ > Donner mon avis) : note 0 à 5, sujet, message, e-mail facultatif. Personne ne peut les lire depuis le site,
+    // sauf Romain (estMoi) ; le robot de ménage supprime ceux de plus de 60 jours
+    match /avis/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['n', 's', 't', 'm', 'ts'])
+        && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 5
+        && request.resource.data.s in ['', 'idee', 'bug', 'jaime', 'jaimepas']
+        && request.resource.data.t is string && request.resource.data.t.size() >= 3 && request.resource.data.t.size() <= 500
+        && request.resource.data.m is string && request.resource.data.m.size() <= 120
+        && request.resource.data.ts is number
+        && request.resource.data.ts > request.time.toMillis() - 300000
+        && request.resource.data.ts < request.time.toMillis() + 300000
+        && lim('_a').t == request.time
+        && lim('_j').t == request.time;
+      allow read, delete: if estMoi() || (request.auth != null && resource.data.ts < request.time.toMillis() - 5184000000);
+      allow update: if false;
     }
     // onglet Restaurants : temps pour être servi (k = 'svc') ou table dispo / attente / complet (k = 'tab')
     match /rreports/{id} {
@@ -118,14 +141,14 @@ service cloud.firestore {
       allow delete: if request.auth != null
         && resource.data.ts < request.time.toMillis() - 5184000000;
     }
-    // anti-spam : un petit document par compte et par type (f = fast-food, r = restaurants, p = problèmes) avec l'heure du serveur
+    // anti-spam : un petit document par compte et par type (f = fast-food, r = restaurants, p = problèmes, a = avis) avec l'heure du serveur
     // de la dernière info. Il ne peut être réécrit que 15 s après, et chaque info doit partir en même temps que lui.
     match /lim/{id} {
-      allow read: if request.auth != null && (id in [request.auth.uid + '_f', request.auth.uid + '_r', request.auth.uid + '_p', request.auth.uid + '_j']
+      allow read: if request.auth != null && (id in [request.auth.uid + '_f', request.auth.uid + '_r', request.auth.uid + '_p', request.auth.uid + '_a', request.auth.uid + '_j']
         || id.matches(request.auth.uid + '_q_.+'));
       // 15 s entre deux infos d'un même type
       allow create, update: if request.auth != null
-        && id in [request.auth.uid + '_f', request.auth.uid + '_r', request.auth.uid + '_p']
+        && id in [request.auth.uid + '_f', request.auth.uid + '_r', request.auth.uid + '_p', request.auth.uid + '_a']
         && request.resource.data.keys().hasOnly(['t'])
         && request.resource.data.t == request.time
         && (resource == null || request.time > resource.data.t + duration.value(15, 's'));
