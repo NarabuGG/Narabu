@@ -21,9 +21,9 @@ const code = uid => crypto.createHash('sha256').update(uid + '|' + MOIS).digest(
 // une info part toujours avec ses documents anti-abus : lim/<compte>_<type> (15 s), lim/<compte>_q_<resto> (10 min, fast-food)
 // et le compteur du jour lim/<compte>_j (40 max, fast-food et restaurants)
 const N = new Map();
-const envoi = (uid, col, data, k = 'f', db = anonyme(uid), n) => {
+const envoi = (uid, col, data, k = 'f', db = anonyme(uid), n, jx = {}) => {
   const b = writeBatch(db); b.set(doc(collection(db, col)), data); b.set(doc(db, 'lim/' + uid + '_' + k), { t: serverTimestamp() });
-  if (k === 'f' || k === 'r' || k === 'p') { const v = n ?? (N.get(uid) || 0) + 1; N.set(uid, v); b.set(doc(db, 'lim/' + uid + '_j'), { t: serverTimestamp(), j: JOUR, n: v }); }
+  if (k === 'f' || k === 'r' || k === 'p') { const v = n ?? (N.get(uid) || 0) + 1; N.set(uid, v); b.set(doc(db, 'lim/' + uid + '_j'), { t: serverTimestamp(), j: JOUR, n: v, ...(jx.a !== undefined && jx.at === undefined ? { ...jx, at: serverTimestamp() } : jx) }, { merge: true }); }
   if (k === 'f') b.set(doc(db, 'lim/' + uid + '_q_' + data.r), { t: serverTimestamp() });
   return b.commit();
 };
@@ -195,4 +195,50 @@ test('ménage : les problèmes signalés de plus de 60 jours peuvent être suppr
   await assertFails(getDocs(query(collection(anonyme('robot'), 'problemes'), where('ts', '<', Date.now()))));
   await assertSucceeds(deleteDoc(doc(anonyme('robot'), 'problemes/v')));
   await assertFails(deleteDoc(doc(anonyme('robot'), 'problemes/n')));
+});
+
+// anti-téléportation : zone du dernier resto (dixièmes de degré) dans lim/<compte>_j, saut refusé au-delà de 500 km/h + 15 km
+const RENNES = { a: 481, o: -17 }, NANTES = { a: 472, o: -16 }, MARSEILLE = { a: 433, o: 54 }, PARIS = { a: 489, o: 24 };
+const avant = (uid, zone, minutes) => { const t = Timestamp.fromMillis(Date.now() - minutes * 60e3);
+  return env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'lim/' + uid + '_j'), { t, j: JOUR, n: 1, ...zone, at: t })); };
+test('téléportation : première info avec zone acceptée, zone mal formée refusée', async () => {
+  await assertSucceeds(envoi('t1', 'reports', info('t1'), 'f', undefined, 1, RENNES));
+  await assertFails(envoi('t2', 'reports', info('t2'), 'f', undefined, 1, { a: 481 }));
+  await assertFails(envoi('t3', 'reports', info('t3'), 'f', undefined, 1, { a: 'x', o: 2 }));
+  await assertFails(envoi('t4', 'reports', info('t4'), 'f', undefined, 1, { a: 2000, o: 2 }));
+  // heure de zone inventée (dans le passé) : refusée
+  await assertFails(envoi('t4b', 'reports', info('t4b'), 'f', undefined, 1, { ...RENNES, at: Timestamp.fromMillis(Date.now() - 86400e3) }));
+});
+test('téléportation : un problème signalé ou une info sans position garde la zone, impossible de remettre à zéro', async () => {
+  await avant('t13', RENNES, 1);
+  await assertSucceeds(envoi('t13', 'problemes', { r: 'site', k: 1, ts: Date.now(), u: 't13' }, 'p', undefined, 2));
+  let z; await env.withSecurityRulesDisabled(async c => { z = (await getDoc(doc(c.firestore(), 'lim/t13_j'))).data(); });
+  if (z.a !== RENNES.a || !z.at) throw new Error('zone perdue');
+  await assertFails(envoi('t13', 'reports', info('t13'), 'f', undefined, 3, MARSEILLE));
+  // changer la zone en gardant l'ancienne heure : refusé
+  await assertFails(envoi('t14', 'reports', info('t14'), 'f', undefined, 2, { ...MARSEILLE, at: z.at }));
+});
+test('téléportation : Rennes puis Marseille 2 s après, refusé', async () => {
+  await avant('t5', RENNES, 2 / 60);
+  await assertFails(envoi('t5', 'reports', info('t5'), 'f', undefined, 2, MARSEILLE));
+});
+test('téléportation : Rennes puis Nantes, refusé en 5 min, accepté en 12 et 40 min', async () => {
+  await avant('t6', RENNES, 5);
+  await assertFails(envoi('t6', 'reports', info('t6'), 'f', undefined, 2, NANTES));
+  await avant('t7', RENNES, 12);
+  await assertSucceeds(envoi('t7', 'reports', info('t7'), 'f', undefined, 2, NANTES));
+  await avant('t8', RENNES, 40);
+  await assertSucceeds(envoi('t8', 'reports', info('t8'), 'f', undefined, 2, NANTES));
+});
+test('téléportation : Paris puis Nantes en 1 h accepté, deux restos de la même ville accepté tout de suite', async () => {
+  await avant('t9', PARIS, 60);
+  await assertSucceeds(envoi('t9', 'reports', info('t9'), 'f', undefined, 2, NANTES));
+  await avant('t10', RENNES, 0.5);
+  await assertSucceeds(envoi('t10', 'reports', info('t10'), 'f', undefined, 2, { a: 482, o: -16 }));
+});
+test('téléportation : vaut aussi pour les restaurants, et une ancienne carte sans zone passe toujours', async () => {
+  await avant('t11', RENNES, 1);
+  await assertFails(envoi('t11', 'rreports', rinfo('t11'), 'r', undefined, 2, MARSEILLE));
+  await avant('t12', RENNES, 1);
+  await assertSucceeds(envoi('t12', 'reports', info('t12'), 'f', undefined, 2));
 });
