@@ -11,6 +11,15 @@ service cloud.firestore {
     function jour() {
       return string(request.time.year()) + '-' + string(request.time.month()) + '-' + string(request.time.day());
     }
+    // anti-téléportation (fausse position GPS) : a/o = zone du dernier resto où le compte a donné une info sur place,
+    // en dixièmes de degré (environ 10 km, jamais l'adresse). Refus seulement si le saut est impossible :
+    // plus de 500 km/h en ligne droite, avec 15 km de marge pour l'arrondi (plus rapide qu'une voiture ou un TGV).
+    function sautPossible(a1, o1, t1, a2, o2) {
+      let dy = float(a2 - a1) * 11.1;
+      let dx = float(o2 - o1) * 7.0;
+      let km = 15.0 + 500.0 * float((request.time - t1).seconds()) / 3600.0;
+      return dx * dx + dy * dy <= km * km;
+    }
     function lim(k) {
       return getAfter(/databases/$(database)/documents/lim/$(request.auth.uid + k)).data;
     }
@@ -126,12 +135,26 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['t'])
         && request.resource.data.t == request.time
         && (resource == null || request.time > resource.data.t + duration.value(10, 'm'));
-      // 40 infos par jour au plus (lim/<compte>_j : jour UTC et nombre d'infos)
+      // 40 infos par jour au plus (lim/<compte>_j : jour UTC et nombre d'infos, plus la zone du dernier resto, voir sautPossible)
       allow create, update: if request.auth != null
         && id == request.auth.uid + '_j'
-        && request.resource.data.keys().hasOnly(['t', 'j', 'n'])
+        && request.resource.data.keys().hasOnly(['t', 'j', 'n', 'a', 'o', 'at'])
         && request.resource.data.t == request.time
         && request.resource.data.j == jour()
+        // zone du dernier resto donné sur place (a/o, voir sautPossible) et son heure (at), facultatives mais toujours ensemble.
+        // Soit elle reste exactement la même (info sans position, problème signalé), soit c'est une nouvelle zone à l'heure
+        // du serveur, et le saut depuis l'ancienne doit être possible.
+        && ('a' in request.resource.data) == ('o' in request.resource.data)
+        && ('a' in request.resource.data) == ('at' in request.resource.data)
+        && (!('a' in request.resource.data)
+            || (request.resource.data.a is int && request.resource.data.a >= -900 && request.resource.data.a <= 900
+                && request.resource.data.o is int && request.resource.data.o >= -1800 && request.resource.data.o <= 1800
+                && ((resource != null && resource.data.get('a', null) == request.resource.data.a
+                     && resource.data.get('o', null) == request.resource.data.o
+                     && resource.data.get('at', null) == request.resource.data.at)
+                    || (request.resource.data.at == request.time
+                        && (resource == null || !('a' in resource.data) || !('o' in resource.data) || !('at' in resource.data)
+                            || sautPossible(resource.data.a, resource.data.o, resource.data.at, request.resource.data.a, request.resource.data.o))))))
         && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 40
         && (((resource == null || resource.data.j != jour()) && request.resource.data.n == 1)
             || (resource != null && resource.data.j == jour() && request.resource.data.n == resource.data.n + 1));
