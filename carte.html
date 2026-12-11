@@ -658,28 +658,30 @@ const CAPB={m:1,b:1,k:1,q:1,f:.7,p:.7,o:.55,i:.5,c:.45,t:.45};
 const cap0=r=>Math.round((r.dr||r.f[8]>.5?90:(r.f[3]>.8||r.f[2]>.5)?50:70)*(CAPB[r.b]||1));
 const capOf=r=>{const l=CAPL.get(r.id),c=cap0(r);return l?(c*2+l[0])/(2+l[1]):c};
 const clampB=b=>Math.max(0,Math.min(1.1,b));
-/* ===== soirs de match (data/matchs.json, mis à jour par le robot chaque nuit et à midi) =====
+/* ===== soirs de match et gros événements (data/matchs.json + data/evenements.json : concerts dans les grandes salles,
+   marchés de Noël, fêtes, Fête de la musique, 14 Juillet, Nouvel An ; robots chaque nuit et à midi) =====
    Seulement les gros matchs (stade ou salle d'au moins 5 000 places), à moins de 1,5 km du stade,
    et seulement aux heures des repas. Ça change l'estimation, jamais les vraies infos des gens.
    Les valeurs sont des hypothèses de départ, à ajuster avec les infos des gens. */
 let MATCHS=[];
-const MR=1500,MCAP=5000,MDUR={foot:115,rugby:115,basket:120,hand:90},MICO={foot:'⚽',rugby:'🏉',basket:'🏀',hand:'🤾'};
+const MR=1500,MCAP=5000,MDUR={foot:115,rugby:115,basket:120,hand:90,concert:150,fete:240},MICO={foot:'⚽',rugby:'🏉',basket:'🏀',hand:'🤾',concert:'🎤',fete:'🎉'};
 const mealH=d=>{const h=d.getHours()+d.getMinutes()/60;return (h>=11&&h<14.5)||(h>=18&&h<23.5)};
 const mCapW=c=>c>=40000?1:c>=20000?.8:c>=10000?.6:.4;
 /* match qui touche ce lieu à cet instant : 2 h avant (ça monte), pendant (rien), 1 h après (ça redescend) */
-function matchAt(lat,lon,t){let best=null;for(const m of MATCHS){const T=m.ts,E=T+(MDUR[m.sp]||115)*60e3;if(t<T-2*3600e3||t>E+3600e3)continue;
-  const d=distM(lat,lon,m.lat,m.lon);if(d>MR)continue;
-  const w=mCapW(m.cap)*(d<=500?1:1-.5*(d-500)/1000),ph=t<T?'avant':t<=E?'pendant':'après';
-  const k=ph==='avant'?.45*w*Math.min(1,.5+.5*(t-(T-2*3600e3))/(1.5*3600e3)):ph==='après'?.35*w*(1-.5*(t-E)/3600e3):0;
+function matchAt(lat,lon,t){let best=null;for(const m of MATCHS){const T=m.ts,E=m.te||T+(MDUR[m.sp]||115)*60e3,R=m.r||MR;if(t<T-2*3600e3||t>E+3600e3)continue;
+  const d=distM(lat,lon,m.lat,m.lon);if(d>R)continue;
+  const w=mCapW(m.cap)*(d<=500?1:1-.5*(d-500)/Math.max(1,R-500)),ph=t<T?'avant':t<=E?'pendant':'après';
+  const k=ph==='avant'?.45*w*Math.min(1,.5+.5*(t-(T-2*3600e3))/(1.5*3600e3)):ph==='après'?.35*w*(1-.5*(t-E)/3600e3):(m.pd||0)*w;
   if(!best||k>best.k)best={m,d,ph,k}}return best}
 const matchB=(r,d)=>{if(!MATCHS.length||!mealH(d))return 0;const x=matchAt(r.lat,r.lon,+d);return x?x.k:0};
 /* ligne sur la fiche : un gros match aujourd'hui à moins de 1,5 km, pas encore fini */
 function matchLine(r){if(!MATCHS.length)return'';const now=Date.now(),day=new Date().toDateString();let best=null;
- for(const m of MATCHS){const E=m.ts+(MDUR[m.sp]||115)*60e3;if(now>E+3600e3||new Date(m.ts).toDateString()!==day)continue;const d=distM(r.lat,r.lon,m.lat,m.lon);if(d<=MR&&(!best||d<best.d))best={m,d}}
- if(!best)return'';const m=best.m,h=new Date(m.ts);
- return `<p class="note match">${MICO[m.sp]||'🏟'} <b>${h.getHours()>=17?'Soir':'Jour'} de match</b> : ${esc(m.t)} à ${hh(h)} (${esc(m.lg)}) · ${esc(m.st)}, à ${dTxt(best.d)}. Ça peut se remplir avant et après le match.</p>`}
-fetch('data/matchs.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!Array.isArray(j.m))return;
- MATCHS=j.m.filter(m=>m&&m.cap>=MCAP&&isFinite(m.lat)&&isFinite(m.lon)&&m.ts);
+ for(const m of MATCHS){const E=m.te||m.ts+(MDUR[m.sp]||115)*60e3;if(now>E+3600e3||new Date(m.ts).toDateString()!==day)continue;const d=distM(r.lat,r.lon,m.lat,m.lon);if(d<=(m.r||MR)&&(!best||d<best.d))best={m,d}}
+ if(!best)return'';const m=best.m,h=new Date(m.ts),sport=m.sp!=='concert'&&m.sp!=='fete';
+ const lab=sport?`${h.getHours()>=17?'Soir':'Jour'} de match`:m.sp==='concert'?(h.getHours()>=17?'Ce soir':'Aujourd’hui'):esc(m.lg);
+ return `<p class="note match">${MICO[m.sp]||'🏟'} <b>${lab}</b> : ${esc(m.t)} à ${hh(h)}${sport?` (${esc(m.lg)})`:''} · ${esc(m.st)}, à ${dTxt(best.d)}. ${m.sp==='fete'?'Beaucoup de monde dans le coin pendant l’événement.':sport?'Ça peut se remplir avant et après le match.':'Ça peut se remplir avant et après.'}</p>`}
+Promise.all(['data/matchs.json','data/evenements.json'].map(u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null))).then(js=>{const all=[].concat(...js.map(j=>j&&Array.isArray(j.m)?j.m:[]));if(!all.length)return;
+ MATCHS=all.filter(m=>m&&m.cap>=MCAP&&isFinite(m.lat)&&isFinite(m.lon)&&m.ts);
  try{refresh();if(view==='detail')renderDetail()}catch(e){}try{rsRefresh()}catch(e){}}).catch(()=>{});
 const autoB=(r,d)=>{const bi=BIAS.get(r.id);return clampB(auto(r,d)+(bi?bi.d:0)+matchB(r,d))};
 /* état d'un resto selon le mode : both = estimation corrigée par les gens, auto = estimation seule, man = les gens seuls */
