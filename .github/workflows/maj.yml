@@ -65,6 +65,7 @@ jobs:
         run: |
           if [ "$(date +%H)" = "04" ] || [ "$(date +%H)" = "12" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             python3 scripts/matchs.py || echo "Matchs sautés"
+            python3 scripts/evenements.py || echo "Événements sautés"
           fi
       - name: Enregistrer les données mises à jour
         run: |
