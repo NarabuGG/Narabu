@@ -1156,7 +1156,7 @@ const geoFlag=r=>{if(!meFresh())return 0;const d=distM(ME.lat,ME.lon,r.lat,r.lon
 function setMe(p){const pv=ME;ME={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||0,ts:Date.now()};
  if(!meMk){const el=document.createElement('div');el.className='me';meMk=new maplibregl.Marker({element:el}).setLngLat([ME.lon,ME.lat]).addTo(map);skinMe()}else meMk.setLngLat([ME.lon,ME.lat]);
  if(pv&&meMk){const dx=(ME.lon-pv.lon)*Math.cos(ME.lat*Math.PI/180)*111320;if(Math.abs(dx)>4)meMk.getElement().classList.toggle('gauche',dx<0)}
- if(!pv&&!setMe.vu&&map&&map.getZoom()<11&&!sel&&!location.hash){setMe.vu=1;map.flyTo({center:[ME.lon,ME.lat],zoom:14.2,offset:[0,innerWidth<=820?-map.getContainer().clientHeight*.18:0],duration:900})}
+ if(!pv)meJump(ME.lat,ME.lon);
  banner();if(TAB==='rs'&&PAUSE)rsBuild();if(view==='home'&&Date.now()-(setMe.t||0)>5e3){setMe.t=Date.now();filters();renderHome()}}
 /* « Près de moi » : coupée = on la réactive (et elle reste activée aux prochaines ouvertures) ; active = on propose de la désactiver ou de recentrer */
 function meBtn(){if(!NOGEO()&&ME&&watchId!=null)return geoAskOff();if(NOGEO())geoToggle();try{localStorage.setItem('narabu-geo-on','1')}catch(e){}cloudPush();locate()}
@@ -1176,7 +1176,11 @@ function geoToggle(){const off=!NOGEO();try{localStorage.setItem('narabu-nogeo',
  if(off){if(watchId!=null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);watchId=null;GEOBG=0;ME=null;if(meMk){try{meMk.remove()}catch(e){}meMk=null}CFG.position=false;toast('Position coupée : Narabu ne l\'utilise plus sur ce téléphone.')}
  else{CFG.position=POS0;startWatch();toast('Position réautorisée. Elle reste sur ton téléphone, elle n\'est jamais envoyée.')}cloudPush();
  filters();if(NAV==='prof'&&view==='prof')$('pin').innerHTML=profView();else if(NAV==='set'&&view==='set')$('pin').innerHTML=setView()}
-function startWatch(){if(!CFG.position)return;if(watchId==null&&navigator.geolocation)watchId=navigator.geolocation.watchPosition(setMe,e=>{if(e.code===1){GEO='denied';if(view==='home')renderHome()}},{enableHighAccuracy:true,maximumAge:20e3})}
+/* à l'ouverture, localisation activée : on se place tout de suite là où on est (sauf lien vers un resto ou un endroit précis) */
+function meJump(lat,lon){if(setMe.vu||!map||sel||/^#(r|rs|c)-/.test(location.hash))return;setMe.vu=1;const c=map.getCenter();
+ if(map.getZoom()>=13&&Math.abs(c.lat-lat)<.012&&Math.abs(c.lng-lon)<.018)return;
+ map.easeTo({center:[lon,lat],zoom:14.2,offset:[0,innerWidth<=820?-map.getContainer().clientHeight*.18:0],duration:0})}
+function startWatch(){if(!CFG.position)return;if(!setMe.vu&&!ME&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>meJump(p.coords.latitude,p.coords.longitude),()=>{},{enableHighAccuracy:false,maximumAge:600e3,timeout:6000});if(watchId==null&&navigator.geolocation)watchId=navigator.geolocation.watchPosition(setMe,e=>{if(e.code===1){GEO='denied';if(view==='home')renderHome()}},{enableHighAccuracy:true,maximumAge:20e3})}
 /* l'état de l'autorisation est lu tout de suite (sans rien demander) ; le suivi démarre une fois la carte prête */
 const geoState=(async()=>{if(!navigator.geolocation||!CFG.position||ART)return GEO='denied';
  try{const p=await navigator.permissions.query({name:'geolocation'});GEO=p.state;p.onchange=()=>{GEO=p.state;if(GEO==='granted')startWatch();if(view==='home'&&TAB!=='rs')renderHome()}}catch(e){GEO='prompt'}return GEO})();
