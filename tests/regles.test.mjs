@@ -52,12 +52,17 @@ test('infos : le département (dp) est accepté, mais court et non modifiable', 
   await assertFails(envoi('s2', 'reports', info('s2', { sk: '<img src=x>' })));
   await assertFails(envoi('s3', 'reports', info('s3', { sk: 'dotP' + 'a'.repeat(20) })));
   await assertFails(envoi('s4', 'reports', info('s4', { sk: 7 })));
+  await assertSucceeds(envoi('q6', 'reports', info('q6', { q: 6 })));
+  await assertFails(envoi('q8', 'reports', info('q8', { q: 8 })));
   await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'reports/r2'), info('a', { dp: '35' })));
   await assertFails(updateDoc(doc(anonyme('a'), 'reports/r2'), { dp: '13' }));
 });
 test('infos : on ne modifie que les détails de sa propre info', async () => {
   await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'reports/r1'), info('a')));
   await assertSucceeds(updateDoc(doc(anonyme('a'), 'reports/r1'), { q: 2, d: 3 }));
+  // file : 7 tranches (0 à 2 ... plus de 50)
+  await assertSucceeds(updateDoc(doc(anonyme('a'), 'reports/r1'), { q: 7 }));
+  await assertFails(updateDoc(doc(anonyme('a'), 'reports/r1'), { q: 8 }));
   await assertFails(updateDoc(doc(anonyme('a'), 'reports/r1'), { l: 3 }));
   await assertFails(updateDoc(doc(anonyme('b'), 'reports/r1'), { q: 1 }));
   await assertFails(deleteDoc(doc(anonyme('a'), 'reports/r1')));
