@@ -104,6 +104,13 @@ async function apprendre() {
     if (Math.abs(m - med) > Math.max(5, 0.6 * med)) bizarre.add(x);
   }
 
+  // fast-foods indépendants : on garde leur historique au fur et à mesure, sans oubli et sans estimation pour l'instant.
+  // Rien de personnel : seulement des totaux par resto, jour de la semaine et heure de Paris. Servira plus tard à connaître leurs heures de rush.
+  // r[id] = { n: nb d'infos, l: [calme, du monde, blindé], h: { « jour+heure » (0 = dimanche, ex. « 512 » vendredi 12 h) : [n, somme des niveaux, nb file, somme file, nb temps, somme minutes] }, der: dernière info }
+  let hist; try { hist = lire('data/indes-historique.json'); } catch (e) { hist = {}; }
+  if (!hist.r) hist = { maj: 0, r: {} };
+  const QM = [0, 1, 4.5, 9.5, 16.5, 25.5, 40, 60], histDer = {};
+  const jourHeure = ts => { const d = new Date(new Date(ts).toLocaleString('en-US', { timeZone: 'Europe/Paris' })); return String(d.getDay()) + String(d.getHours()).padStart(2, '0'); };
   let prises = 0;
   for (const x of nouvelles) {
     const r = parId[x.r], ind = !r && INDE.has(x.r);
@@ -123,6 +130,15 @@ async function apprendre() {
       a[0] += poids; a[1] += poids * ecart;
       const personnes = info.c || (M.PB[x.p] ? M.PB[x.p][1] : 0);      // comptage sur photo, sinon milieu de la fourchette
       if (personnes) { a[2] += 1; a[3] += personnes / Math.max(0.2, M.bRep(info)); }
+    } else {
+      const cleH = (typeof x.u === 'string' ? x.u : '?') + '|' + x.r + '|' + (x.z || 'salle');   // une même personne compte une fois par demi-heure
+      if (!histDer[cleH] || x.ts - histDer[cleH] >= 30 * 60e3) {
+        histDer[cleH] = x.ts;
+        const e = hist.r[x.r] || (hist.r[x.r] = { n: 0, l: [0, 0, 0], h: {}, der: 0 }), k = jourHeure(x.ts), s = e.h[k] || (e.h[k] = [0, 0, 0, 0, 0, 0]);
+        const mn = info.w || (info.d && M.DMID ? M.DMID[info.d] : 0);
+        e.n++; e.l[info.l - 1]++; e.der = Math.max(e.der, x.ts);
+        s[0]++; s[1] += info.l; if (info.q) { s[2]++; s[3] += QM[info.q]; } if (mn > 0) { s[4]++; s[5] += mn; }
+      }
     }
     prises++;
     const minutes = info.w || (info.d && M.DMID ? M.DMID[info.d] : 0);      // chrono (le plus précis), sinon temps de commande donné
@@ -144,6 +160,8 @@ async function apprendre() {
   for (const id in att.r) for (const h in att.r[id]) att.r[id][h] = att.r[id][h].map(v => Math.round(v * 100) / 100);
   att.maj = jusque;
   ecrire('data/attentes.json', att);
+  hist.maj = jusque;
+  ecrire('data/indes-historique.json', hist);
   rang.maj = jusque;
   gardiens(rang);
   ecrire('data/classement.json', rang);
@@ -151,7 +169,7 @@ async function apprendre() {
   // archive des points vérifiés de chaque mois (mêmes empreintes que le classement) : sert à vérifier les achats visibles par tous
   let arch; try { arch = lire('data/points.json'); } catch (e) { arch = {}; }
   arch[rang.mois] = rang.pts; ecrire('data/points.json', arch);
-  console.log(`${prises} info(s) apprise(s), ${Object.keys(appris.r).length} resto(s) ajusté(s), ${Object.keys(rang.pts).length} personne(s) au classement.`);
+  console.log(`${prises} info(s) apprise(s), ${Object.keys(appris.r).length} resto(s) ajusté(s), ${Object.keys(hist.r).length} indépendant(s) avec historique, ${Object.keys(rang.pts).length} personne(s) au classement.`);
 }
 
 // Gardien d'un resto : le plus de points fiables ce mois-ci, au moins 15 (une info sur place)
