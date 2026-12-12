@@ -41,6 +41,10 @@ const CATB = Object.fromEntries(ENS.br.map(e => [e.k, e.cat]));
 // enseignes de base, écrites directement dans la carte (même type que sur le site)
 const CORE = { m: 'bu', b: 'bu', k: 'po', q: 'bu', o: 'ta', f: 'bu', p: 'po', c: 'po', t: 'ta', i: 'bu' };
 restos.forEach((o, i) => { parId[o[0] + o[10]] = { f: feat[i] || Array(12).fill(0), z: M.ZONE[o[7]] || null, dr: o[9], b: o[0], cat: CATB[o[0]] || CORE[o[0]] || null }; });
+// fast-foods indépendants et petites enseignes (data/ff/, OpenStreetMap) : leurs infos rapportent des points et comptent
+// dans les temps de commande, mais pas dans l'apprentissage (la carte ne fait pas d'estimation pour eux)
+const INDE = new Set();
+try { const dir = path.join(RACINE, 'data', 'ff'); for (const f of fs.readdirSync(dir)) if (f.endsWith('.json') && f !== 'index.json') for (const l of JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))) INDE.add('z' + l[0]); } catch (e) {}
 
 const maintenant = Date.now(), jusque = maintenant - ATTENTE;
 const PTS_JOUR = 12;                        // infos comptées au classement par personne et par jour (la base en accepte 40)
@@ -102,8 +106,8 @@ async function apprendre() {
 
   let prises = 0;
   for (const x of nouvelles) {
-    const r = parId[x.r];
-    if (!r || ![1, 2, 3].includes(x.l) || typeof x.ts !== 'number') continue;
+    const r = parId[x.r], ind = !r && INDE.has(x.r);
+    if ((!r && !ind) || ![1, 2, 3].includes(x.l) || typeof x.ts !== 'number') continue;
     // chrono vérifié par la base (heure du serveur au départ et à l'arrivée) : sinon le temps compte comme un temps donné après coup
     const wOk = chronoOk(x), wBrut = x.w > 0 && x.w <= 90 ? x.w : 0;
     const info = { l: x.l, tg: Array.isArray(x.tg) ? x.tg.filter(t => typeof t === 'string') : [], g: x.g, w: wOk ? wBrut : 0, q: [1, 2, 3, 4].includes(x.q) ? x.q : 0, c: x.c > 0 && x.c <= 300 ? x.c : 0, d: [1, 2, 3, 4, 5].includes(x.d) ? x.d : 0 };
@@ -113,11 +117,13 @@ async function apprendre() {
     // points : pas de bonus de temps pour un chrono non vérifié, de moins de 2 min, contredit par les autres ou d'un compte souvent contredit
     const infoPts = { ...info, w: info.w >= 2 && !douteux ? info.w : 0, d: wOk || wBrut || douteux ? 0 : info.d };
     if (info.g === -1) continue;      // info donnée à plus de 500 m du resto : elle ne sert pas à corriger l'estimation
-    const poids = M.wG(info), ecart = M.bRep(info) - M.auto(r, new Date(x.ts));
-    const a = appris.r[x.r] || (appris.r[x.r] = [0, 0, 0, 0]);      // [poids total, somme des écarts, nb de comptages, somme des capacités]
-    a[0] += poids; a[1] += poids * ecart;
-    const personnes = info.c || (M.PB[x.p] ? M.PB[x.p][1] : 0);      // comptage sur photo, sinon milieu de la fourchette
-    if (personnes) { a[2] += 1; a[3] += personnes / Math.max(0.2, M.bRep(info)); }
+    if (r) {
+      const poids = M.wG(info), ecart = M.bRep(info) - M.auto(r, new Date(x.ts));
+      const a = appris.r[x.r] || (appris.r[x.r] = [0, 0, 0, 0]);      // [poids total, somme des écarts, nb de comptages, somme des capacités]
+      a[0] += poids; a[1] += poids * ecart;
+      const personnes = info.c || (M.PB[x.p] ? M.PB[x.p][1] : 0);      // comptage sur photo, sinon milieu de la fourchette
+      if (personnes) { a[2] += 1; a[3] += personnes / Math.max(0.2, M.bRep(info)); }
+    }
     prises++;
     const minutes = info.w || (info.d && M.DMID ? M.DMID[info.d] : 0);      // chrono (le plus précis), sinon temps de commande donné
     if (minutes > 0) { const pa = (info.w ? 1 : 0.6) * (douteux ? 0.2 : 1), h = new Date(x.ts).getHours(), e = att.r[x.r] || (att.r[x.r] = {}), s = e[h] || (e[h] = [0, 0]); s[0] += pa; s[1] += pa * minutes; }
