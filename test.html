@@ -186,6 +186,7 @@ h3{font-size:15px;margin:20px 0 8px;font-weight:800}
 .st{border-radius:12px;padding:12px 14px;color:#fff;margin:14px 0 4px}
 .st strong{display:block;font-size:22px;line-height:1.15}
 .st small{font-size:14px;opacity:.95}
+.st .mut{color:inherit;opacity:.85}
 .wave{display:flex;align-items:flex-end;gap:3px;height:56px;margin:8px 0 2px}
 .wave div{flex:1;border-radius:3px 3px 0 0;background:var(--line);min-height:3px}
 .axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
@@ -738,8 +739,7 @@ const qTxt=(q,u)=>(q<2.5?'0 à 2':q<6.5?'3 à 6':q<12.5?'7 à 12':'13 ou plus')+
 const oTxt=o=>o.ex?`environ ${Math.max(1,Math.round(o.m))} min`:o.m<3?'moins de 3 min':o.m<6?'3 à 6 min':o.m<10?'6 à 10 min':o.m<15?'10 à 15 min':'plus de 15 min';
 const nTxt=n=>`<span class="mut">(d'après ${n} personne${n>1?'s':''})</span>`;
 const crowdLines=c=>{if(!c)return'';const l=[];
- if(c.q!=null)l.push(`<b>👥 File :</b> ${qTxt(c.q,'personnes devant toi')}`);else if(c.p!=null)l.push(`<b>Dans le resto :</b> ${ppl(c.p)}, tables comprises`);
- if(c.o)l.push(`<b>⏱ Commande :</b> servie en ${oTxt(c.o)} ${nTxt(c.o.n)}`);
+ if(c.q==null&&c.p!=null)l.push(`<b>Dans le resto :</b> ${ppl(c.p)}, tables comprises`);
  if(c.qd!=null)l.push(`<b>👥 Drive :</b> ${qTxt(c.qd,'voitures dans la file')}`);
  if(c.od)l.push(`<b>⏱ Drive :</b> commande en ${oTxt(c.od)} ${nTxt(c.od.n)}`);
  return l.length?`<div class="qlines" style="display:grid;gap:4px;margin:8px 0 2px;font-size:14px">${l.map(x=>`<div>${x}</div>`).join('')}</div>`:''};
@@ -1033,7 +1033,7 @@ async function setOrder(m,v){if(!m||busy||!(v>=1&&v<=5))return;busy=true;const p
 /* service lent : 10 min ou plus pour être servi d'après les gens (90 dernières minutes) */
 function slowBox(st,r){const c=st.c;if(!c)return'';const all=[];if(c.o)all.push(['en salle',c.o]);if(c.od)all.push(['au drive',c.od]);if(!all.length)return'';const l=all.filter(([,o])=>o.m>=10);
  const txt=x=>x.map(([z,o])=>`${oTxt(o)} pour être servi ${z} ${nTxt(o.n)}`).join(' ; ');
- if(!l.length)return `<p class="slow fast"><b>⏱ Temps de commande</b> : ${txt(all)}.</p>`;
+ if(!l.length)return '';/* le temps de commande normal est déjà dans le bloc coloré */
  const a=(repBy.get(r.id)||[]).filter(x=>Date.now()-x.ts<WIN),few=a.length&&a.reduce((s,x)=>s+x.l,0)/a.length<1.5;
  return `<p class="slow"><b>⏱ ${few?'Peu de monde, mais service lent':'Service lent'}</b> : ${txt(l)}.</p>`}
 function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');const st=r.st=state(r),c=crowd(r.id),oh=openNow(r),mine=mineOf(r),can=mode!=='ro'&&!mine,s=n=>n>1?'s':'';
@@ -1041,7 +1041,7 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
  const onsite=c&&c.v?` (dont ${c.v} confirmée${s(c.v)} sur place)`:'';
  const col=st.cur?LV[st.cur].c:NONE,prof=profile(r),sub=oh&&oh.t.includes('· ')?oh.t.split('· ')[1]:'';
  const mes=st.c&&st.c.mw&&Date.now()-st.c.mw.ts<30*60e3?st.c.mw:null,fia=st.cur?conf(st):'';
- const head=st.closed?['Fermé',sub?sub[0].toUpperCase()+sub.slice(1):'']:!st.cur?['Pas d\'info','Personne n\'a donné d\'info depuis 1 h 30.']:[LV[st.cur].n,(mes?`attente mesurée : ${mes.w} min`:LV[st.cur].w)];
+ const head=st.closed?['Fermé',sub?sub[0].toUpperCase()+sub.slice(1):'']:!st.cur?['Pas d\'info','Personne n\'a donné d\'info depuis 1 h 30.']:[LV[st.cur].n,`👥 File : ${SRC!=='auto'&&c&&c.q!=null?qTxt(c.q,'personnes'):LVQ[st.cur]+(st.est?' (estimé)':'')}`,mes?`⏱ Commande : servie en ${mes.w} min (chronométré)`:c&&c.o?`⏱ Commande : servie en ${oTxt(c.o)} ${nTxt(c.o.n)}`:''];
  const src=st.src==='auto'?`Estimation automatique${st.bi&&st.bi.n?`, ajustée avec ${st.bi.n} info${s(st.bi.n)} passée${s(st.bi.n)} sur ce resto`:''}.`:st.src==='live'?`D'après ${c.n} info${s(c.n)} des gens${onsite}, la dernière ${ago(c.last)}.`:st.src==='mix'?`Estimation corrigée par ${c.n} info${s(c.n)} des gens${onsite}, la dernière ${ago(c.last)}.`:'';
  const reasons=st.cur&&SRC!=='man'?[...why(r,new Date()),...wxWhy(r)]:[],tg=c&&SRC!=='auto'?Object.entries(c.tg):[],tp=tip(r,st);
  const chrono=CH&&CH.r===r.id?`<p class="note cf" style="margin-top:10px"><b>Chrono en cours : ${chMin()} min.</b><button class="chip" data-chopen>Voir le chrono</button><button class="chip" data-ch="fin">Ma commande est prête</button></p>`
@@ -1061,7 +1061,7 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
  <div style="display:flex;gap:8px;align-items:center">${badge(r.b,0,'s')}<span class="brand" style="color:${BR[r.b].t}">${BR[r.b].n}</span></div><h2>${esc(r.name)}</h2>${favBtn('ff',r.id)}
  <div class="mut">${esc(r.addr)}${r.addr?', ':''}${esc(r.cp)} ${esc(r.city)}${ME?` · <b style="color:var(--ink)">à ${dTxt(dOf(r))}</b>${walkTxt(dOf(r))?' ('+walkTxt(dOf(r))+')':''}`:''}</div>
  <div class="mut" style="margin-top:2px">${oh?`<b style="color:${oh.o?'var(--ok)':'var(--bad)'}">${oh.t}</b>`:'Horaires inconnus'}${r.dr?' · Drive':''}</div>
- <div class="st${st.est?' est':''}" style="--c:${col};background:${col}"><strong>${head[0]}</strong><small>${head[1]}</small></div>${st.closed?'':slowBox(st,r)}${r.dr&&!st.closed?zoneBox(r):''}${ordAsk(r)}
+ <div class="st${st.est?' est':''}" style="--c:${col};background:${col}"><strong>${head[0]}</strong><small>${head[1]}</small>${head[2]?`<small style="display:block;margin-top:3px">${head[2]}</small>`:''}</div>${st.closed?'':slowBox(st,r)}${r.dr&&!st.closed?zoneBox(r):''}${ordAsk(r)}
  <h3>Tu y es ? 👥 Combien de monde dans la file ?</h3><p class="mut" style="margin:-4px 0 8px;font-size:14px">Compte les personnes devant toi. Le temps de ta commande (⏱ en minutes), tu pourras le donner juste après.</p>
  ${(cz=>cz&&can&&SRC!=='auto'?`<p class="note cf">Quelqu'un a dit « ${LV[lvOf(cz.b)].n} »${r.dr?(zone==='drive'?' au drive':' en salle'):''} ${ago(cz.last)}. Toujours vrai ? <button class="chip" data-l="${lvOf(cz.b)}">Oui, pareil</button><button class="chip" data-nope>Non, c'est différent</button></p>`:'')(r.dr?crowd(r.id,Date.now(),zone):c)}
  ${r.dr?`<div class="seg"><button data-z="salle" aria-pressed="${zone==='salle'}">En salle</button><button data-z="drive" aria-pressed="${zone==='drive'}">Au drive</button></div>`:''}
@@ -1228,7 +1228,7 @@ async function gateOk(lat,lon){if(!meFresh()){const a=await posAsk();if(a==='x')
  if(g.left>0){noPosAdd();return true}
  toast('Sans ta position, c\'est 2 infos par jour. Active ta position sur place pour continuer.');return false}
 async function send(l,r=sel,extra){if(!r||busy)return;if(mode==='db'&&limWait('f'))return;busy=true;const gk=await gateOk(r.lat,r.lon);if(!gk){busy=false;if(view==='detail')renderDetail();return}const zz=r===sel?zone:'salle';if(mode==='db'&&limResto(r.id+(zz==='drive'?'_d':''))){busy=false;return}const doc={v:4,r:r.id,l,z:zz,ts:Date.now(),u:mode==='db'?await codeU():'moi',tg:[],p:0,g:geoFlag(r),w:0,q:0,c:0,...extra};if(SKOK(SHOP.eq.dot))doc.sk=SHOP.eq.dot;if(r.d)doc.dp=String(r.d).slice(0,3);
- const flash=!reports.some(x=>x.r===r.id&&Date.now()-x.ts<WIN);let nid=null;try{if(mode==='db'){nid=await dbAdd('reports',doc,'f',gateOf(r.lat,r.lon).ok?r:null);zoneAdd(r.d)}else{reports.push(clean(doc));saveLocal()}const np=ptsDay('ff')>=PTS_FF,gp=np?0:ptsCap(ptsOf(doc));addPts(gp);moiLog({t:'ff',r:r.id,c:r.city,ts:doc.ts,g:doc.g,w:doc.w,f:flash?1:0,l:doc.l,...(np?{np:1}:{})});toast(`Merci ! ${np?`Limite du jour atteinte (${PTS_FF} infos), pas de points cette fois.`:gp?`+${gp} points.`:`Tu as déjà gagné ${PTS_JOUR} points aujourd'hui avec tes infos, reviens demain.`} ${BR[r.b].n} ${r.name} : ${LV[l].n}${doc.w?` (attente mesurée : ${doc.w} min)`:''}`);window.NX&&NX('signal',{c:LV[l].c});if(doc.g!==-1&&!doc.w)chBegin(r,doc,nid)}
+ const flash=!reports.some(x=>x.r===r.id&&Date.now()-x.ts<WIN);let nid=null;try{if(mode==='db'){nid=await dbAdd('reports',doc,'f',gateOf(r.lat,r.lon).ok?r:null);zoneAdd(r.d)}else{reports.push(clean(doc));saveLocal()}const np=ptsDay('ff')>=PTS_FF,gp=np?0:ptsCap(ptsOf(doc));addPts(gp);moiLog({t:'ff',r:r.id,c:r.city,ts:doc.ts,g:doc.g,w:doc.w,f:flash?1:0,l:doc.l,...(np?{np:1}:{})});toast(`Merci ! ${np?`Limite du jour atteinte (${PTS_FF} infos), pas de points cette fois.`:gp?`+${gp} points.`:`Tu as déjà gagné ${PTS_JOUR} points aujourd'hui avec tes infos, reviens demain.`} ${BR[r.b].n} ${r.name} : ${LV[l].n}${doc.w?` (⏱ commande en ${doc.w} min)`:''}`);window.NX&&NX('signal',{c:LV[l].c});if(doc.g!==-1&&!doc.w)chBegin(r,doc,nid)}
  catch(e){if(e&&e.code==='invalid_argument'){mode='ro'}toast(e&&e.code==='narabu-max'?'Tu as déjà donné 40 infos aujourd\'hui, merci ! Reviens demain.':e&&e.code==='narabu-tp'?'Info refusée : ta dernière info sur place était dans une autre ville il y a trop peu de temps. Si tu viens vraiment d\'arriver, réessaie un peu plus tard.':e&&e.code==='quota_exceeded'?'Base pleine, info non envoyée.':e&&e.code==='permission-denied'?'Info refusée : attends quelques secondes et réessaie.':'Info non envoyée, réessaie.')}
  busy=false;refresh()}
 /* détail facultatif ajouté à sa propre info (tags, nombre de personnes) */
