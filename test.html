@@ -625,6 +625,7 @@ const ICO={m:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g
  i:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.5 4.5C10 4.5 4.5 9 4.5 15.5c0 1.3.3 2.6.8 3.7C7 14 10.5 11 15 9.5c-4 2.2-7 5.6-8.4 10.3 1 .5 2.1.7 3.2.7C16 20.5 19.5 14 19.5 4.5z"/></svg>'};
 const badge=(b,lv,cls='')=>`<div class="pin b${b}${lv?'':' none'} ${cls}" style="--ring:${lv?LV[lv].c:'#fff'}">${ICO[b]}</div>`;
 const LV=[null,{n:'Calme',w:'moins de 5 min d\'attente',c:'#1e9e5a'},{n:'Du monde',w:'5 à 15 min d\'attente',c:'#ef8a17'},{n:'Blindé',w:'plus de 15 min d\'attente',c:'#d93025'}];
+const LVQ=[null,'0 à 2 personnes','3 à 12 personnes','13 personnes ou plus'];/* la file, en personnes (le temps de commande se donne à part, en minutes) */
 const NONE='#8d959e',HALF=20*60e3,WIN=90*60e3,COOL=5*60e3;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -737,10 +738,10 @@ const qTxt=(q,u)=>(q<2.5?'0 à 2':q<6.5?'3 à 6':q<12.5?'7 à 12':'13 ou plus')+
 const oTxt=o=>o.ex?`environ ${Math.max(1,Math.round(o.m))} min`:o.m<3?'moins de 3 min':o.m<6?'3 à 6 min':o.m<10?'6 à 10 min':o.m<15?'10 à 15 min':'plus de 15 min';
 const nTxt=n=>`<span class="mut">(d'après ${n} personne${n>1?'s':''})</span>`;
 const crowdLines=c=>{if(!c)return'';const l=[];
- if(c.q!=null)l.push(`<b>File :</b> ${qTxt(c.q,'personnes devant toi')}`);else if(c.p!=null)l.push(`<b>Dans le resto :</b> ${ppl(c.p)}, tables comprises`);
- if(c.o)l.push(`<b>Commande :</b> servie en ${oTxt(c.o)} ${nTxt(c.o.n)}`);
- if(c.qd!=null)l.push(`<b>Drive :</b> ${qTxt(c.qd,'voitures dans la file')}`);
- if(c.od)l.push(`<b>Drive :</b> commande en ${oTxt(c.od)} ${nTxt(c.od.n)}`);
+ if(c.q!=null)l.push(`<b>👥 File :</b> ${qTxt(c.q,'personnes devant toi')}`);else if(c.p!=null)l.push(`<b>Dans le resto :</b> ${ppl(c.p)}, tables comprises`);
+ if(c.o)l.push(`<b>⏱ Commande :</b> servie en ${oTxt(c.o)} ${nTxt(c.o.n)}`);
+ if(c.qd!=null)l.push(`<b>👥 Drive :</b> ${qTxt(c.qd,'voitures dans la file')}`);
+ if(c.od)l.push(`<b>⏱ Drive :</b> commande en ${oTxt(c.od)} ${nTxt(c.od.n)}`);
  return l.length?`<div class="qlines" style="display:grid;gap:4px;margin:8px 0 2px;font-size:14px">${l.map(x=>`<div>${x}</div>`).join('')}</div>`:''};
 const ppl=p=>p<10?'moins de 10 personnes':p<25?'environ 10 à 25 personnes':p<50?'environ 25 à 50 personnes':p<80?'environ 50 à 80 personnes':'plus de 80 personnes';
 const hh=d=>`${d.getHours()}h${String(d.getMinutes()).padStart(2,'0')}`;
@@ -1024,7 +1025,7 @@ const isMe=x=>x.u===(uid||'moi')||(myU&&x.u===myU);
 const myOrd=r=>r?reports.filter(x=>x.r===r.id&&isMe(x)&&Date.now()-x.ts<30*60e3&&!(x.d>0)&&!(x.w>0)&&(!r.dr||(x.z||'salle')===zone)).sort((a,b)=>b.ts-a.ts)[0]:null;
 const DTX=['moins de 3 min','3 à 6 min','6 à 10 min','10 à 15 min','plus de 15 min'];
 function ordAsk(r){const m=myOrd(r);if(!m||mode==='ro'||(CH&&CH.r===r.id))return'';const mn=mineOf(r);if(mn&&mn===m&&!DETOK.has(m.r+m.ts))return'';
- return `<div class="note ordq"><b>Tu as ta commande ? Ça a mis combien de temps${r.dr?(zone==='drive'?' au drive':' en salle'):''} ?</b><div class="chips" style="margin:8px 0 0">${DTX.map((t,i)=>`<button class="chip" data-od="${i+1}">${t}</button>`).join('')}</div></div>`}
+ return `<div class="note ordq"><b>⏱ Tu as ta commande ? Elle a mis combien de temps${r.dr?(zone==='drive'?' au drive':' en salle'):''} ?</b><div class="chips" style="margin:8px 0 0">${DTX.map((t,i)=>`<button class="chip" data-od="${i+1}">${t}</button>`).join('')}</div></div>`}
 async function setOrder(m,v){if(!m||busy||!(v>=1&&v<=5))return;busy=true;const p0=ptsOf(m),old=m.d;m.d=v;const gain=noPts(m)?0:ptsOf(m)-p0;addPts(gain);
  try{if(mode==='db'&&m._id)await db.collection('reports').doc(m._id).update({d:v});else saveLocal();toast(`Merci ! Commande : ${DTX[v-1]}.${gain?` +${gain} points.`:''}`)}
  catch(e){addPts(-gain);m.d=old;toast('Non enregistré, réessaie.')}
@@ -1048,9 +1049,9 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
  const extras=mine&&DETOK.has(mine.r+mine.ts)?detDone(mine):mine?`<div class="note"><b>Merci, ton info est ${mode==='local'?'gardée sur cet appareil (mode test local)':'en ligne pour tout le monde'}.</b> Tu pourras en redonner une dans 5 min.${otherZ(r)}${shareNow()}
   <div style="margin-top:10px;font-weight:700">Un détail en plus ? <span class="mut" style="font-weight:400">(facultatif)</span></div>
   <div class="chips">${Object.entries(TAGS).filter(([k])=>k!=='dr'||r.dr).map(([k,v])=>`<button class="chip" data-tg="${k}" aria-pressed="${mine.tg.includes(k)}">${v}</button>`).join('')}</div>
-  <div style="font-weight:700">Combien de personnes devant toi dans la file ?</div>
+  <div style="font-weight:700">👥 La file : combien de personnes devant toi ?</div>
   <div class="chips">${['0 à 2','3 à 6','7 à 12','13 ou plus'].map((t,i)=>`<button class="chip" data-q="${i+1}" aria-pressed="${mine.q===i+1}">${t}</button>`).join('')}</div>
-  ${mine.w>0?'':`<div style="font-weight:700">Ta commande a mis combien de temps ?</div>
+  ${mine.w>0?'':`<div style="font-weight:700">⏱ Ta commande : combien de temps pour être servi ?</div>
   <div class="chips">${['moins de 3 min','3 à 6 min','6 à 10 min','10 à 15 min','plus de 15 min'].map((t,i)=>`<button class="chip" data-d="${i+1}" aria-pressed="${mine.d===i+1}">${t}</button>`).join('')}</div>`}
   <div style="font-weight:700">Combien de personnes à peu près dans le resto ?</div>
   <div class="chips" style="margin-bottom:0">${PB.slice(1).map((p,i)=>`<button class="chip" data-pb="${i+1}" aria-pressed="${mine.p===i+1}">${p[0]}</button>`).join('')}</div>
@@ -1061,10 +1062,10 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
  <div class="mut">${esc(r.addr)}${r.addr?', ':''}${esc(r.cp)} ${esc(r.city)}${ME?` · <b style="color:var(--ink)">à ${dTxt(dOf(r))}</b>${walkTxt(dOf(r))?' ('+walkTxt(dOf(r))+')':''}`:''}</div>
  <div class="mut" style="margin-top:2px">${oh?`<b style="color:${oh.o?'var(--ok)':'var(--bad)'}">${oh.t}</b>`:'Horaires inconnus'}${r.dr?' · Drive':''}</div>
  <div class="st${st.est?' est':''}" style="--c:${col};background:${col}"><strong>${head[0]}</strong><small>${head[1]}</small></div>${st.closed?'':slowBox(st,r)}${r.dr&&!st.closed?zoneBox(r):''}${ordAsk(r)}
- <h3>Tu y es ? Ça attend combien ?</h3>
+ <h3>Tu y es ? 👥 Combien de monde dans la file ?</h3><p class="mut" style="margin:-4px 0 8px;font-size:14px">Compte les personnes devant toi. Le temps de ta commande (⏱ en minutes), tu pourras le donner juste après.</p>
  ${(cz=>cz&&can&&SRC!=='auto'?`<p class="note cf">Quelqu'un a dit « ${LV[lvOf(cz.b)].n} »${r.dr?(zone==='drive'?' au drive':' en salle'):''} ${ago(cz.last)}. Toujours vrai ? <button class="chip" data-l="${lvOf(cz.b)}">Oui, pareil</button><button class="chip" data-nope>Non, c'est différent</button></p>`:'')(r.dr?crowd(r.id,Date.now(),zone):c)}
  ${r.dr?`<div class="seg"><button data-z="salle" aria-pressed="${zone==='salle'}">En salle</button><button data-z="drive" aria-pressed="${zone==='drive'}">Au drive</button></div>`:''}
- ${can?gateNote(r.lat,r.lon):''}<div class="lvl">${LV.slice(1).map((l,i)=>`<button class="lv" data-l="${i+1}" style="color:${l.c}" ${can&&gateCan(r.lat,r.lon)?'':'disabled'}><span class="dot" style="background:${l.c};width:18px;height:18px"></span><span style="color:var(--ink)"><b>${l.n}</b><small>${l.w}</small></span></button>`).join('')}</div>
+ ${can?gateNote(r.lat,r.lon):''}<div class="lvl">${LV.slice(1).map((l,i)=>`<button class="lv" data-l="${i+1}" style="color:${l.c}" ${can&&gateCan(r.lat,r.lon)?'':'disabled'}><span class="dot" style="background:${l.c};width:18px;height:18px"></span><span style="color:var(--ink)"><b>${l.n}</b><small>${LVQ[i+1]}</small></span></button>`).join('')}</div>
  ${chrono}
  ${extras}
  ${prof.length?`<div>${prof.map(p=>`<span class="tagl">${p}</span>`).join('')}</div>`:''}
@@ -1172,7 +1173,7 @@ function nearest(){if(!meFresh())return null;let best=null,bd=1e9;for(const r of
 /* si tu es dans un resto, l'appli te pose la question : 1 clic et c'est envoyé */
 function nearPrompt(){const el=$('near'),r=nearest();
  if(!r||asked[r.id]||r.st.closed||mode==='ro'||reports.some(x=>x.r===r.id&&(x.u===(uid||'moi')||(myU&&x.u===myU))&&Date.now()-x.ts<20*60e3)){el.style.display='none';return hint()}
- el.innerHTML=`<div class="nt"><b title="Tu es au ${esc(BR[r.b].n)} ${esc(r.name)} ?">📍 ${esc(BR[r.b].n)} ${esc(r.name)} : ça attend ?</b><button class="nx" data-nx="${r.id}" aria-label="Fermer">×</button></div><div class="nb">${LV.slice(1).map((l,i)=>`<button data-nl="${i+1}" data-nr="${r.id}" style="background:${l.c}">${l.n}</button>`).join('')}</div>`;
+ el.innerHTML=`<div class="nt"><b title="Tu es au ${esc(BR[r.b].n)} ${esc(r.name)} ?">📍 ${esc(BR[r.b].n)} ${esc(r.name)} : la queue ?</b><button class="nx" data-nx="${r.id}" aria-label="Fermer">×</button></div><div class="nb">${LV.slice(1).map((l,i)=>`<button data-nl="${i+1}" data-nr="${r.id}" style="background:${l.c}">${l.n}</button>`).join('')}</div>`;
  el.style.display='block';hint()}
 $('near').addEventListener('click',e=>{const x=e.target.closest('[data-nx]');if(e.target.closest('[data-chopen]'))return chOpen();if(e.target.closest('[data-chf]'))return chStop(true);if(e.target.closest('[data-chx]'))return chStop(false);
  if(x){asked[x.dataset.nx]=1;return banner()}
