@@ -110,7 +110,7 @@ async function apprendre() {
     if ((!r && !ind) || ![1, 2, 3].includes(x.l) || typeof x.ts !== 'number') continue;
     // chrono vérifié par la base (heure du serveur au départ et à l'arrivée) : sinon le temps compte comme un temps donné après coup
     const wOk = chronoOk(x), wBrut = x.w > 0 && x.w <= 90 ? x.w : 0;
-    const info = { l: x.l, tg: Array.isArray(x.tg) ? x.tg.filter(t => typeof t === 'string') : [], g: x.g, w: wOk ? wBrut : 0, q: [1, 2, 3, 4].includes(x.q) ? x.q : 0, c: x.c > 0 && x.c <= 300 ? x.c : 0, d: [1, 2, 3, 4, 5].includes(x.d) ? x.d : 0 };
+    const info = { l: x.l, tg: Array.isArray(x.tg) ? x.tg.filter(t => typeof t === 'string') : [], g: x.g, w: wOk ? wBrut : 0, q: [1, 2, 3, 4, 5, 6, 7].includes(x.q) ? x.q : 0, c: x.c > 0 && x.c <= 300 ? x.c : 0, d: [1, 2, 3, 4, 5].includes(x.d) ? x.d : 0 };
     if (!info.w && wBrut && !info.d) info.d = wBrut < 3 ? 1 : wBrut < 6 ? 2 : wBrut < 10 ? 3 : wBrut < 15 ? 4 : 5;
     const kF = typeof x.u === 'string' ? cleF(x.u) : '', douteux = bizarre.has(x) || (fia.s[kF] || 0) >= 3;
     if (bizarre.has(x) && kF) fia.s[kF] = (fia.s[kF] || 0) + 1;
