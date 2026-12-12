@@ -677,14 +677,14 @@ function crowd(id,now=Date.now(),z){let a=repBy.get(id);if(!a)return null;if(z){
   if(x.w>0){nm++;if(!mw||x.ts>mw.ts)mw=x}
   /* nombre de personnes : un comptage sur photo pèse double par rapport à une fourchette */
   const pv=x.c>0?x.c:x.p&&PB[x.p]?PB[x.p][1]:0;if(pv){const k=x.c>0?2:1;pw+=w*k;pp+=w*k*pv}
-  /* file d'attente : « 0 à 2 », « 3 à 6 », « 7 à 12 », « 13 ou plus » ramenés au milieu de la tranche */
+  /* file d'attente : « 0 à 2 », « 3 à 6 », « 7 à 12 », « 13 à 20 », « 21 à 30 », « 31 à 50 », « plus de 50 » ramenés au milieu de la tranche */
   if(x.q>0){const f=fq[x.z==='drive'?'drive':'salle'];f[0]+=w;f[1]+=w*QMID[x.q];f[2]++}
   /* temps pour avoir sa commande : chronométré (compte double) ou donné après coup */
   if(x.w>0||x.d>0){const f=fo[x.z==='drive'?'drive':'salle'],k=x.w>0?2:1;f[0]+=w*k;f[1]+=w*k*(x.w>0?x.w:DMID[x.d]);f[2]++;if(!(x.w>0))f[3]=0}
   if(x.c>0&&(!lc||x.ts>lc.ts))lc=x;
   for(const k of x.tg||[])tg[k]=(tg[k]||0)+1}
  return{b:sb/sw,w:Math.min(1,sw),sw,n:it.length,v,nm,mw,lc,last,p:pw?pp/pw:null,pw:Math.min(1,pw),tg,q:fq.salle[0]?fq.salle[1]/fq.salle[0]:null,qn:fq.salle[2],qd:fq.drive[0]?fq.drive[1]/fq.drive[0]:null,o:fo.salle[0]?{m:fo.salle[1]/fo.salle[0],n:fo.salle[2],ex:fo.salle[3]}:null,od:fo.drive[0]?{m:fo.drive[1]/fo.drive[0],n:fo.drive[2],ex:fo.drive[3]}:null}}
-const QMID=[0,1,4.5,9.5,15];
+const QMID=[0,1,4.5,9.5,16.5,25.5,40,60];
 /* apprentissage, resto par resto : écart moyen entre ce que les gens ont signalé dans le passé et ce que le modèle prévoyait à ce moment-là */
 function learn(){BIAS=new Map();CAPL=new Map();
  /* sur le vrai site, l'apprentissage est calculé toutes les heures par GitHub (data/appris.json) */
@@ -734,7 +734,7 @@ function state(r,now=Date.now()){const oh=openNow(r,new Date(now));if(oh&&!oh.o)
  const b=c.w*c.b+(1-c.w)*a,p=c.p!=null?c.pw*c.p+(1-c.pw)*b*cap:b*cap;
  return{cur:lvOf(b),b,est:c.w<.35,src:c.w>.85?'live':'mix',c,p,bi}}
 /* nombre affiché sur la fiche : seulement ce que les gens ont dit ces 90 dernières minutes, jamais l'estimation automatique */
-const qTxt=(q,u)=>(q<2.5?'0 à 2':q<6.5?'3 à 6':q<12.5?'7 à 12':'13 ou plus')+' '+u;
+const qTxt=(q,u)=>(q<2.5?'0 à 2':q<6.5?'3 à 6':q<12.5?'7 à 12':q<20.5?'13 à 20':q<30.5?'21 à 30':q<50.5?'31 à 50':'plus de 50')+' '+u;
 const oTxt=o=>o.ex?`environ ${Math.max(1,Math.round(o.m))} min`:o.m<3?'moins de 3 min':o.m<6?'3 à 6 min':o.m<10?'6 à 10 min':o.m<15?'10 à 15 min':'plus de 15 min';
 const nTxt=n=>`<span class="mut">(d'après ${n} personne${n>1?'s':''})</span>`;
 const crowdLines=c=>{if(!c)return'';const l=[];
@@ -1042,7 +1042,7 @@ const isMe=x=>x.u===(uid||'moi')||(myU&&x.u===myU);
 const myOrd=r=>r?reports.filter(x=>x.r===r.id&&isMe(x)&&Date.now()-x.ts<30*60e3&&!(x.d>0)&&!(x.w>0)&&(!r.dr||(x.z||'salle')===zone)).sort((a,b)=>b.ts-a.ts)[0]:null;
 const DTX=['moins de 3 min','3 à 6 min','6 à 10 min','10 à 15 min','plus de 15 min'];
 function ordAsk(r){const m=myOrd(r);if(!m||mode==='ro'||(CH&&CH.r===r.id))return'';const mn=mineOf(r);if(mn&&mn===m&&!DETOK.has(m.r+m.ts))return'';
- return `<div class="note ordq"><b>⏱ Tu as ta commande ? Elle a mis combien de temps${r.dr?(zone==='drive'?' au drive':' en salle'):''} ?</b><div class="chips" style="margin:8px 0 0">${DTX.map((t,i)=>`<button class="chip" data-od="${i+1}">${t}</button>`).join('')}</div></div>`}
+ return `<div class="note ordq"><b>⏱ Ta commande a été servie en combien de temps${r.dr?(zone==='drive'?' au drive':' en salle'):''} ?</b><div class="chips" style="margin:8px 0 0">${DTX.map((t,i)=>`<button class="chip" data-od="${i+1}">${t}</button>`).join('')}</div></div>`}
 async function setOrder(m,v){if(!m||busy||!(v>=1&&v<=5))return;busy=true;const p0=ptsOf(m),old=m.d;m.d=v;const gain=noPts(m)?0:ptsOf(m)-p0;addPts(gain);
  try{if(mode==='db'&&m._id)await db.collection('reports').doc(m._id).update({d:v});else saveLocal();toast(`Merci ! Commande : ${DTX[v-1]}.${gain?` +${gain} points.`:''}`)}
  catch(e){addPts(-gain);m.d=old;toast('Non enregistré, réessaie.')}
@@ -1062,13 +1062,13 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
  const src=st.src==='auto'?`Estimation automatique${st.bi&&st.bi.n?`, ajustée avec ${st.bi.n} info${s(st.bi.n)} passée${s(st.bi.n)} sur ce resto`:''}.`:st.src==='live'?`D'après ${c.n} info${s(c.n)} des gens${onsite}, la dernière ${ago(c.last)}.`:st.src==='mix'?`Estimation corrigée par ${c.n} info${s(c.n)} des gens${onsite}, la dernière ${ago(c.last)}.`:'';
  const reasons=!r.ind&&st.cur&&SRC!=='man'?[...why(r,new Date()),...wxWhy(r)]:[],tg=c&&SRC!=='auto'?Object.entries(c.tg):[],tp=r.ind?'':tip(r,st);
  const chrono=CH&&CH.r===r.id?`<p class="note cf" style="margin-top:10px"><b>Chrono en cours : ${chMin()} min.</b><button class="chip" data-chopen>Voir le chrono</button><button class="chip" data-ch="fin">Ma commande est prête</button></p>`
-  :mode!=='ro'&&!st.closed?`<p class="cf" style="margin:10px 0 0"><button class="chip" data-ch="go">⏱ Chronométrer ma commande</button><span class="mut" style="font-size:13px">Il démarre quand tu dis s'il y a du monde. +15 points à partir de 2 min.</span></p>`:'';
+  :'';   /* chrono mis en pause : on demande juste en combien de temps la commande a été servie */
  const extras=mine&&DETOK.has(mine.r+mine.ts)?detDone(mine):mine?`<div class="note"><b>Merci, ton info est ${mode==='local'?'gardée sur cet appareil (mode test local)':'en ligne pour tout le monde'}.</b> Tu pourras en redonner une dans 5 min.${otherZ(r)}${shareNow()}
   <div style="margin-top:10px;font-weight:700">Un détail en plus ? <span class="mut" style="font-weight:400">(facultatif)</span></div>
   <div class="chips">${Object.entries(TAGS).filter(([k])=>k!=='dr'||r.dr).map(([k,v])=>`<button class="chip" data-tg="${k}" aria-pressed="${mine.tg.includes(k)}">${v}</button>`).join('')}</div>
   <div style="font-weight:700">👥 La file : combien de personnes devant toi ?</div>
-  <div class="chips">${['0 à 2','3 à 6','7 à 12','13 ou plus'].map((t,i)=>`<button class="chip" data-q="${i+1}" aria-pressed="${mine.q===i+1}">${t}</button>`).join('')}</div>
-  ${mine.w>0?'':`<div style="font-weight:700">⏱ Ta commande : combien de temps pour être servi ?</div>
+  <div class="chips">${['0 à 2','3 à 6','7 à 12','13 à 20','21 à 30','31 à 50','plus de 50'].map((t,i)=>`<button class="chip" data-q="${i+1}" aria-pressed="${mine.q===i+1}">${t}</button>`).join('')}</div>
+  ${mine.w>0?'':`<div style="font-weight:700">⏱ Ta commande a été servie en combien de temps ?</div>
   <div class="chips">${['moins de 3 min','3 à 6 min','6 à 10 min','10 à 15 min','plus de 15 min'].map((t,i)=>`<button class="chip" data-d="${i+1}" aria-pressed="${mine.d===i+1}">${t}</button>`).join('')}</div>`}
   <div style="font-weight:700">Combien de personnes à peu près dans le resto ?</div>
   <div class="chips" style="margin-bottom:0">${PB.slice(1).map((p,i)=>`<button class="chip" data-pb="${i+1}" aria-pressed="${mine.p===i+1}">${p[0]}</button>`).join('')}</div>
@@ -1212,7 +1212,7 @@ setInterval(meteo,30*60e3);
 /* envoi */
 let busy=false;
 /* les données partagées ne sont pas fiables par défaut : on ne garde que les champs attendus */
-const clean0=(x,id)=>x&&typeof x.r==='string'&&byId[x.r]&&[1,2,3].includes(x.l)&&typeof x.ts==='number'&&x.ts<=Date.now()+60e3?{r:x.r,l:x.l,z:x.z==='drive'?'drive':'salle',ts:x.ts,u:typeof x.u==='string'?x.u:'',tg:Array.isArray(x.tg)?x.tg.filter(k=>typeof k==='string'&&TAGS[k]).slice(0,6):[],p:[1,2,3,4,5].includes(x.p)?x.p:0,g:[-1,1].includes(x.g)?x.g:0,w:x.w>0&&x.w<=90?Math.round(x.w):0,q:[1,2,3,4].includes(x.q)?x.q:0,d:[1,2,3,4,5].includes(x.d)?x.d:0,c:Number.isInteger(x.c)&&x.c>0&&x.c<=300?x.c:0,sk:SKOK(x.sk)?x.sk:'',_id:id}:null;
+const clean0=(x,id)=>x&&typeof x.r==='string'&&byId[x.r]&&[1,2,3].includes(x.l)&&typeof x.ts==='number'&&x.ts<=Date.now()+60e3?{r:x.r,l:x.l,z:x.z==='drive'?'drive':'salle',ts:x.ts,u:typeof x.u==='string'?x.u:'',tg:Array.isArray(x.tg)?x.tg.filter(k=>typeof k==='string'&&TAGS[k]).slice(0,6):[],p:[1,2,3,4,5].includes(x.p)?x.p:0,g:[-1,1].includes(x.g)?x.g:0,w:x.w>0&&x.w<=90?Math.round(x.w):0,q:[1,2,3,4,5,6,7].includes(x.q)?x.q:0,d:[1,2,3,4,5].includes(x.d)?x.d:0,c:Number.isInteger(x.c)&&x.c>0&&x.c<=300?x.c:0,sk:SKOK(x.sk)?x.sk:'',_id:id}:null;
 const RAWZ=new Map();let ZPEND=[];
 const clean=(x,id)=>{if(x&&typeof x.r==='string'&&!byId[x.r]&&/^z[nwr]\d{1,12}$/.test(x.r)&&typeof x.ts==='number'&&Date.now()-x.ts<3*3600e3)RAWZ.set(id||x.r+x.ts,[x,id]);return clean0(x,id)};
 function zFlush(){const now=Date.now(),add=[];for(const [k,[x,id]] of RAWZ){if(now-x.ts>3*3600e3){RAWZ.delete(k);continue}if(byId[x.r]){RAWZ.delete(k);const c=clean0(x,id);if(c)add.push(c)}}
@@ -1251,7 +1251,7 @@ async function gateOk(lat,lon){if(!meFresh()){const a=await posAsk();if(a==='x')
  if(g.left>0){noPosAdd();return true}
  toast('Sans ta position, c\'est 2 infos par jour. Active ta position sur place pour continuer.');return false}
 async function send(l,r=sel,extra){if(!r||busy)return;if(mode==='db'&&limWait('f'))return;busy=true;const gk=await gateOk(r.lat,r.lon);if(!gk){busy=false;if(view==='detail')renderDetail();return}const zz=r===sel?zone:'salle';if(mode==='db'&&limResto(r.id+(zz==='drive'?'_d':''))){busy=false;return}const doc={v:4,r:r.id,l,z:zz,ts:Date.now(),u:mode==='db'?await codeU():'moi',tg:[],p:0,g:geoFlag(r),w:0,q:0,c:0,...extra};if(SKOK(SHOP.eq.dot))doc.sk=SHOP.eq.dot;if(r.d)doc.dp=String(r.d).slice(0,3);
- const flash=!reports.some(x=>x.r===r.id&&Date.now()-x.ts<WIN);let nid=null;try{if(mode==='db'){nid=await dbAdd('reports',doc,'f',gateOf(r.lat,r.lon).ok?r:null);zoneAdd(r.d)}else{reports.push(clean(doc));saveLocal()}const np=ptsDay('ff')>=PTS_FF,gp=np?0:ptsCap(ptsOf(doc));addPts(gp);moiLog({t:'ff',r:r.id,c:r.city,ts:doc.ts,g:doc.g,w:doc.w,f:flash?1:0,l:doc.l,...(np?{np:1}:{})});toast(`Merci ! ${np?`Limite du jour atteinte (${PTS_FF} infos), pas de points cette fois.`:gp?`+${gp} points.`:`Tu as déjà gagné ${PTS_JOUR} points aujourd'hui avec tes infos, reviens demain.`} ${nomR(r)} : ${LV[l].n}${doc.w?` (⏱ commande en ${doc.w} min)`:''}`);window.NX&&NX('signal',{c:LV[l].c});if(doc.g!==-1&&!doc.w)chBegin(r,doc,nid)}
+ const flash=!reports.some(x=>x.r===r.id&&Date.now()-x.ts<WIN);let nid=null;try{if(mode==='db'){nid=await dbAdd('reports',doc,'f',gateOf(r.lat,r.lon).ok?r:null);zoneAdd(r.d)}else{reports.push(clean(doc));saveLocal()}const np=ptsDay('ff')>=PTS_FF,gp=np?0:ptsCap(ptsOf(doc));addPts(gp);moiLog({t:'ff',r:r.id,c:r.city,ts:doc.ts,g:doc.g,w:doc.w,f:flash?1:0,l:doc.l,...(np?{np:1}:{})});toast(`Merci ! ${np?`Limite du jour atteinte (${PTS_FF} infos), pas de points cette fois.`:gp?`+${gp} points.`:`Tu as déjà gagné ${PTS_JOUR} points aujourd'hui avec tes infos, reviens demain.`} ${nomR(r)} : ${LV[l].n}${doc.w?` (⏱ commande en ${doc.w} min)`:''}`);window.NX&&NX('signal',{c:LV[l].c})}
  catch(e){if(e&&e.code==='invalid_argument'){mode='ro'}toast(e&&e.code==='narabu-max'?'Tu as déjà donné 40 infos aujourd\'hui, merci ! Reviens demain.':e&&e.code==='narabu-tp'?'Info refusée : ta dernière info sur place était dans une autre ville il y a trop peu de temps. Si tu viens vraiment d\'arriver, réessaie un peu plus tard.':e&&e.code==='quota_exceeded'?'Base pleine, info non envoyée.':e&&e.code==='permission-denied'?'Info refusée : attends quelques secondes et réessaie.':'Info non envoyée, réessaie.')}
  busy=false;refresh()}
 /* détail facultatif ajouté à sa propre info (tags, nombre de personnes) */
@@ -1472,8 +1472,8 @@ const FAQ=[
  ['burger or trophee rare numero numerote 100 cent dore','C\'est quoi le Burger d\'Or ?','Le trophée le plus rare de Narabu : 100 exemplaires numérotés, à vie. Il faut avoir donné des infos sur 6 mois différents et gagné 3 000 points vérifiés (seulement les points des infos). Il ne s\'achète pas. Ta progression est dans Profil, onglet Badges.'],
  ['vehicule vehicules trottinette skate velo caddie scooter soucoupe point bleu ma position icone','Mon véhicule, ça sert à quoi ?','Il remplace ton point bleu sur la carte quand ta position est activée, et se retourne dans le sens où tu marches. Toi seul le vois. Choisis-le dans Profil, onglet Personnaliser. D\'autres se débloquent dans la Boutique.'],
  ['persos petits bonhommes personnages sur les restos autres gens voir apparait','C\'est quoi les petits persos sur les restos ?','Ce sont les persos des gens qui ont donné une info sur ce resto depuis moins d\'1 h 30. Pas de pseudo, pas de position : juste le perso. Le tien s\'affiche quand tu donnes une info.'],
- ['chrono chronometre attente commande prete temps minutes','À quoi sert le chrono ?','Après ton info, lance le chrono quand tu commandes et arrête-le quand tu es servi. C\'est la mesure la plus précise du temps d\'attente, et elle rapporte plus de points. Le temps est vérifié avec l\'heure du serveur.'],
- ['point points gagner gagne niveau combien limite','Comment gagner des points ?','Une info = 10 points, plus si tu es sur place ou si tu chronomètres. Chaque badge rapporte 25 points et chaque défi de la semaine 30 points. Tes infos rapportent au maximum 80 points par jour (12 infos fast-food maximum).'],
+ ['chrono chronometre attente commande prete temps minutes','À quoi sert le chrono ?','Le chrono est en pause pour l\'instant. Après ton info, dis simplement en combien de temps ta commande a été servie : ça rapporte 5 points et ça s\'affiche à côté du resto pour tout le monde.'],
+ ['point points gagner gagne niveau combien limite','Comment gagner des points ?','Une info = 10 points, plus si tu es sur place ou si tu donnes le temps de ta commande. Chaque badge rapporte 25 points et chaque défi de la semaine 30 points. Tes infos rapportent au maximum 80 points par jour (12 infos fast-food maximum).'],
  ['depenser boutique acheter perso personnage cadre couleur effet personnaliser equiper','À quoi servent les points ?','Dans la Boutique, tu débloques des persos (ils apparaissent sur le resto quand tu donnes une info), des cadres de pseudo, des couleurs et des effets. Tu les équipes ensuite dans Personnaliser. Dépenser des points ne fait pas baisser ton niveau.'],
  ['pseudo nom changer modifier','Comment changer mon pseudo ?','Dans la Boutique, partie « Ton pseudo » : choisis un mot dans chaque liste (130 points le changement). Les autres le voient d\'ici une heure.'],
  ['gardien couronne resto classement','C\'est quoi un Gardien ?','Chaque fast-food a son Gardien : la personne qui a donné le plus d\'infos fiables sur ce resto ce mois-ci. Les infos sur place et les attentes chronométrées comptent le plus. Le classement repart de zéro chaque mois.'],

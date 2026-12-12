@@ -72,7 +72,7 @@ function profile(r){const [sch,uni,sta,shop,night,tour,work,,hw]=r.f,o=[];
 const BL=[0,.18,.56,.92];   /* niveau signalé (1 calme, 2 du monde, 3 blindé) -> remplissage */
 const PB=[null,['moins de 10',5],['10 à 25',17],['25 à 50',37],['50 à 80',65],['plus de 80',95]];
 /* personnes devant soi dans la file : 0 à 2, 3 à 6, 7 à 12, 13 ou plus */
-const BQ=[0,.15,.45,.75,1];
+const BQ=[0,.15,.45,.75,1,1.05,1.1,1.15];
 /* attente chronométrée en minutes -> remplissage (5 min = début de « du monde », 15 min = début de « blindé ») */
 const bWait=w=>w<=5?.1+.32*w/5:w<=15?.42+.4*(w-5)/10:Math.min(1.05,.82+.23*(w-15)/10);
 const lvWait=w=>w<5?1:w<15?2:3;
@@ -80,7 +80,8 @@ const lvWait=w=>w<5?1:w<15?2:3;
 const DMID=[0,2,4.5,8,12.5,18];
 /* valeur d'une info, de la plus précise à la moins précise : attente chronométrée, sinon niveau + file, sinon niveau seul.
    Les détails ajustent : service lent, peu de personnel, bornes prises ou gros groupe = plus d'attente */
-const bRep=x=>{if(x.w>0)return bWait(x.w);let b=x.q>0?(BL[x.l]+BQ[x.q])/2:BL[x.l];const t=x.tg||[];b+=.07*t.filter(k=>k==='le'||k==='pe'||k==='bo'||k==='gr').length;if(t.includes('pl'))b=Math.max(b,.8);if(x.d>0&&DMID[x.d])b=(b+bWait(DMID[x.d]))/2;return Math.min(1.05,b)};
+const bRep=x=>{if(x.w>0)return bWait(x.w);let b=x.q>0?(BL[x.l]+BQ[x.q])/2:BL[x.l];const t=x.tg||[];b+=.07*t.filter(k=>k==='le'||k==='pe'||k==='bo'||k==='gr').length;if(t.includes('pl'))b=Math.max(b,.8);if(x.d>0&&DMID[x.d])b=(b+bWait(DMID[x.d]))/2;if(x.q>=4)b=Math.max(b,.82+(x.q-4)*.05);   /* 13 personnes ou plus dans la file : c'est blindé, quel que soit le reste */
+ return Math.min(1.05,b)};
 /* poids d'une info : confirmée sur place, position inconnue, ou donnée de loin ; une attente chronométrée compte 1,5 fois plus */
 const wG=x=>(x.g===1?1.3:x.g===-1?.5:1)*(x.w>0?1.5:1);
 /* ===== points et classement (partagés entre le site et la mise à jour automatique) ===== */
