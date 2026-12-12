@@ -258,6 +258,13 @@
 "n": "Nouste Camp",
 "v": "Pau, Nouvelle-Aquitaine, France"
 },
+"21981": {
+"cap": 3500,
+"lat": null,
+"lon": null,
+"n": "Stade Didier Deschamps",
+"v": "Bayonne"
+},
 "23521": {
 "cap": 16700,
 "lat": 46.15806,
@@ -299,6 +306,27 @@
 "lon": 2.25278,
 "n": "Stade Jean-Bouin",
 "v": "Paris, France"
+},
+"24191": {
+"cap": 2164,
+"lat": 48.9126,
+"lon": 2.0815,
+"n": "Stade Municipal Georges Lefèvre",
+"v": "Saint-Germain-en-Laye, France"
+},
+"24193": {
+"cap": 0,
+"lat": null,
+"lon": null,
+"n": "Stade Sainte-Germaine",
+"v": "Le Bouscat, France"
+},
+"26090": {
+"cap": 8033,
+"lat": null,
+"lon": null,
+"n": "Stade des Antonins",
+"v": "Nîmes"
 },
 "26610": {
 "cap": 25000,
@@ -530,5 +558,12 @@
 "lon": 7.76472,
 "n": "Rhénus Sport",
 "v": "Strasbourg"
+},
+"32451": {
+"cap": 3600,
+"lat": null,
+"lon": null,
+"n": "Stade Paul Robbe",
+"v": "Pontarlier"
 }
 }
