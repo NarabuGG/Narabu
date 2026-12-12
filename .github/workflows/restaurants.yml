@@ -1,5 +1,6 @@
 # Une fois par semaine : met à jour la liste des restaurants (OpenStreetMap) pour l'onglet Restaurants,
-# et les fast-foods des enseignes qui ne sont que dans OpenStreetMap (data/osm-enseignes.json, lu par scripts/restos.py).
+# les fast-foods des enseignes qui ne sont que dans OpenStreetMap (data/osm-enseignes.json, lu par scripts/restos.py)
+# et les fast-foods indépendants et petites enseignes (data/ff/, onglet Fast-food).
 # Source : extraits OpenStreetMap de Geofabrik, région par région (France métropolitaine + outre-mer),
 # téléchargés 6 par 6 et filtrés avec osmium. (Overpass est trop souvent saturé pour toute la France.)
 # Le site est remis en ligne par la mise à jour horaire qui suit.
@@ -42,8 +43,10 @@ jobs:
           ls *.echec 2>/dev/null && { echo "Des régions manquent : on garde l'ancienne liste"; exit 1; } || true
       - run: MINI=20000 python3 scripts/restaurants.py /tmp/osm/*.geojsonseq
       - run: python3 scripts/enseignes_osm.py /tmp/osm/*.geojsonseq   # fast-foods des enseignes absentes des sites officiels (enseignes.js)
+      - continue-on-error: true   # si ça rate, on garde l'ancienne liste des indépendants sans bloquer le reste
+        run: MINI=5000 python3 scripts/independants.py /tmp/osm/*.geojsonseq   # fast-foods indépendants et petites enseignes (data/ff/)
       - run: |
           git config user.name "Narabu robot"
           git config user.email "actions@users.noreply.github.com"
-          git add -A data/rs data/osm-enseignes.json
+          git add -A data/rs data/ff data/osm-enseignes.json
           git diff --cached --quiet || (git commit -m "Mise à jour de la liste des restaurants" && git push)
