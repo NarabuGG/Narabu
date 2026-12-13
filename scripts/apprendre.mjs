@@ -43,8 +43,9 @@ const CORE = { m: 'bu', b: 'bu', k: 'po', q: 'bu', o: 'ta', f: 'bu', p: 'po', c:
 restos.forEach((o, i) => { parId[o[0] + o[10]] = { f: feat[i] || Array(12).fill(0), z: M.ZONE[o[7]] || null, dr: o[9], b: o[0], cat: CATB[o[0]] || CORE[o[0]] || null }; });
 // fast-foods indépendants et petites enseignes (data/ff/, OpenStreetMap) : leurs infos rapportent des points et comptent
 // dans les temps de commande, mais pas dans l'apprentissage (la carte ne fait pas d'estimation pour eux)
-const INDE = new Set();
-try { const dir = path.join(RACINE, 'data', 'ff'); for (const f of fs.readdirSync(dir)) if (f.endsWith('.json') && f !== 'index.json') for (const l of JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))) INDE.add('z' + l[0]); } catch (e) {}
+// boulangeries (data/bo/, et celles rangées comme fast-foods) : file et attente comptées sur leur propre échelle, et jamais dans « les plus rapides à servir »
+const INDE = new Set(), BAKE = new Set();
+for (const d of ['ff', 'bo']) try { const dir = path.join(RACINE, 'data', d); for (const f of fs.readdirSync(dir)) if (f.endsWith('.json') && f !== 'index.json') for (const l of JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))) { INDE.add('z' + l[0]); if (l[4] === 'bo') BAKE.add('z' + l[0]); } } catch (e) {}
 
 const maintenant = Date.now(), jusque = maintenant - ATTENTE;
 const PTS_JOUR = 12;                        // infos comptées au classement par personne et par jour (la base en accepte 40)
@@ -110,6 +111,7 @@ async function apprendre() {
   let hist; try { hist = lire('data/indes-historique.json'); } catch (e) { hist = {}; }
   if (!hist.r) hist = { maj: 0, r: {} };
   const QM = [0, 1, 4.5, 9.5, 16.5, 25.5, 40, 60], histDer = {};
+  const QMB = [0, 0, 2, 5.5, 10, 15], DMB = [0, 1, 3.5, 7.5, 12];   // boulangeries : 0, 1 à 3, 4 à 7, 8 à 12, plus de 12 personnes ; moins de 2, 2 à 5, 5 à 10, plus de 10 min
   const jourHeure = ts => { const d = new Date(new Date(ts).toLocaleString('en-US', { timeZone: 'Europe/Paris' })); return String(d.getDay()) + String(d.getHours()).padStart(2, '0'); };
   let prises = 0;
   for (const x of nouvelles) {
@@ -135,13 +137,13 @@ async function apprendre() {
       if (!histDer[cleH] || x.ts - histDer[cleH] >= 30 * 60e3) {
         histDer[cleH] = x.ts;
         const e = hist.r[x.r] || (hist.r[x.r] = { n: 0, l: [0, 0, 0], h: {}, der: 0 }), k = jourHeure(x.ts), s = e.h[k] || (e.h[k] = [0, 0, 0, 0, 0, 0]);
-        const mn = info.w || (info.d && M.DMID ? M.DMID[info.d] : 0);
+        const bk = BAKE.has(x.r), mn = bk ? (DMB[info.d] || 0) : info.w || (info.d && M.DMID ? M.DMID[info.d] : 0);
         e.n++; e.l[info.l - 1]++; e.der = Math.max(e.der, x.ts);
-        s[0]++; s[1] += info.l; if (info.q) { s[2]++; s[3] += QM[info.q]; } if (mn > 0) { s[4]++; s[5] += mn; }
+        s[0]++; s[1] += info.l; if (info.q && (!bk || info.q <= 5)) { s[2]++; s[3] += (bk ? QMB : QM)[info.q]; } if (mn > 0) { s[4]++; s[5] += mn; }
       }
     }
     prises++;
-    const minutes = info.w || (info.d && M.DMID ? M.DMID[info.d] : 0);      // chrono (le plus précis), sinon temps de commande donné
+    const minutes = BAKE.has(x.r) ? 0 : info.w || (info.d && M.DMID ? M.DMID[info.d] : 0);      // chrono (le plus précis), sinon temps de commande donné ; pas les boulangeries
     if (minutes > 0) { const pa = (info.w ? 1 : 0.6) * (douteux ? 0.2 : 1), h = new Date(x.ts).getHours(), e = att.r[x.r] || (att.r[x.r] = {}), s = e[h] || (e[h] = [0, 0]); s[0] += pa; s[1] += pa * minutes; }
     if (typeof x.u === 'string' && x.u.length > 5 && moisDe(x.ts) === rang.mois) {
       const cleU = x.u + '|' + x.r;
