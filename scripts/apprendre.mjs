@@ -73,7 +73,7 @@ async function apprendre() {
     if (lot.length < 1000) break;
     depuis = lot[lot.length - 1].ts;
   }
-  if (!nouvelles.length) { console.log('Aucune nouvelle info à apprendre.'); return; }
+  if (!nouvelles.length) { console.log('Aucune nouvelle info à apprendre.'); const su = suiviLire(); if (!su.ok) { await suiviReprise(su); suiviEcrire(su); } return; }
 
   // on atténue un peu l'ancien avant d'ajouter le nouveau
   const heures = appris.maj ? Math.max(0, (jusque - appris.maj) / 3600e3) : 0, k = Math.pow(OUBLI, heures);
@@ -99,16 +99,7 @@ async function apprendre() {
   const bizarre = new Set();
   // Burger d'Or : semaines avec des infos qui rapportent des points, et restos différents (empreintes, rien de lisible)
   const suivi = suiviLire();
-  if (!suivi.ok) {   // première fois : on reprend les infos encore gardées dans la base (60 jours), pour ne rien perdre depuis le lancement
-    let dep = maintenant - GARDE;
-    for (let tour = 0; tour < 40; tour++) {
-      const lot = await chercher([['GREATER_THAN', dep], ['LESS_THAN_OR_EQUAL', jusque]], 1000);
-      for (const x of lot) if (typeof x.u === 'string' && x.u.length > 5 && [1, 2, 3].includes(x.l) && x.g !== -1 && typeof x.ts === 'number' && (parId[x.r] || INDE.has(x.r))) suiviNoter(suivi, x);
-      if (lot.length < 1000) break;
-      dep = lot[lot.length - 1].ts;
-    }
-    suivi.ok = 1;
-  }
+  if (!suivi.ok) await suiviReprise(suivi);
   for (const x of nouvelles) {
     const m = minutesDe(x); if (!m) continue;
     const autres = nouvelles.filter(y => y !== x && y.r === x.r && (y.z || 'salle') === (x.z || 'salle') && y.u !== x.u && Math.abs(y.ts - x.ts) <= 30 * 60e3).map(minutesDe).filter(v => v > 0).sort((a, b) => a - b);
@@ -238,6 +229,17 @@ function suiviLire() { let s; try { s = lire('data/burgerdor-suivi.json'); } cat
   for (const [w, l] of Object.entries(s.s || {})) o.s[w] = new Set(l);
   for (const [m, pm] of Object.entries(s.r || {})) { o.r[m] = {}; for (const [h, l] of Object.entries(pm)) o.r[m][h] = new Set(l); }
   return o; }
+// première fois : on reprend les infos encore gardées dans la base (60 jours), pour ne rien perdre depuis le lancement
+async function suiviReprise(o) {
+  let dep = maintenant - GARDE;
+  for (let tour = 0; tour < 40; tour++) {
+    const lot = await chercher([['GREATER_THAN', dep], ['LESS_THAN_OR_EQUAL', jusque]], 1000);
+    for (const x of lot) if (typeof x.u === 'string' && x.u.length > 5 && [1, 2, 3].includes(x.l) && x.g !== -1 && typeof x.ts === 'number' && (parId[x.r] || INDE.has(x.r))) suiviNoter(o, x);
+    if (lot.length < 1000) break;
+    dep = lot[lot.length - 1].ts;
+  }
+  o.ok = 1;
+}
 function suiviNoter(o, x) { const h = crypto.createHash('sha256').update(x.u).digest('hex').slice(0, 10), w = lundiDe(x.ts), m = moisU(x.ts);
   (o.s[w] || (o.s[w] = new Set())).add(h);
   const pm = o.r[m] || (o.r[m] = {}); (pm[h] || (pm[h] = new Set())).add(crypto.createHash('sha256').update('r|' + x.r).digest('hex').slice(0, 8)); }
