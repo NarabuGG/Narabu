@@ -209,6 +209,13 @@
 "n": "Stade Marcel-Tribut",
 "v": "Dunkirk, Hauts-de-France, France"
 },
+"18726": {
+"cap": 2000,
+"lat": 45.83604,
+"lon": 4.77408,
+"n": "Stade Courtois-Fillot",
+"v": "Limonest"
+},
 "19167": {
 "cap": 11303,
 "lat": 47.65194,
@@ -251,6 +258,13 @@
 "n": "Stade du Hameau",
 "v": "Pau"
 },
+"21180": {
+"cap": 3000,
+"lat": 47.70448,
+"lon": -1.38338,
+"n": "Stade de la Ville en Bois",
+"v": "Châteaubriant, Loire-Atlantique"
+},
 "21678": {
 "cap": 4031,
 "lat": 43.30767,
@@ -264,6 +278,20 @@
 "lon": null,
 "n": "Stade Didier Deschamps",
 "v": "Bayonne"
+},
+"22032": {
+"cap": 1000,
+"lat": null,
+"lon": null,
+"n": "Stade Pen Ar Guéar",
+"v": "Milizac-Guipronvel"
+},
+"22615": {
+"cap": 1800,
+"lat": 47.88583,
+"lon": 1.87607,
+"n": "Stade du Grand Clos",
+"v": "Saint-Pryvé-Saint-Mesmin"
 },
 "23521": {
 "cap": 16700,
@@ -307,6 +335,13 @@
 "n": "Stade Jean-Bouin",
 "v": "Paris, France"
 },
+"23550": {
+"cap": 3000,
+"lat": null,
+"lon": null,
+"n": "Stade Robert Sayer",
+"v": "Capavenir-Vosges"
+},
 "24191": {
 "cap": 2164,
 "lat": 48.9126,
@@ -334,6 +369,27 @@
 "lon": 0.22129,
 "n": "Stade Marie-Marvingt",
 "v": "Le Mans"
+},
+"26745": {
+"cap": 15000,
+"lat": 48.93145,
+"lon": 2.24961,
+"n": "Stade Olympique Yves-du-Manoir",
+"v": "Colombes, France"
+},
+"26748": {
+"cap": 4550,
+"lat": 49.17917,
+"lon": 2.23167,
+"n": "Stade Walter Luzi",
+"v": "Chambly"
+},
+"26850": {
+"cap": 21029,
+"lat": 49.24667,
+"lon": 4.025,
+"n": "Stade Auguste Delaune",
+"v": "Reims, France"
 },
 "27345": {
 "cap": 67394,
@@ -559,11 +615,25 @@
 "n": "Rhénus Sport",
 "v": "Strasbourg"
 },
+"32409": {
+"cap": 1500,
+"lat": null,
+"lon": null,
+"n": "Stade René Guillou",
+"v": "Lannion"
+},
 "32451": {
 "cap": 3600,
 "lat": null,
 "lon": null,
 "n": "Stade Paul Robbe",
 "v": "Pontarlier"
+},
+"32467": {
+"cap": 1500,
+"lat": null,
+"lon": null,
+"n": "Stade Raphaël Giraux",
+"v": "Cosne-Cours-sur-Loire"
 }
 }
