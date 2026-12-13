@@ -1151,8 +1151,8 @@ $('panel').addEventListener('click',e=>{const t=e.target;
 /* ===== position, météo (uniquement sur le vrai site : la page claude.ai n'y a pas droit) ===== */
 const distM=(a,b,c,d)=>Math.hypot((d-b)*Math.PI/180*Math.cos((a+c)/2*Math.PI/180),(c-a)*Math.PI/180)*6371000;
 const meFresh=()=>ME&&Date.now()-ME.ts<3*60e3;
-/* 1 = info donnée sur place (à moins de 200 m), -1 = donnée de loin (plus de 500 m), 0 = position inconnue */
-const geoFlag=r=>{if(!meFresh())return 0;const d=distM(ME.lat,ME.lon,r.lat,r.lon);return d<=200?1:d>500?-1:0};
+/* 1 = info donnée sur place (à moins de 50 m, voir gateR), -1 = donnée de loin (plus de 500 m), 0 = position inconnue */
+const geoFlag=r=>{if(!meFresh())return 0;const d=distM(ME.lat,ME.lon,r.lat,r.lon);return d<=gateR()?1:d>500?-1:0};
 function setMe(p){const pv=ME;ME={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||0,ts:Date.now()};
  if(!meMk){const el=document.createElement('div');el.className='me';meMk=new maplibregl.Marker({element:el}).setLngLat([ME.lon,ME.lat]).addTo(map);skinMe()}else meMk.setLngLat([ME.lon,ME.lat]);
  if(pv&&meMk){const dx=(ME.lon-pv.lon)*Math.cos(ME.lat*Math.PI/180)*111320;if(Math.abs(dx)>4)meMk.getElement().classList.toggle('gauche',dx<0)}
@@ -1191,7 +1191,7 @@ function geoOn(){navigator.geolocation.getCurrentPosition(p=>{GEO='granted';setM
 const geoCard=()=>ME||GEO!=='prompt'||mode==='ro'||!CFG.position||ART||store.get('narabu-geo-x')?'':
  `<div class="geoc"><div class="nt"><b>📍 Donne l'info en 1 clic</b><button class="nx" data-gx aria-label="Masquer">×</button></div><p>Active ta position : quand tu es dans un fast-food, Narabu te demande s'il y a du monde. Un clic et c'est partagé avec tout le monde.</p><button class="geob" data-geo>Activer ma position</button><p class="mut" style="font-size:12px;margin:6px 0 0">Ta position reste sur ton téléphone, elle n'est jamais envoyée.</p></div>`;
 function nearest(){if(!meFresh())return null;let best=null,bd=1e9;for(const r of R){if(Math.abs(r.lat-ME.lat)>.003||Math.abs(r.lon-ME.lon)>.005)continue;const d=distM(ME.lat,ME.lon,r.lat,r.lon);if(d<bd){bd=d;best=r}}
- return best&&bd<=Math.max(90,Math.min(ME.acc,150))?best:null}
+ return best&&bd<=gateR()?best:null}
 /* si tu es dans un resto, l'appli te pose la question : 1 clic et c'est envoyé */
 function nearPrompt(){const el=$('near'),r=nearest();
  if(!r||asked[r.id]||r.st.closed||mode==='ro'||reports.some(x=>x.r===r.id&&(x.u===(uid||'moi')||(myU&&x.u===myU))&&Date.now()-x.ts<20*60e3)){el.style.display='none';return hint()}
@@ -1223,17 +1223,19 @@ function zFlush(){const now=Date.now(),add=[];for(const [k,[x,id]] of RAWZ){if(n
  ZPEND=ZPEND.filter(x=>now-x.ts<3*3600e3);if(!add.length)return;
  if(typeof ZON!=='undefined'&&ZON&&!ZOFF){ZPEND.push(...add);zoneMerge()}else{const ids=new Set(reports.map(x=>x._id||x.r+x.ts));for(const c of add)if(!ids.has(c._id||c.r+c.ts))reports.push(c)}}
 const SKOK=k=>typeof k==='string'&&/^dotP[a-z]{1,10}$/.test(k);
-/* ===== infos seulement près du resto : à moins de 200 m, ou 2 infos par jour sans position.
+/* ===== infos seulement près du resto : à moins de 50 m (jusqu'à 75 m si le GPS est imprécis), ou 2 infos par jour sans position.
    Vérifié dans le téléphone (la base ne peut pas connaître la vraie position) : ça bloque les abus du quotidien. ===== */
-const GATE=200,NOPOS=2;
+const GATE=50,GTOL=25,NOPOS=2;
+/* rayon accepté : 50 m, plus la moitié de l'imprécision du GPS (au plus 25 m) : dans un centre commercial le GPS se trompe souvent de 20 à 50 m */
+const gateR=()=>GATE+Math.min(GTOL,Math.max(0,(ME&&ME.acc)||0)*.5);
 const dayKey=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
 const noPosN=()=>{try{const o=JSON.parse(store.get('narabu-nopos')||'{}');return o.d===dayKey()?(o.n||0):0}catch(e){return 0}};
 const noPosAdd=()=>store.set('narabu-nopos',JSON.stringify({d:dayKey(),n:noPosN()+1}));
-const gateOf=(lat,lon)=>{if(meFresh()){const d=distM(ME.lat,ME.lon,lat,lon);return d<=GATE?{ok:1}:{far:d}}return{left:Math.max(0,NOPOS-noPosN())}};
+const gateOf=(lat,lon)=>{if(meFresh()){const d=distM(ME.lat,ME.lon,lat,lon);return d<=gateR()?{ok:1}:{far:d}}return{left:Math.max(0,NOPOS-noPosN())}};
 const gateCan=(lat,lon)=>{const g=gateOf(lat,lon);return !!(g.ok||g.left>0)};
 const geoUse=()=>!!(CFG.position&&!ART&&navigator.geolocation);
 function gateNote(lat,lon){if(mode==='ro')return'';const g=gateOf(lat,lon);if(g.ok)return'';
- if(g.far)return `<p class="note gate">📍 Tu es à ${dTxt(g.far)}. Pour donner ton info, il faut être à moins de 200 m de ce resto.</p>`;
+ if(g.far)return `<p class="note gate">📍 Tu es à ${dTxt(g.far)}. Pour donner ton info, il faut être à moins de 50 m de ce resto.</p>`;
  return `<p class="note gate">${g.left?`Sans ta position : encore <b>${g.left} info${g.left>1?'s':''}</b> aujourd'hui.`:'Sans ta position, tu as déjà donné tes 2 infos du jour.'}${geoUse()?' Active ta position pour en donner sans limite quand tu es sur place. <button class="chip" data-gate-me style="margin-top:8px">Activer ma position</button>':''}</p>`}
 const getPos=()=>new Promise(res=>{if(!geoUse())return res(false);navigator.geolocation.getCurrentPosition(p=>{setMe(p);res(true)},()=>res(false),{enableHighAccuracy:true,timeout:8000,maximumAge:60e3})});
 /* avant d'envoyer sans position : une fenêtre explique pourquoi la vérifier (elle passe avant la fenêtre du navigateur).
@@ -1251,7 +1253,7 @@ function posAsk(){return new Promise(async res=>{if(!geoUse())return res('non');
  const f=d.querySelector('[data-pa=oui]')||d.querySelector('[data-pa=non]')||d.querySelector('[data-pa=x]');if(f)f.focus()})}
 async function gateOk(lat,lon){if(!meFresh()){const a=await posAsk();if(a==='x')return false;if(a==='oui')await getPos()}const g=gateOf(lat,lon);
  if(g.ok)return true;
- if(g.far){toast(`Tu es à ${dTxt(g.far)} : il faut être à moins de 200 m pour donner ton info.`);return false}
+ if(g.far){toast(`Tu es à ${dTxt(g.far)} : il faut être à moins de 50 m pour donner ton info.`);return false}
  if(g.left>0){noPosAdd();return true}
  toast('Sans ta position, c\'est 2 infos par jour. Active ta position sur place pour continuer.');return false}
 async function send(l,r=sel,extra){if(!r||busy)return;if(mode==='db'&&limWait('f'))return;busy=true;const gk=await gateOk(r.lat,r.lon);if(!gk){busy=false;if(view==='detail')renderDetail();return}const zz=r===sel?zone:'salle';if(mode==='db'&&limResto(r.id+(zz==='drive'?'_d':''))){busy=false;return}const doc={v:4,r:r.id,l,z:zz,ts:Date.now(),u:mode==='db'?await codeU():'moi',tg:[],p:0,g:geoFlag(r),w:0,q:0,c:0,...extra};if(SKOK(SHOP.eq.dot))doc.sk=SHOP.eq.dot;if(r.d)doc.dp=String(r.d).slice(0,3);
@@ -1380,6 +1382,7 @@ function profView(){
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2026-12-13',t:'Infos plus fiables : 50 m',p:'Pour donner une info avec ta position, il faut maintenant être à moins de 50 m du resto (jusqu\'à 75 m si le GPS de ton téléphone est imprécis, par exemple dans un centre commercial). Fini les infos données pour le resto d\'à côté.'},
  {d:'2026-12-13',t:'Plus de 26 000 fast-foods en plus',p:'Kebabs, tacos, pizzas à emporter, snacks : les fast-foods indépendants et les petites enseignes sont maintenant sur la carte, partout en France. Zoome sur ton quartier pour les voir. Pas d\'estimation pour eux : c\'est toi qui dis s\'il y a la queue, et ça rapporte des points comme pour les grandes enseignes. Pour ne voir que les grandes enseignes : Filtres, puis Indépendants.'},
  {d:'2026-12-12',t:'Plus précis et plus pratique',p:'Dis combien de personnes il y a devant toi, jusqu\'à « plus de 50 », puis en combien de temps ta commande a été servie : la file et le temps de commande s\'affichent séparément sur la fiche. La carte s\'ouvre directement là où tu es quand ta localisation est activée. Et une idée ou un bug ? Menu, puis « Donner mon avis ».'},
  {d:'2026-12-06',t:'Servi vite ou pas',p:'Un petit chrono à côté du resto quand quelqu\'un a donné le temps de sa commande, et sous la carte la liste des plus rapides à servir autour de toi. Même vide, un resto peut être lent : maintenant tu le vois.'},
@@ -1473,7 +1476,7 @@ function setView(){return pgHead('Paramètres')
 const FAQ=[
  ['couleur vert orange rouge gris pale plein epingle signifie veut dire','Que veulent dire les couleurs ?','Vert = calme, orange = du monde, rouge = blindé, gris = fermé ou pas d\'info. Couleur pâle = estimation automatique. Couleur pleine = confirmé par quelqu\'un sur place.'],
  ['estimation estime estimee calcul comment fiable automatique','D\'où vient l\'estimation ?','Quand personne n\'a donné d\'info, Narabu estime selon l\'heure, le jour et le type de resto (et la météo quand elle est dispo). Dès que quelqu\'un sur place donne une info, elle passe devant l\'estimation.'],
- ['info donner dire signaler monde attente combien temps dure distance metres 200','Comment donner une info ?','Ouvre la fiche du resto et dis s\'il y a du monde en 1 clic. Il faut être à moins de 200 m du resto. Ton info s\'affiche pour tout le monde et compte pendant 1 h 30.'],
+ ['info donner dire signaler monde attente combien temps dure distance metres 50','Comment donner une info ?','Ouvre la fiche du resto et dis s\'il y a du monde en 1 clic. Il faut être à moins de 50 m du resto (75 m au maximum si ton GPS est imprécis). Ton info s\'affiche pour tout le monde et compte pendant 1 h 30.'],
  ['commande rapide rapides servi servis vite temps chrono lent lente preparation plateau','Comment voir où on est servi vite ?','Le petit chrono à côté d\'un resto, c\'est le temps de commande donné par les gens depuis moins d\'1 h 30. Sous la carte, « Les plus rapides à servir » classe les restos autour de toi. Quand tu as ton plateau, dis combien ça a mis : c\'est ce qui fait marcher la liste.'],
  ['burger or trophee rare numero numerote 100 cent dore','C\'est quoi le Burger d\'Or ?','Le trophée le plus rare de Narabu : 100 exemplaires numérotés, à vie. Il faut avoir donné des infos sur 6 mois différents et gagné 3 000 points vérifiés (seulement les points des infos). Il ne s\'achète pas. Ta progression est dans Profil, onglet Badges.'],
  ['vehicule vehicules trottinette skate velo caddie scooter soucoupe point bleu ma position icone','Mon véhicule, ça sert à quoi ?','Il remplace ton point bleu sur la carte quand ta position est activée, et se retourne dans le sens où tu marches. Toi seul le vois. Choisis-le dans Profil, onglet Personnaliser. D\'autres se débloquent dans la Boutique.'],
@@ -2308,7 +2311,7 @@ const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='M
 /* bandeau « heure du rush » dans l'appli (11 h 45-13 h 30, 18 h 45-21 h), fermable pour le créneau */
 function rushBox(){if(ART)return'';const d=new Date(),m=d.getHours()*60+d.getMinutes(),slot=m>=705&&m<=810?'midi':m>=1125&&m<=1260?'soir':'';if(!slot)return'';
  const k=d.toISOString().slice(0,10)+slot;if(store.get('narabu-rush-x')===k)return'';const nb=$('near');if(nb&&nb.style.display==='block')return'';
- let r=null;if(ME&&meFresh()){const l=R.filter(visible).map(x=>[x,dOf(x)]).filter(x=>x[1]<=300).sort((a,b)=>a[1]-b[1]);if(l.length)r=l[0][0]}
+ let r=null;if(ME&&meFresh()){const l=R.filter(visible).map(x=>[x,dOf(x)]).filter(x=>x[1]<=gateR()).sort((a,b)=>a[1]-b[1]);if(l.length)r=l[0][0]}
  return `<div class="rush"><button class="nx" data-rushx="${k}" aria-label="Fermer">×</button><b>🍔 C'est le rush ${slot==='midi'?'de midi':'du soir'} !</b><p>Tu es dans un fast-food ? Dis-nous s'il y a du monde, ça aide tout le monde.</p>${r?`<button class="chip" data-r="${r.id}">Donner l'info : ${esc(nomR(r))}</button>`:`<button class="chip" data-rushq>Trouver mon resto</button>`}</div>`}
 /* « installer » proposé dans l'accueil à partir de la 3e journée de visite, fermable pour de bon */
 function instCard(){if(ART||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||store.get('narabu-inst-x'))return'';
