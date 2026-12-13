@@ -97,6 +97,18 @@ async function apprendre() {
   // minutes données pour chaque info (chrono vérifié, sinon temps de commande), pour comparer avec les autres au même moment
   const minutesDe = x => { const w = chronoOk(x) ? x.w : 0; return w || (x.w > 0 && x.w <= 90 ? x.w : 0) || ([1, 2, 3, 4, 5].includes(x.d) && M.DMID ? M.DMID[x.d] : 0); };
   const bizarre = new Set();
+  // Burger d'Or : semaines avec des infos qui rapportent des points, et restos différents (empreintes, rien de lisible)
+  const suivi = suiviLire();
+  if (!suivi.ok) {   // première fois : on reprend les infos encore gardées dans la base (60 jours), pour ne rien perdre depuis le lancement
+    let dep = maintenant - GARDE;
+    for (let tour = 0; tour < 40; tour++) {
+      const lot = await chercher([['GREATER_THAN', dep], ['LESS_THAN_OR_EQUAL', jusque]], 1000);
+      for (const x of lot) if (typeof x.u === 'string' && x.u.length > 5 && [1, 2, 3].includes(x.l) && x.g !== -1 && typeof x.ts === 'number' && (parId[x.r] || INDE.has(x.r))) suiviNoter(suivi, x);
+      if (lot.length < 1000) break;
+      dep = lot[lot.length - 1].ts;
+    }
+    suivi.ok = 1;
+  }
   for (const x of nouvelles) {
     const m = minutesDe(x); if (!m) continue;
     const autres = nouvelles.filter(y => y !== x && y.r === x.r && (y.z || 'salle') === (x.z || 'salle') && y.u !== x.u && Math.abs(y.ts - x.ts) <= 30 * 60e3).map(minutesDe).filter(v => v > 0).sort((a, b) => a - b);
@@ -152,6 +164,7 @@ async function apprendre() {
         dernier[cleU] = x.ts; parJour[cleJ] = (parJour[cleJ] || 0) + 1;
         const h = crypto.createHash('sha256').update(x.u).digest('hex').slice(0, 10);   // l'identifiant n'est jamais publié, seulement cette empreinte
         rang.pts[h] = (rang.pts[h] || 0) + M.ptsOf(infoPts);
+        suiviNoter(suivi, x);
         if (info.g !== -1) { const gp = rang.gp || (rang.gp = {}), pr = gp[x.r] || (gp[x.r] = {}); pr[h] = (pr[h] || 0) + M.ptsOf(infoPts); }
       }
     }
@@ -168,6 +181,7 @@ async function apprendre() {
   gardiens(rang);
   ecrire('data/classement.json', rang);
   ecrire('data/fiabilite.json', fia);
+  suiviEcrire(suivi);
   // archive des points vérifiés de chaque mois (mêmes empreintes que le classement) : sert à vérifier les achats visibles par tous
   let arch; try { arch = lire('data/points.json'); } catch (e) { arch = {}; }
   arch[rang.mois] = rang.pts; ecrire('data/points.json', arch);
@@ -211,22 +225,43 @@ async function noms() {
   console.log(`${Object.keys(n).length} pseudo(s) choisi(s) dans la boutique.`);
 }
 
-// Burger d'Or : trophée numéroté, 100 au maximum. Il faut des points vérifiés sur 6 mois différents et 3 000 points vérifiés
-// au total (seulement les points des infos, comptés ici). Il ne s'achète pas. La liste, dans l'ordre d'obtention (= numéro),
+// Burger d'Or : trophée numéroté, 100 au maximum. Règles du 13/12/2026 : des infos 26 semaines d'affilée (2 semaines ratées
+// autorisées, les « jokers »), 10 000 points vérifiés au total (seulement les points des infos) et des infos sur 30 restos différents. Il ne s'achète pas. La liste, dans l'ordre d'obtention (= numéro),
 // est gardée dans data/burgerdor.json sous une empreinte fixe du compte : le numéro reste à vie.
 // Dans le classement, il s'affiche sous le code du mois du compte (comme les pseudos), donc rien de lisible n'est publié.
-const BO_MOIS = 6, BO_PTS = 3000, BO_MAX = 100;
+const BO_SEM = 26, BO_JOKERS = 2, BO_PTS = 10000, BO_RESTOS = 30, BO_MAX = 100;
+// semaine = son lundi (heure de Paris) ; mois = celui du code de la personne (UTC, « 2026-12 » écrit « 2026-12 » sans zéro : « 2026-1 »)
+const lundiDe = ts => { const p = new Date(new Date(ts).toLocaleString('en-US', { timeZone: 'Europe/Paris' })); p.setDate(p.getDate() - (p.getDay() + 6) % 7); return `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, '0')}-${String(p.getDate()).padStart(2, '0')}`; };
+const moisU = ts => { const d = new Date(ts); return d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1); };
+const moisDeSemaine = w => { const [y, m, d] = w.split('-').map(Number), s = new Set(); for (let i = -1; i <= 7; i++) s.add(moisU(Date.UTC(y, m - 1, d + i))); return [...s]; };
+function suiviLire() { let s; try { s = lire('data/burgerdor-suivi.json'); } catch (e) { s = {}; } const o = { ok: s.ok || 0, s: {}, r: {} };
+  for (const [w, l] of Object.entries(s.s || {})) o.s[w] = new Set(l);
+  for (const [m, pm] of Object.entries(s.r || {})) { o.r[m] = {}; for (const [h, l] of Object.entries(pm)) o.r[m][h] = new Set(l); }
+  return o; }
+function suiviNoter(o, x) { const h = crypto.createHash('sha256').update(x.u).digest('hex').slice(0, 10), w = lundiDe(x.ts), m = moisU(x.ts);
+  (o.s[w] || (o.s[w] = new Set())).add(h);
+  const pm = o.r[m] || (o.r[m] = {}); (pm[h] || (pm[h] = new Set())).add(crypto.createHash('sha256').update('r|' + x.r).digest('hex').slice(0, 8)); }
+function suiviEcrire(o) { const s = {}, r = {}; for (const w of Object.keys(o.s).sort()) s[w] = [...o.s[w]].sort();
+  for (const m of Object.keys(o.r).sort()) { r[m] = {}; for (const h of Object.keys(o.r[m]).sort()) r[m][h] = [...o.r[m][h]].sort(); }
+  ecrire('data/burgerdor-suivi.json', { ok: o.ok, s, r }); }
+// la meilleure série : 26 semaines qui se suivent, dont au moins 24 avec des infos
+function serieOk(actives, maintenant) { const ws = Object.keys(actives); if (!ws.length) return false; let w = ws.sort()[0]; const fin = lundiDe(maintenant), l = [];
+  while (w <= fin && l.length < 2000) { l.push(actives[w] ? 1 : 0); const [y, m, d] = w.split('-').map(Number), n = new Date(Date.UTC(y, m - 1, d + 7)); w = n.toISOString().slice(0, 10); }
+  for (let i = 0; i + BO_SEM <= l.length; i++) { let a = 0; for (let j = i; j < i + BO_SEM; j++) a += l[j]; if (a >= BO_SEM - BO_JOKERS) return true; } return false; }
 const sha = t => crypto.createHash('sha256').update(t).digest('hex');
 function burgerOr(ids, arch) {
   let bo; try { bo = lire('data/burgerdor.json'); } catch (e) { bo = { l: [] }; }
   if (!Array.isArray(bo.l)) bo.l = [];
   const parMois = id => Object.keys(arch).map(m => { const [y, mo] = m.split('-'); return arch[m][sha(sha(id + '|' + y + '-' + Number(mo))).slice(0, 10)] || 0; });
+  const su = suiviLire(), hDe = (id, m) => sha(sha(id + '|' + m)).slice(0, 10);
+  const semaines = id => { const a = {}; for (const [w, set] of Object.entries(su.s)) if (moisDeSemaine(w).some(m => set.has(hDe(id, m)))) a[w] = 1; return a; };
+  const restos = id => { const t = new Set(); for (const [m, pm] of Object.entries(su.r)) for (const r of pm[hDe(id, m)] || []) t.add(r); return t.size; };
   let neufs = 0;
   for (const id of ids) {
     if (bo.l.length >= BO_MAX) break;
     const k = sha('bo|' + id); if (bo.l.some(x => x[0] === k)) continue;
     const p = parMois(id);
-    if (p.filter(x => x > 0).length >= BO_MOIS && p.reduce((t, x) => t + x, 0) >= BO_PTS) { bo.l.push([k, Date.now()]); neufs++; }
+    if (p.reduce((t, x) => t + x, 0) >= BO_PTS && restos(id) >= BO_RESTOS && serieOk(semaines(id), Date.now())) { bo.l.push([k, Date.now()]); neufs++; }
   }
   if (neufs) { ecrire('data/burgerdor.json', bo); console.log(`${neufs} nouveau(x) Burger d'Or (${bo.l.length}/${BO_MAX}).`); }
   const h = {};
