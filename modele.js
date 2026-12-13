@@ -82,6 +82,11 @@ const DMID=[0,2,4.5,8,12.5,18];
    Les détails ajustent : service lent, peu de personnel, bornes prises ou gros groupe = plus d'attente */
 const bRep=x=>{if(x.w>0)return bWait(x.w);let b=x.q>0?(BL[x.l]+BQ[x.q])/2:BL[x.l];const t=x.tg||[];b+=.07*t.filter(k=>k==='le'||k==='pe'||k==='bo'||k==='gr').length;if(t.includes('pl'))b=Math.max(b,.8);if(x.d>0&&DMID[x.d])b=(b+bWait(DMID[x.d]))/2;if(x.q>=4)b=Math.max(b,.82+(x.q-4)*.05);   /* 13 personnes ou plus dans la file : c'est blindé, quel que soit le reste */
  return Math.min(1.05,b)};
+/* boulangeries : la file se compte en petit (personne, 1 à 3, 4 à 7, 8 à 12, plus de 12) et l'attente aussi (moins de 2, 2 à 5, 5 à 10, plus de 10 min).
+   8 personnes ou plus devant soi dans une boulangerie, c'est blindé. Hypothèses de départ, à revoir avec les vraies infos. */
+const BQB=[0,.1,.4,.75,.95,1.05],BDB=[0,1,3.5,7.5,12];
+const bWaitB=w=>w<=2?.1+.32*w/2:w<=6?.42+.4*(w-2)/4:Math.min(1.05,.82+.23*(w-6)/6);
+const bRepB=x=>{let b=x.q>0&&x.q<=5?(BL[x.l]+BQB[x.q])/2:BL[x.l];const t=x.tg||[];b+=.07*t.filter(k=>k==='le'||k==='pe'||k==='gr').length;if(x.d>0&&BDB[x.d])b=(b+bWaitB(BDB[x.d]))/2;if(x.q>=4&&x.q<=5)b=Math.max(b,.82);return Math.min(1.05,b)};
 /* poids d'une info : confirmée sur place, position inconnue, ou donnée de loin ; une attente chronométrée compte 1,5 fois plus */
 const wG=x=>(x.g===1?1.3:x.g===-1||x.g===0?.5:1)*(x.w>0?1.5:1);   /* sur place 1,3 ; sans position ou de loin 0,5 */
 /* ===== points et classement (partagés entre le site et la mise à jour automatique) ===== */

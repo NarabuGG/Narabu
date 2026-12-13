@@ -667,10 +667,10 @@ let repBy=new Map(),hist=[],BIAS=new Map(),CAPL=new Map(),SRC=store.get('foodloc
 if(!['both','auto','man'].includes(SRC))SRC='both';
 function reindex(){repBy=new Map();for(const x of reports){let a=repBy.get(x.r);if(!a)repBy.set(x.r,a=[]);a.push(x)}}
 const TAGS={dr:'File au drive',bo:'Bornes toutes prises',pl:'Plus de place assise',le:'Service lent',pe:'Peu de personnel',gr:'Gros groupe (car, équipe…)'};
-function crowd(id,now=Date.now(),z){let a=repBy.get(id);if(!a)return null;if(z){a=a.filter(x=>(x.z||'salle')===z);if(!a.length)return null}const it=[];
+function crowd(id,now=Date.now(),z){let a=repBy.get(id);if(!a)return null;const bk=!!(byId[id]&&byId[id].bk),win=bk?BKWIN:WIN,half=bk?BKHALF:HALF,QM=bk?BQMID:QMID,DM=bk?BDMID:DMID;if(z){a=a.filter(x=>(x.z||'salle')===z);if(!a.length)return null}const it=[];
  /* une personne = une voix : on garde seulement sa dernière info (salle et drive à part) */
  const lastU=new Map();for(const x of a)if(x.u&&x.u!=='moi'){const k=x.u+x.z,p=lastU.get(k);if(!p||x.ts>p.ts)lastU.set(k,x)}
- for(const x of a){if(x.u&&x.u!=='moi'&&lastU.get(x.u+x.z)!==x)continue;const age=now-x.ts;if(age<0||age>WIN)continue;it.push({x,w:.5**(age/HALF)*wG(x),b:bRep(x)})}
+ for(const x of a){if(x.u&&x.u!=='moi'&&lastU.get(x.u+x.z)!==x)continue;const age=now-x.ts;if(age<0||age>win)continue;it.push({x,w:.5**(age/half)*wG(x),b:bk?bRepB(x):bRep(x)})}
  if(!it.length)return null;
  /* à partir de 3 infos, celle qui contredit nettement les autres compte beaucoup moins */
  if(it.length>=3){const s=[...it].sort((p,q)=>p.b-q.b),tot=s.reduce((t,i)=>t+i.w,0);let acc=0,med=s[0].b;for(const i of s){acc+=i.w;if(acc>=tot/2){med=i.b;break}}for(const i of it)if(Math.abs(i.b-med)>.45)i.w*=.3}
@@ -680,13 +680,19 @@ function crowd(id,now=Date.now(),z){let a=repBy.get(id);if(!a)return null;if(z){
   /* nombre de personnes : un comptage sur photo pèse double par rapport à une fourchette */
   const pv=x.c>0?x.c:x.p&&PB[x.p]?PB[x.p][1]:0;if(pv){const k=x.c>0?2:1;pw+=w*k;pp+=w*k*pv}
   /* file d'attente : « 0 à 2 », « 3 à 6 », « 7 à 12 », « 13 à 20 », « 21 à 30 », « 31 à 50 », « plus de 50 » ramenés au milieu de la tranche */
-  if(x.q>0){const f=fq[x.z==='drive'?'drive':'salle'];f[0]+=w;f[1]+=w*QMID[x.q];f[2]++}
+  if(x.q>0&&QM[x.q]!=null){const f=fq[x.z==='drive'?'drive':'salle'];f[0]+=w;f[1]+=w*QM[x.q];f[2]++}
   /* temps pour avoir sa commande : chronométré (compte double) ou donné après coup */
-  if(x.w>0||x.d>0){const f=fo[x.z==='drive'?'drive':'salle'],k=x.w>0?2:1;f[0]+=w*k;f[1]+=w*k*(x.w>0?x.w:DMID[x.d]);f[2]++;if(!(x.w>0))f[3]=0}
+  if(x.w>0||x.d>0){const f=fo[x.z==='drive'?'drive':'salle'],k=x.w>0?2:1;f[0]+=w*k;f[1]+=w*k*(x.w>0?x.w:DM[x.d]||0);f[2]++;if(!(x.w>0))f[3]=0}
   if(x.c>0&&(!lc||x.ts>lc.ts))lc=x;
   for(const k of x.tg||[])tg[k]=(tg[k]||0)+1}
  return{b:sb/sw,w:Math.min(1,sw),sw,n:it.length,v,nm,mw,lc,last,p:pw?pp/pw:null,pw:Math.min(1,pw),tg,q:fq.salle[0]?fq.salle[1]/fq.salle[0]:null,qn:fq.salle[2],qd:fq.drive[0]?fq.drive[1]/fq.drive[0]:null,o:fo.salle[0]?{m:fo.salle[1]/fo.salle[0],n:fo.salle[2],ex:fo.salle[3]}:null,od:fo.drive[0]?{m:fo.drive[1]/fo.drive[0],n:fo.drive[2],ex:fo.drive[3]}:null}}
 const QMID=[0,1,4.5,9.5,16.5,25.5,40,60];
+/* boulangeries : file « personne », « 1 à 3 », « 4 à 7 », « 8 à 12 », « plus de 12 » ; attente « moins de 2 », « 2 à 5 », « 5 à 10 », « plus de 10 min ».
+   Le rush dure peu : une info compte 40 min (demi-vie 10 min) au lieu de 1 h 30. */
+const BQMID=[0,0,2,5.5,10,15],BDMID=[0,1,3.5,7.5,12],BKWIN=40*60e3,BKHALF=10*60e3,QCB=['personne','1 à 3','4 à 7','8 à 12','plus de 12'],DCB=['moins de 2 min','2 à 5 min','5 à 10 min','plus de 10 min'];
+const LVQB=[null,'0 à 3 personnes','4 à 7 personnes','8 personnes ou plus'];
+const qTxtB=q=>q<.5?'personne':q<3.5?'1 à 3 personnes':q<7.5?'4 à 7 personnes':q<12.5?'8 à 12 personnes':'plus de 12 personnes';
+const oTxtB=o=>o.m<2?'moins de 2 min':o.m<5?'2 à 5 min':o.m<10?'5 à 10 min':'plus de 10 min';
 /* apprentissage, resto par resto : écart moyen entre ce que les gens ont signalé dans le passé et ce que le modèle prévoyait à ce moment-là */
 function learn(){BIAS=new Map();CAPL=new Map();
  /* sur le vrai site, l'apprentissage est calculé toutes les heures par GitHub (data/appris.json) */
@@ -792,9 +798,9 @@ const PK={};
  for(const k of Object.keys(BR))if(!PK[k])PK[k]=k;
  if(css){const st=document.createElement('style');st.textContent=css;document.head.appendChild(st)}})();
 /* ===== fast-foods indépendants et petites enseignes (OpenStreetMap, data/ff/) : une « enseigne » par type, jamais d'estimation ===== */
-const ZCAT={kb:['Kebab',['kebab','kebabs','doner','grec']],bu:['Burgers',['burger','burgers']],pz:['Pizza',['pizza','pizzas','pizzeria']],ta:['Tacos',['tacos','taco']],po:['Poulet',['poulet','chicken']],as:['Asiatique',['asiatique','sushi','sushis','wok','chinois','japonais']],sa:['Snack',['snack','snacks','sandwich','sandwichs','friterie','panini']],bo:['Boulangerie',['boulangerie','viennoiserie']],ca:['Café',['cafe','coffee']],de:['Desserts',['glace','glaces','dessert','desserts']],au:['Autres',['autre']]};
+const ZCAT={kb:['Kebab',['kebab','kebabs','doner','grec']],bu:['Burgers',['burger','burgers']],pz:['Pizza',['pizza','pizzas','pizzeria']],ta:['Tacos',['tacos','taco']],po:['Poulet',['poulet','chicken']],as:['Asiatique',['asiatique','sushi','sushis','wok','chinois','japonais']],sa:['Snack',['snack','snacks','sandwich','sandwichs','friterie','panini']],bo:['Boulangeries',['boulangerie','boulangeries','viennoiserie','pain','croissant','patisserie']],ca:['Café',['cafe','coffee']],de:['Desserts',['glace','glaces','dessert','desserts']],au:['Autres',['autre']]};
 (function(){let css='';for(const [c,[n,al]] of Object.entries(ZCAT)){if(!CATS[c])CATS[c]={n,al};const k='z'+c,[bg,fg]=CCOL[c]||CCOL.au;
- BR[k]={n:'Indépendant · '+n,s:n,t:(c==='bo'||c==='de')?fg:bg,cat:c,al:[],ind:1};ICO[k]=CICO[c]||CICO.au;BG[k]=bg;FG[k]=fg;CAPB[k]=CCAP[c]||.6;PK[k]='t'+c;css+=`.b${k}{background:${bg};color:${fg}}`}
+ BR[k]=c==='bo'?{n:'Boulangerie',s:'Boulangerie',t:fg,cat:c,al:[],ind:1}:{n:'Indépendant · '+n,s:n,t:(c==='bo'||c==='de')?fg:bg,cat:c,al:[],ind:1};ICO[k]=CICO[c]||CICO.au;BG[k]=bg;FG[k]=fg;CAPB[k]=CCAP[c]||.6;PK[k]='t'+c;css+=`.b${k}{background:${bg};color:${fg}}`}
  const st=document.createElement('style');st.textContent=css;document.head.appendChild(st)})();
 const nomR=r=>r.ind?r.name:BR[r.b].n+' '+r.name;
 const rHash=r=>'#r-'+r.id+(r.ind&&r.tile?'--'+r.tile:'');
@@ -809,9 +815,9 @@ async function addPins(){/* d'abord les épingles des enseignes visibles à l'é
  const add=list=>{const jobs=[];for(const b of list)for(const [lv,e] of [[0,0],[1,0],[2,0],[3,0],[1,1],[2,1],[3,1]]){const k=`${PK[b]}-${lv}${e?'e':''}`;if(!map.hasImage(k))jobs.push(loadImg(pinSVG(b,lv,e)).then(i=>{if(!map.hasImage(k))map.addImage(k,i,{pixelRatio:2})}))}return Promise.all(jobs)};
  let first=PKB;try{const bb=map.getBounds(),vu=new Set(R.filter(r=>bb.contains([r.lon,r.lat])).map(r=>PK[r.b]));first=PKB.filter(b=>b.length===1||vu.has(PK[b]))}catch(e){}
  await add(first);const rest=PKB.filter(b=>!first.includes(b));if(rest.length)setTimeout(()=>add(rest).catch(()=>{}),250)}
-const visible=r=>(!F.sel||F.sel.includes(r.b))&&(!F.open||openNow(r)?.o!==false)&&!(F.noz&&r.ind);
+const visible=r=>(!F.sel||F.sel.includes(r.b))&&(!F.open||openNow(r)?.o!==false)&&!(F.noz&&r.ind&&!r.bk);
 const fc=()=>({type:'FeatureCollection',features:R.filter(r=>!r.ind&&visible(r)).map(r=>({type:'Feature',geometry:{type:'Point',coordinates:[r.lon,r.lat]},properties:{id:r.id,b:r.b,pk:PK[r.b],bs:BR[r.b].s,cur:r.cur,e:r.st.est?1:0,c:r.st.closed?1:0,name:r.name,...labOf(r)}}))});
-const fcz=()=>({type:'FeatureCollection',features:R.filter(r=>r.ind&&visible(r)).map(r=>({type:'Feature',geometry:{type:'Point',coordinates:[r.lon,r.lat]},properties:{id:r.id,pk:PK[r.b],cur:r.cur,e:0,c:r.st.closed?1:0,name:r.name,...labOf(r)}}))});
+const fcz=()=>({type:'FeatureCollection',features:R.filter(r=>r.ind&&visible(r)).map(r=>({type:'Feature',geometry:{type:'Point',coordinates:[r.lon,r.lat]},properties:{id:r.id,pk:PK[r.b],cur:r.cur,e:0,c:r.st.closed?1:0,bk:r.bk?1:0,name:r.name,...labOf(r)}}))});
 const setSrc=()=>{if(!map)return;const a=map.getSource('r'),z=map.getSource('z');if(a)a.setData(fc());if(z)z.setData(fcz())};
 /* sous le nom du resto, en toutes lettres : « Du monde », « Calme, estimé », « Fermé » */
 const labOf=r=>{const s=r.st;return s.closed?{lt:'Fermé',lc:'#8d959e'}:s.cur?{lt:LV[s.cur].n+(s.est?', estimé':''),lc:PINC[s.cur][0]}:{lt:'',lc:'#8d959e'}};
@@ -821,20 +827,25 @@ function addRestos(){map.addSource('r',{type:'geojson',data:fc(),cluster:true,cl
  map.addLayer({id:'cln',type:'symbol',source:'r',filter:['has','point_count'],layout:{'text-field':['get','point_count_abbreviated'],'text-font':[FONT],'text-size':13,'text-allow-overlap':true},paint:{'text-color':NUIT()?'#f1f2f4':'#1f2328'}});
  map.addSource('z',{type:'geojson',data:fcz()});
  map.addLayer({id:'selz',type:'circle',source:'z',filter:['==',['get','id'],''],paint:{'circle-radius':24,'circle-translate':[0,-30],'circle-color':'#ffc400','circle-blur':.45,'circle-opacity':.9,'circle-pitch-alignment':'viewport'}});
- map.addLayer({id:'zpins',type:'symbol',source:'z',minzoom:13.5,layout:{'icon-image':['concat',['get','pk'],'-',['to-string',['get','cur']],['case',['==',['get','e'],1],'e','']],'icon-anchor':'bottom','icon-size':ZSZ(''),'icon-allow-overlap':false,'icon-padding':1,'symbol-sort-key':['-',3,['get','cur']],
+ map.addLayer({id:'zpins',type:'symbol',source:'z',minzoom:13.5,filter:['!=',['get','bk'],1],layout:{'icon-image':['concat',['get','pk'],'-',['to-string',['get','cur']],['case',['==',['get','e'],1],'e','']],'icon-anchor':'bottom','icon-size':ZSZ(''),'icon-allow-overlap':false,'icon-padding':1,'symbol-sort-key':['-',3,['get','cur']],
   'text-field':['step',['zoom'],'',15.5,['format',['get','name'],{},'\n',{},['get','lt'],{'text-color':['to-color',['get','lc'],'#8d959e'],'font-scale':.92}]],'text-font':[FONT],'text-size':11.5,'text-offset':[0,.2],'text-anchor':'top','text-optional':true,'text-max-width':9},paint:{'text-color':NUIT()?'#d5d8dd':'#3a3f46','text-halo-color':NUIT()?'#14161a':'#ffffff','text-halo-width':1.5,'icon-opacity':['case',['==',['get','c'],1],.45,1],'text-opacity':['case',['==',['get','c'],1],.6,1]}});
+ zBk();
  map.addLayer({id:'selc',type:'circle',source:'r',filter:['==',['get','id'],''],paint:{'circle-radius':30,'circle-translate':[0,-35],'circle-color':'#ffc400','circle-blur':.45,'circle-opacity':.9,'circle-pitch-alignment':'viewport'}});
  map.addLayer({id:'pins',type:'symbol',source:'r',filter:['!',['has','point_count']],layout:{'icon-image':['concat',['get','pk'],'-',['to-string',['get','cur']],['case',['==',['get','e'],1],'e','']],'icon-anchor':'bottom','icon-allow-overlap':true,'symbol-sort-key':['get','cur'],
   'text-field':['step',['zoom'],'',12,['get','bs'],13.5,['format',['concat',['get','bs'],' · ',['get','name']],{},'\n',{},['get','lt'],{'text-color':['to-color',['get','lc'],'#8d959e'],'font-scale':.92}]],'text-font':[FONT],'text-size':12,'text-offset':[0,.25],'text-anchor':'top','text-optional':true,'text-max-width':9},paint:{'text-color':NUIT()?'#f1f2f4':'#1f2328','text-halo-color':NUIT()?'#14161a':'#ffffff','text-halo-width':1.6,'icon-opacity':['case',['==',['get','c'],1],.45,1],'text-opacity':['case',['==',['get','c'],1],.6,1]}});
  map.addLayer({id:'zsel',type:'symbol',source:'z',filter:['==',['get','id'],''],layout:{'icon-image':['concat',['get','pk'],'-',['to-string',['get','cur']],['case',['==',['get','e'],1],'e','']],'icon-anchor':'bottom','icon-size':1.08,'icon-allow-overlap':true,'icon-ignore-placement':true,'text-field':['get','name'],'text-font':[FONT],'text-size':12,'text-offset':[0,.2],'text-anchor':'top','text-optional':true,'text-max-width':9},paint:{'text-color':NUIT()?'#f1f2f4':'#1f2328','text-halo-color':NUIT()?'#14161a':'#ffffff','text-halo-width':1.6}});
  if(bound)return;bound=true;   /* les clics sont branchés une seule fois : ils survivent au changement de mode */
  map.on('click','pins',e=>openR(byId[e.features[0].properties.id],false));
- map.on('click','zpins',e=>{const r=byId[e.features[0].properties.id];if(r)openR(r,false)});
+ for(const l of ['zpins','bpins'])map.on('click',l,e=>{const r=byId[e.features[0].properties.id];if(r)openR(r,false)});
  map.on('click','cl',async e=>{const f=e.features[0];try{const z=await map.getSource('r').getClusterExpansionZoom(f.properties.cluster_id);map.easeTo({center:f.geometry.coordinates,zoom:z+.4})}catch(_){map.easeTo({center:f.geometry.coordinates,zoom:map.getZoom()+2})}});
- for(const l of ['pins','cl','zpins']){map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='')}}
+ for(const l of ['pins','cl','zpins','bpins']){map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='')}}
 /* indépendants : épingle plus petite (grise tant que personne n'a rien dit), plus grande quand elle est choisie */
 function ZSZ(id){return ['case',['==',['get','id'],id],1.08,['==',['get','cur'],0],.64,.9]}
-function rebuild(){setSrc();filters();if(view==='home')renderHome()}
+/* boulangeries : même épingle que les indépendants, sur un calque à part qui n'apparaît qu'en zoomant sur le quartier (il y en a partout).
+   Avec le filtre « Boulangeries », on les voit plus tôt. */
+function zBk(){if(!map||!map.getSource('z'))return;const only=F.sel&&F.sel.length===1&&F.sel[0]==='zbo',mz=only?12.5:14.3;
+ if(!map.getLayer('bpins')){const z=map.getStyle().layers.find(l=>l.id==='zpins');if(!z)return;map.addLayer({...z,id:'bpins',minzoom:mz,filter:['==',['get','bk'],1]},'zpins')}else map.setLayerZoomRange('bpins',mz,24)}
+function rebuild(){setSrc();try{zBk()}catch(e){}filters();if(view==='home')renderHome()}
 
 function hint(){const h=$('hint');if(!map||$('near').style.display==='block'){h.style.display='none';return}const z=map.getZoom();let t='';
  if(view==='detail'||view==='rsdetail')t='';else if(TAB==='rs')t=z<10.5?'Zoome ou cherche ta ville':innerWidth<600?'Clique sur un restaurant':'Clique sur un restaurant pour voir tes chances d\'avoir une table';else if(z<11)t=innerWidth<600?'Clique sur un rond pour zoomer':'Clique sur un rond numéroté pour zoomer, ou cherche ta ville';else t=innerWidth<600?'Clique sur un resto':'Clique sur un resto pour voir s\'il y a du monde';
@@ -1056,35 +1067,36 @@ function slowBox(st,r){const c=st.c;if(!c)return'';const all=[];if(c.o)all.push(
  const a=(repBy.get(r.id)||[]).filter(x=>Date.now()-x.ts<WIN),few=a.length&&a.reduce((s,x)=>s+x.l,0)/a.length<1.5;
  return `<p class="slow"><b>⏱ ${few?'Peu de monde, mais service lent':'Service lent'}</b> : ${txt(l)}.</p>`}
 function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');const st=r.st=state(r),c=crowd(r.id),oh=openNow(r),mine=mineOf(r),can=mode!=='ro'&&!mine,s=n=>n>1?'s':'';
- if(zone==='drive'&&!r.dr)zone='salle';
+ if(zone==='drive'&&!r.dr)zone='salle';const bkH=r.bk&&!st.closed;
  const onsite=c&&c.v?` (dont ${c.v} confirmée${s(c.v)} sur place)`:'';
  const col=st.cur?LV[st.cur].c:NONE,prof=profile(r),sub=oh&&oh.t.includes('· ')?oh.t.split('· ')[1]:'';
  const mes=st.c&&st.c.mw&&Date.now()-st.c.mw.ts<30*60e3?st.c.mw:null,fia=st.cur?conf(st):'';
  const head=st.closed?['Fermé',sub?sub[0].toUpperCase()+sub.slice(1):'']:!st.cur?['Pas d\'info','Personne n\'a donné d\'info depuis 1 h 30.']:[LV[st.cur].n,`👥 File : ${SRC!=='auto'&&c&&c.q!=null?qTxt(c.q,'personnes'):LVQ[st.cur]+(st.est?' (estimé)':'')}`,mes?`⏱ Commande : servie en ${mes.w} min (chronométré)`:c&&c.o?`⏱ Commande : servie en ${oTxt(c.o)} ${nTxt(c.o.n)}`:''];
+ if(bkH)head.splice(0,3,...(st.cur?[LV[st.cur].n,`👥 File : ${c&&c.q!=null?qTxtB(c.q):LVQB[st.cur]}`,c&&c.o?`⏱ Attente : ${oTxtB(c.o)} ${nTxt(c.o.n)}`:'']:['Pas d\'info','Personne n\'a donné d\'info depuis 40 min.']));
  const src=st.src==='auto'?`Estimation automatique${st.bi&&st.bi.n?`, ajustée avec ${st.bi.n} info${s(st.bi.n)} passée${s(st.bi.n)} sur ce resto`:''}.`:st.src==='live'?`D'après ${c.n} info${s(c.n)} des gens${onsite}, la dernière ${ago(c.last)}.`:st.src==='mix'?`Estimation corrigée par ${c.n} info${s(c.n)} des gens${onsite}, la dernière ${ago(c.last)}.`:'';
  const reasons=!r.ind&&st.cur&&SRC!=='man'?[...why(r,new Date()),...wxWhy(r)]:[],tg=c&&SRC!=='auto'?Object.entries(c.tg):[],tp=r.ind?'':tip(r,st);
  const chrono=CH&&CH.r===r.id?`<p class="note cf" style="margin-top:10px"><b>Chrono en cours : ${chMin()} min.</b><button class="chip" data-chopen>Voir le chrono</button><button class="chip" data-ch="fin">Ma commande est prête</button></p>`
   :'';   /* chrono mis en pause : on demande juste en combien de temps la commande a été servie */
  const extras=mine&&DETOK.has(mine.r+mine.ts)?detDone(mine):mine?`<div class="note"><b>Merci, ton info est ${mode==='local'?'gardée sur cet appareil (mode test local)':'en ligne pour tout le monde'}.</b> Tu pourras en redonner une dans 5 min.${otherZ(r)}${shareNow()}
   <div style="margin-top:10px;font-weight:700">Un détail en plus ? <span class="mut" style="font-weight:400">(facultatif)</span></div>
-  <div class="chips">${Object.entries(TAGS).filter(([k])=>k!=='dr'||r.dr).map(([k,v])=>`<button class="chip" data-tg="${k}" aria-pressed="${mine.tg.includes(k)}">${v}</button>`).join('')}</div>
+  <div class="chips">${Object.entries(TAGS).filter(([k])=>r.bk?['le','pe','gr'].includes(k):k!=='dr'||r.dr).map(([k,v])=>`<button class="chip" data-tg="${k}" aria-pressed="${mine.tg.includes(k)}">${v}</button>`).join('')}</div>
   <div style="font-weight:700">👥 La file : combien de personnes devant toi ?</div>
-  <div class="chips">${['0 à 2','3 à 6','7 à 12','13 à 20','21 à 30','31 à 50','plus de 50'].map((t,i)=>`<button class="chip" data-q="${i+1}" aria-pressed="${mine.q===i+1}">${t}</button>`).join('')}</div>
-  ${mine.w>0?'':`<div style="font-weight:700">⏱ Ta commande a été servie en combien de temps ?</div>
-  <div class="chips">${['moins de 3 min','3 à 6 min','6 à 10 min','10 à 15 min','plus de 15 min'].map((t,i)=>`<button class="chip" data-d="${i+1}" aria-pressed="${mine.d===i+1}">${t}</button>`).join('')}</div>`}
-  <div style="font-weight:700">Combien de personnes à peu près dans le resto ?</div>
-  <div class="chips" style="margin-bottom:0">${PB.slice(1).map((p,i)=>`<button class="chip" data-pb="${i+1}" aria-pressed="${mine.p===i+1}">${p[0]}</button>`).join('')}</div>
-  ${CFG.photo&&!ART?`<div class="cf" style="margin:10px 0 0"><button class="chip" data-ph>Compter avec une photo</button>${mine.c?`<b>${mine.c} comptée${mine.c>1?'s':''}</b>`:''}<span class="mut" style="font-size:13px">L'IA compte dans ton téléphone : la photo n'est ni envoyée ni gardée.</span></div>`:''}<button class="btn" data-detok style="margin-top:14px;width:100%">Valider</button></div>`
+  <div class="chips">${(r.bk?QCB:['0 à 2','3 à 6','7 à 12','13 à 20','21 à 30','31 à 50','plus de 50']).map((t,i)=>`<button class="chip" data-q="${i+1}" aria-pressed="${mine.q===i+1}">${t}</button>`).join('')}</div>
+  ${mine.w>0?'':`<div style="font-weight:700">${r.bk?'⏱ T\'as attendu combien de temps ?':'⏱ Ta commande a été servie en combien de temps ?'}</div>
+  <div class="chips">${(r.bk?DCB:['moins de 3 min','3 à 6 min','6 à 10 min','10 à 15 min','plus de 15 min']).map((t,i)=>`<button class="chip" data-d="${i+1}" aria-pressed="${mine.d===i+1}">${t}</button>`).join('')}</div>`}
+  ${r.bk?'':`<div style="font-weight:700">Combien de personnes à peu près dans le resto ?</div>
+  <div class="chips" style="margin-bottom:0">${PB.slice(1).map((p,i)=>`<button class="chip" data-pb="${i+1}" aria-pressed="${mine.p===i+1}">${p[0]}</button>`).join('')}</div>`}
+  ${CFG.photo&&!ART&&!r.bk?`<div class="cf" style="margin:10px 0 0"><button class="chip" data-ph>Compter avec une photo</button>${mine.c?`<b>${mine.c} comptée${mine.c>1?'s':''}</b>`:''}<span class="mut" style="font-size:13px">L'IA compte dans ton téléphone : la photo n'est ni envoyée ni gardée.</span></div>`:''}<button class="btn" data-detok style="margin-top:14px;width:100%">Valider</button></div>`
   :mode==='ro'?'<p class="note">Tu es en lecture seule.</p>':mode==='local'?'<p class="note">Mode test local : ton info reste sur cet appareil.</p>':'';
  $('pin').innerHTML=`<button class="back" id="backBtn">← Retour</button>
  <div style="display:flex;gap:8px;align-items:center">${badge(r.b,0,'s')}<span class="brand" style="color:${BR[r.b].t}">${BR[r.b].n}</span></div><h2>${esc(r.name)}</h2>${favBtn('ff',r.id)}
  <div class="mut">${esc(r.addr)}${r.addr?', ':''}${esc(r.cp)} ${esc(r.city)}${ME?` · <b style="color:var(--ink)">à ${dTxt(dOf(r))}</b>${walkTxt(dOf(r))?' ('+walkTxt(dOf(r))+')':''}`:''}</div>
  <div class="mut" style="margin-top:2px">${oh?`<b style="color:${oh.o?'var(--ok)':'var(--bad)'}">${oh.t}</b>`:'Horaires inconnus'}${r.dr?' · Drive':''}</div>
  <div class="st${st.est?' est':''}" style="--c:${col};background:${col}"><strong>${head[0]}</strong><small>${head[1]}</small>${head[2]?`<small style="display:block;margin-top:3px">${head[2]}</small>`:''}</div>${st.closed?'':slowBox(st,r)}${r.dr&&!st.closed?zoneBox(r):''}${ordAsk(r)}
- <h3>Tu y es ? 👥 Combien de monde dans la file ?</h3><p class="mut" style="margin:-4px 0 8px;font-size:14px">Compte les personnes devant toi. Le temps de ta commande (⏱ en minutes), tu pourras le donner juste après.</p>
+ <h3>Tu y es ? 👥 Combien de monde dans la file ?</h3><p class="mut" style="margin:-4px 0 8px;font-size:14px">Compte les personnes devant toi. ${r.bk?'Ton temps d\'attente':'Le temps de ta commande'} (⏱ en minutes), tu pourras le donner juste après.</p>
  ${(cz=>cz&&can&&SRC!=='auto'?`<p class="note cf">Quelqu'un a dit « ${LV[lvOf(cz.b)].n} »${r.dr?(zone==='drive'?' au drive':' en salle'):''} ${ago(cz.last)}. Toujours vrai ? <button class="chip" data-l="${lvOf(cz.b)}">Oui, pareil</button><button class="chip" data-nope>Non, c'est différent</button></p>`:'')(r.dr?crowd(r.id,Date.now(),zone):c)}
  ${r.dr?`<div class="seg"><button data-z="salle" aria-pressed="${zone==='salle'}">En salle</button><button data-z="drive" aria-pressed="${zone==='drive'}">Au drive</button></div>`:''}
- ${can?gateNote(r.lat,r.lon):''}<div class="lvl">${LV.slice(1).map((l,i)=>`<button class="lv" data-l="${i+1}" style="color:${l.c}" ${can&&gateCan(r.lat,r.lon)?'':'disabled'}><span class="dot" style="background:${l.c};width:18px;height:18px"></span><span style="color:var(--ink)"><b>${l.n}</b><small>${LVQ[i+1]}</small></span></button>`).join('')}</div>
+ ${can?gateNote(r.lat,r.lon):''}<div class="lvl">${LV.slice(1).map((l,i)=>`<button class="lv" data-l="${i+1}" style="color:${l.c}" ${can&&gateCan(r.lat,r.lon)?'':'disabled'}><span class="dot" style="background:${l.c};width:18px;height:18px"></span><span style="color:var(--ink)"><b>${l.n}</b><small>${(r.bk?LVQB:LVQ)[i+1]}</small></span></button>`).join('')}</div>
  ${chrono}
  ${extras}
  ${prof.length?`<div>${prof.map(p=>`<span class="tagl">${p}</span>`).join('')}</div>`:''}
@@ -1092,13 +1104,13 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
  ${src?`<p class="srcl">${src}${fia?` Fiabilité : <b>${fia}</b>.`:''}</p>`:''}
  ${tg.length||(c&&c.lc&&SRC!=='auto')?`<div>${c.lc&&SRC!=='auto'?`<span class="tagl w">${c.lc.c} personne${c.lc.c>1?'s':''} comptée${c.lc.c>1?'s':''} sur photo ${ago(c.lc.ts)}</span>`:''}${tg.map(([k,n])=>`<span class="tagl w">${TAGS[k]}${n>1?' ×'+n:''}</span>`).join('')}</div>`:''}
  ${tp?`<p class="tip">${tp} <span class="mut" style="font-weight:400">(estimation)</span></p>`:''}
- ${r.ind?'<p class="srcl">Fast-food indépendant ou petite enseigne (OpenStreetMap). Pas d\'estimation ici : seulement ce que disent les gens sur place.</p>':matchLine(r)}
+ ${r.bk?'<p class="srcl">Boulangerie (OpenStreetMap). Pas d\'estimation ici : seulement ce que disent les gens sur place, ces 40 dernières minutes.</p>':r.ind?'<p class="srcl">Fast-food indépendant ou petite enseigne (OpenStreetMap). Pas d\'estimation ici : seulement ce que disent les gens sur place.</p>':matchLine(r)}
  <div class="go"><a href="https://waze.com/ul?ll=${r.lat},${r.lon}&navigate=yes" target="_blank" rel="noopener">Y aller avec Waze</a><a href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}" target="_blank" rel="noopener">Google Maps</a>${ART?'':'<a href="#" data-share role="button">Partager</a>'}</div>
  <details class="more"${MORE?' open':''}><summary>Plus d'infos</summary>${reasons.length?`<p class="srcl">Pourquoi : ${reasons.join(' · ')}.</p>`:''}${SRC!=='man'&&!r.ind?`<h3>Aujourd'hui, heure par heure <span class="mut" style="font-weight:400">(estimation)</span></h3>${dayChart(r)}`:''}${attBox(r)}${gardBox(r)}${ART?'':'<p style="margin:14px 0 0"><button class="lnk" data-qr>QR code de ce resto (à imprimer ou envoyer)</button></p>'}${mode==='ro'?'':probBox(r)}</details>`;
  hint()}
 const bestTown=n=>TOWNS.filter(t=>t.key===norm(n)).sort((a,b)=>b.k-a.k)[0];
 function setSel(r){sel=r;const id=r?r.id:'';if(!map||!map.getLayer('selc'))return;map.setFilter('selc',['==',['get','id'],id]);
- if(map.getLayer('selz')){map.setFilter('selz',['==',['get','id'],id]);map.setFilter('zsel',['==',['get','id'],id]);map.setLayoutProperty('zpins','icon-size',ZSZ(id))}
+ if(map.getLayer('selz')){map.setFilter('selz',['==',['get','id'],id]);map.setFilter('zsel',['==',['get','id'],id]);map.setLayoutProperty('zpins','icon-size',ZSZ(id));if(map.getLayer('bpins'))map.setLayoutProperty('bpins','icon-size',ZSZ(id))}
  map.setLayoutProperty('pins','icon-size',['case',['==',['get','id'],id],1.22,1]);map.setLayoutProperty('pins','symbol-sort-key',['case',['==',['get','id'],id],99,['get','cur']]);
  if(r&&!glowOn){glowOn=true;requestAnimationFrame(glow)}}
 /* l'épingle choisie brille : un halo doré qui pulse (fixe si l'appareil demande moins d'animations) */
@@ -1265,7 +1277,7 @@ async function send(l,r=sel,extra){if(!r||busy)return;if(mode==='db'&&limWait('f
 /* détail facultatif ajouté à sa propre info (tags, nombre de personnes) */
 /* détails facultatifs : enregistrés dès qu'on touche un choix, « Valider » referme le bloc et affiche le résumé */
 const DETOK=new Set();
-const detDone=m=>{const a=[];if(m.q)a.push(`File : ${['0 à 2','3 à 6','7 à 12','13 ou plus'][m.q-1]} personnes`);if(m.d)a.push(`Commande : ${['moins de 3 min','3 à 6 min','6 à 10 min','10 à 15 min','plus de 15 min'][m.d-1]}`);if(m.p&&PB[m.p])a.push(`Dans le resto : ${PB[m.p][0]}`);if(m.c)a.push(`${m.c} comptée${m.c>1?'s':''} sur photo`);for(const k of m.tg||[])if(TAGS[k])a.push(TAGS[k]);
+const detDone=m=>{const a=[],bk=sel&&sel.bk;if(m.q)a.push(bk?`File : ${QCB[m.q-1]}${m.q>1?' personnes':''}`:`File : ${['0 à 2','3 à 6','7 à 12','13 à 20','21 à 30','31 à 50','plus de 50'][m.q-1]} personnes`);if(m.d)a.push(bk?`Attente : ${DCB[m.d-1]}`:`Commande : ${['moins de 3 min','3 à 6 min','6 à 10 min','10 à 15 min','plus de 15 min'][m.d-1]}`);if(m.p&&PB[m.p])a.push(`Dans le resto : ${PB[m.p][0]}`);if(m.c)a.push(`${m.c} comptée${m.c>1?'s':''} sur photo`);for(const k of m.tg||[])if(TAGS[k])a.push(TAGS[k]);
  return `<div class="note"><b>Merci, ton info est ${mode==='local'?'gardée sur cet appareil (mode test local)':'en ligne pour tout le monde'}.</b> Tu pourras en redonner une dans 5 min.${otherZ(sel)}${shareNow()}<div style="margin-top:8px">${a.length?`<b>Tes détails :</b> ${a.map(esc).join(' · ')}`:'Pas de détail ajouté.'}</div><button class="chip" data-detedit style="margin-top:10px">Modifier</button></div>`};
 async function detail(fn){const r=sel,m=r&&mineOf(r);if(!m||busy)return;busy=true;const patch=fn(m),old={tg:m.tg,p:m.p,q:m.q,c:m.c,d:m.d||0},p0=ptsOf(m);Object.assign(m,patch);addPts(noPts(m)?0:ptsOf(m)-p0);
  try{if(mode==='db'&&m._id)await db.collection('reports').doc(m._id).update(patch);else saveLocal()}
@@ -1384,6 +1396,7 @@ function profView(){
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2026-12-13.2',t:'Les boulangeries arrivent',p:'Plus de 30 000 boulangeries sont sur la carte, partout en France : les chaînes (Marie Blachère, Paul, Ange, La Mie Câline, Feuillette…) comme celles de ton quartier. Choisis le filtre « Boulangeries » ou zoome sur ta rue. Ici la file se compte en petit, de « personne » à « plus de 12 », et tu dis combien de temps tu as attendu. Pas d\'estimation pour l\'instant : c\'est toi qui dis s\'il y a la queue le midi.'},
  {d:'2026-12-13',t:'Infos plus fiables : 50 m',p:'Pour donner une info avec ta position, il faut maintenant être à moins de 50 m du resto (jusqu\'à 75 m si le GPS de ton téléphone est imprécis, par exemple dans un centre commercial). Fini les infos données pour le resto d\'à côté. Sans position, c\'est maintenant 1 info par jour, qui compte 2 fois moins.'},
  {d:'2026-12-13',t:'Plus de 26 000 fast-foods en plus',p:'Kebabs, tacos, pizzas à emporter, snacks : les fast-foods indépendants et les petites enseignes sont maintenant sur la carte, partout en France. Zoome sur ton quartier pour les voir. Pas d\'estimation pour eux : c\'est toi qui dis s\'il y a la queue, et ça rapporte des points comme pour les grandes enseignes. Pour ne voir que les grandes enseignes : Filtres, puis Indépendants.'},
  {d:'2026-12-12',t:'Plus précis et plus pratique',p:'Dis combien de personnes il y a devant toi, jusqu\'à « plus de 50 », puis en combien de temps ta commande a été servie : la file et le temps de commande s\'affichent séparément sur la fiche. La carte s\'ouvre directement là où tu es quand ta localisation est activée. Et une idée ou un bug ? Menu, puis « Donner mon avis ».'},
@@ -1410,7 +1423,7 @@ const NEWS=[
  {d:'2026-11-25',t:'Recherche plus maligne',p:'Tape « pizza », « sushi » ou « kebab », et retrouve tes dernières recherches.'},
  {d:'2026-11-23',t:'Onglet Restaurants',p:'92 091 restaurants et brasseries : Ma pause déj, Sans réserver, Chrono du service.'},
  {d:'2026-11-23',t:'Badges, boutique et Gardien',p:'Gagne des points, débloque des badges et deviens Gardien de ton resto.'}];
-function newsView(){const vu=store.get('narabu-news-vu')||'',f=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+function newsView(){const vu=store.get('narabu-news-vu')||'',f=d=>new Date(d.slice(0,10)+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
  return pgHead('Boîte de réception')+'<p class="mut" style="margin:0 0 4px">Les derniers ajouts et mises à jour de Narabu.</p>'
   +NEWS.map(n=>`<div class="news"><small>${f(n.d)}</small>${n.d>vu?'<span class="new">Nouveau</span>':''}<b>${esc(n.t)}</b><p>${esc(n.p)}</p></div>`).join('')
   +'<h3>Annonces des enseignes</h3><p class="note">Bientôt ici : les nouveautés des grandes enseignes (nouveaux menus, ouvertures), prises sur leurs sites officiels.</p>'}
@@ -1566,7 +1579,7 @@ const fMore=n=>`<button class="f" data-f="more" aria-pressed="${FOPEN}">${FOPEN?
 /* bulle d'aide sur la carte : seulement les 3 premières visites */
 var HINTN=(+store.get('narabu-hint-n')||0)+1;store.set('narabu-hint-n',String(HINTN));
 function route(){const m=location.hash.match(/^#r-([\w-]+)$/);if(!m)return;const [id,tile]=m[1].split('--');if(byId[id]){if(!sel||sel.id!==id)openR(byId[id],true);return}
- if(/^z[nwr]\d{1,12}$/.test(id)&&/^s?-?\d{1,4}_-?\d{1,4}$/.test(tile||''))ffGet(tile).then(n=>{if(n)zAfter();if(byId[id]&&(!sel||sel.id!==id))openR(byId[id],true)})}
+ if(/^z[nwr]\d{1,12}$/.test(id)&&/^b?s?-?\d{1,4}_-?\d{1,4}$/.test(tile||''))ffGet(tile).then(n=>{if(n)zAfter();if(byId[id]&&(!sel||sel.id!==id))openR(byId[id],true)})}
 addEventListener('hashchange',route);
 /* ===== points, niveaux, classement du mois ===== */
 const mois=()=>ymd(new Date()).slice(0,7);
@@ -1686,19 +1699,21 @@ async function connect(){
 
 /* ===== onglet Restaurants : chances d'avoir une table sans réserver, chrono du service, ma pause déj ===== */
 /* ===== fast-foods indépendants : une case de la carte = un fichier (data/ff/), chargée quand on zoome ; les restos ouverts sont gardés sur l'appareil ===== */
-let FFI=null,ffBusy=0;const ffTiles=new Map(),ZK='narabu-zc';let ZC={};try{ZC=JSON.parse(store.get(ZK)||'{}')||{}}catch(e){ZC={}}
+let FFI=null,BOI=null,ffBusy=0;const ffTiles=new Map(),ZK='narabu-zc';let ZC={};try{ZC=JSON.parse(store.get(ZK)||'{}')||{}}catch(e){ZC={}}
 function zMake(a,tile){const [ref,lat,lon,name,c,addr,cp,city,d,oh,dr]=a,b='z'+(ZCAT[c]?c:'au'),ct=CATS[BR[b].cat];
- const r={id:'z'+ref,b,lat,lon,name,addr,cp,city,d,oh,dr,cur:0,f:[0,0,0,0,0,0,0,0,0,0,0,0],z:ZONE[d]||null,cat:BR[b].cat,st:{cur:0,src:'none'},ind:1,tile,row:a};
- r._oh=rsParseOH(oh)||null;r.key=' '+norm([ct.n,...ct.al,name,city,cp,'independant'].join(' '))+' ';return r}
+ const r={id:'z'+ref,b,lat,lon,name,addr,cp,city,d,oh,dr,cur:0,f:[0,0,0,0,0,0,0,0,0,0,0,0],z:ZONE[d]||null,cat:BR[b].cat,st:{cur:0,src:'none'},ind:1,bk:c==='bo'?1:0,tile,row:a};
+ r._oh=rsParseOH(oh)||null;r.key=' '+norm([ct.n,...ct.al,name,city,cp,c==='bo'?'boulangerie':'independant'].join(' '))+' ';return r}
 function zAdd(rows,tile){let n=0;if(!Array.isArray(rows))return 0;for(const a of rows){if(!Array.isArray(a)||typeof a[0]!=='string'||!Number.isFinite(a[1])||!Number.isFinite(a[2]))continue;const id='z'+a[0];if(byId[id])continue;const r=zMake(a,tile);byId[id]=r;R.push(r);n++}return n}
 function zKeep(r){if(!r||!r.ind||!r.row)return;ZC[r.id]=[r.row,r.tile,Date.now()];const fav=new Set(FAV.map(f=>f.id));for(const k of Object.keys(ZC).sort((a,b)=>ZC[b][2]-ZC[a][2]).slice(60))if(!fav.has(k))delete ZC[k];store.set(ZK,JSON.stringify(ZC))}
-function ffGet(k){if(!ffTiles.has(k))ffTiles.set(k,fetch(`data/ff/${k}.json`).then(x=>{if(!x.ok)throw 0;return x.json()}).then(a=>zAdd(a,k)).catch(()=>0));return ffTiles.get(k)}
-async function ffLoad(){if(TAB==='rs'||!map||!FFI||!FFI.t||map.getZoom()<12)return;const b=map.getBounds(),w=b.getWest()-.02,e=b.getEast()+.02,s=b.getSouth()-.02,n=b.getNorth()+.02,keys=[];
- for(let x=Math.floor(w/.25);x<=Math.floor(e/.25);x++)for(let y=Math.floor(s/.25);y<=Math.floor(n/.25);y++){const k=`${x}_${y}`,t=FFI.t[k];if(!t)continue;if(!t[1]){keys.push(k);continue}
-  for(let sx=Math.max(Math.floor(w/.05+1e-9),x*5);sx<=Math.min(Math.floor(e/.05+1e-9),x*5+4);sx++)for(let sy=Math.max(Math.floor(s/.05+1e-9),y*5);sy<=Math.min(Math.floor(n/.05+1e-9),y*5+4);sy++)keys.push(`s${sx}_${sy}`)}
- if(!keys.length||keys.length>40)return;++ffBusy;const ns=await Promise.all(keys.map(ffGet));if(ns.some(n=>n>0))zAfter()}
+function ffGet(k){if(!ffTiles.has(k))ffTiles.set(k,fetch(k[0]==='b'?`data/bo/${k.slice(1)}.json`:`data/ff/${k}.json`).then(x=>{if(!x.ok)throw 0;return x.json()}).then(a=>zAdd(a,k)).catch(()=>0));return ffTiles.get(k)}
+async function ffLoad(){if(TAB==='rs'||!map||!(FFI||BOI)||map.getZoom()<12)return;const b=map.getBounds(),w=b.getWest()-.02,e=b.getEast()+.02,s=b.getSouth()-.02,n=b.getNorth()+.02,keys=[];
+ for(const [I,p] of [[FFI,''],[BOI,'b']]){if(!I||!I.t)continue;const ks=[];
+ for(let x=Math.floor(w/.25);x<=Math.floor(e/.25);x++)for(let y=Math.floor(s/.25);y<=Math.floor(n/.25);y++){const k=`${x}_${y}`,t=I.t[k];if(!t)continue;if(!t[1]){ks.push(p+k);continue}
+  for(let sx=Math.max(Math.floor(w/.05+1e-9),x*5);sx<=Math.min(Math.floor(e/.05+1e-9),x*5+4);sx++)for(let sy=Math.max(Math.floor(s/.05+1e-9),y*5);sy<=Math.min(Math.floor(n/.05+1e-9),y*5+4);sy++)ks.push(`${p}s${sx}_${sy}`)}
+ if(ks.length<=40)keys.push(...ks)}
+ if(!keys.length)return;++ffBusy;const ns=await Promise.all(keys.map(ffGet));if(ns.some(n=>n>0))zAfter()}
 function zAfter(){zFlush();refresh();filters();try{zoneSync()}catch(e){}}
-let ffT=0;async function ffInit(){try{const x=await fetch('data/ff/index.json');FFI=x.ok?await x.json():null}catch(e){FFI=null}if(!FFI||!map)return;filters();ffLoad();map.on('moveend',()=>{clearTimeout(ffT);ffT=setTimeout(ffLoad,250)})}
+let ffT=0;async function ffInit(){const ix=async u=>{try{const x=await fetch(u);return x.ok?await x.json():null}catch(e){return null}};[FFI,BOI]=await Promise.all([ix('data/ff/index.json'),ix('data/bo/index.json')]);if(!(FFI||BOI)||!map)return;filters();ffLoad();map.on('moveend',()=>{clearTimeout(ffT);ffT=setTimeout(ffLoad,250)})}
 /* liste : OpenStreetMap (© les contributeurs, ODbL), découpée en cases chargées à la demande (data/rs/) */
 const RS_ON=!!window.NARABU_RS||CFG.restos!==false;
 let TAB=RS_ON&&store.get('narabu-tab')==='rs'?'rs':'ff';
