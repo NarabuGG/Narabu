@@ -48,7 +48,7 @@ const INDE = new Set(), BAKE = new Set();
 for (const d of ['ff', 'bo']) try { const dir = path.join(RACINE, 'data', d); for (const f of fs.readdirSync(dir)) if (f.endsWith('.json') && f !== 'index.json') for (const l of JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))) { INDE.add('z' + l[0]); if (l[4] === 'bo') BAKE.add('z' + l[0]); } } catch (e) {}
 
 const maintenant = Date.now(), jusque = maintenant - ATTENTE;
-const PTS_JOUR = 12;                        // infos comptées au classement par personne et par jour (la base en accepte 40)
+const PTS_JOUR = 4;                         // infos comptées au classement par personne et par jour (la base en accepte 40) : 4, comme sur le site
 // chrono vérifié : la base a gardé l'heure du serveur au départ (st) et quand le temps a été donné (wv), et le temps tient dedans
 const chronoOk = x => x.w > 0 && x.w <= 90 && typeof x.st === 'number' && typeof x.wv === 'number' && x.wv - x.st >= x.w * 60e3 - 30e3;
 const val = v => v == null ? null : 'integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue : 'stringValue' in v ? v.stringValue
