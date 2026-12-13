@@ -83,11 +83,11 @@ const DMID=[0,2,4.5,8,12.5,18];
 const bRep=x=>{if(x.w>0)return bWait(x.w);let b=x.q>0?(BL[x.l]+BQ[x.q])/2:BL[x.l];const t=x.tg||[];b+=.07*t.filter(k=>k==='le'||k==='pe'||k==='bo'||k==='gr').length;if(t.includes('pl'))b=Math.max(b,.8);if(x.d>0&&DMID[x.d])b=(b+bWait(DMID[x.d]))/2;if(x.q>=4)b=Math.max(b,.82+(x.q-4)*.05);   /* 13 personnes ou plus dans la file : c'est blindé, quel que soit le reste */
  return Math.min(1.05,b)};
 /* poids d'une info : confirmée sur place, position inconnue, ou donnée de loin ; une attente chronométrée compte 1,5 fois plus */
-const wG=x=>(x.g===1?1.3:x.g===-1?.5:1)*(x.w>0?1.5:1);
+const wG=x=>(x.g===1?1.3:x.g===-1||x.g===0?.5:1)*(x.w>0?1.5:1);   /* sur place 1,3 ; sans position ou de loin 0,5 */
 /* ===== points et classement (partagés entre le site et la mise à jour automatique) ===== */
 /* une info rapporte 10 points ; +5 si elle est donnée sur place, +15 pour une attente chronométrée, +5 pour un comptage photo,
    +2 pour la file, +2 pour un détail. Une info donnée de loin ne rapporte que 2 points. */
-const ptsOf=x=>x.g===-1?2:10+(x.g===1?5:0)+(x.w>0?15:0)+(x.c>0?5:0)+(x.q>0?2:0)+((x.tg||[]).length?2:0)+(x.d>0&&!(x.w>0)?5:0);
+const ptsOf=x=>x.g===-1?2:(x.g===0?5:10)+(x.g===1?5:0)+(x.w>0?15:0)+(x.c>0?5:0)+(x.q>0?2:0)+((x.tg||[]).length?2:0)+(x.d>0&&!(x.w>0)?5:0);
 const NIVEAUX=[[0,'Nouveau'],[50,'Habitué'],[200,'Éclaireur'],[500,'Expert de la file'],[1500,'Légende']];
 /* pseudo automatique tiré de l'identifiant anonyme : personne ne choisit de nom, donc rien à modérer */
 const PSA=['Capitaine','Baron','Ninja','Chef','Agent','Roi','Docteur','Pirate','Sorcier','Boss','Général','Professeur'],PSB=['Ketchup','Cheddar','Nugget','Tacos','Frites','Milkshake','Cornichon','Kebab','Donut','Sundae','Burger','Pilon'];
