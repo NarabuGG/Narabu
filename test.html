@@ -1396,6 +1396,7 @@ function profView(){
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2026-12-13.4',t:'Burger d\'Or : plus dur à décrocher',p:'Nouvelles règles pour le trophée le plus rare : donne des infos 26 semaines d\'affilée (tu as droit à 2 semaines ratées), gagne 10 000 points vérifiés et donne des infos sur 30 restos différents. Tes infos depuis le lancement comptent déjà. Ta progression est dans Profil, onglet Badges.'},
  {d:'2026-12-13.3',t:'Points : 4 infos par jour',p:'Tes 4 premières infos de la journée rapportent des points pour la boutique. À partir de la 5e, tu peux continuer à donner ton avis, ça aide tout le monde, mais tu ne gagnes plus de points ce jour-là. Le compteur repart à zéro chaque jour.'},
  {d:'2026-12-13.2',t:'Les boulangeries arrivent',p:'Plus de 30 000 boulangeries sont sur la carte, partout en France : les chaînes (Marie Blachère, Paul, Ange, La Mie Câline, Feuillette…) comme celles de ton quartier. Choisis le filtre « Boulangeries » ou zoome sur ta rue. Ici la file se compte en petit, de « personne » à « plus de 12 », et tu dis combien de temps tu as attendu. Pas d\'estimation pour l\'instant : c\'est toi qui dis s\'il y a la queue le midi.'},
  {d:'2026-12-13',t:'Infos plus fiables : 50 m',p:'Pour donner une info avec ta position, il faut maintenant être à moins de 50 m du resto (jusqu\'à 75 m si le GPS de ton téléphone est imprécis, par exemple dans un centre commercial). Fini les infos données pour le resto d\'à côté. Sans position, c\'est maintenant 1 info par jour, qui compte 2 fois moins.'},
@@ -1494,7 +1495,7 @@ const FAQ=[
  ['estimation estime estimee calcul comment fiable automatique','D\'où vient l\'estimation ?','Quand personne n\'a donné d\'info, Narabu estime selon l\'heure, le jour et le type de resto (et la météo quand elle est dispo). Dès que quelqu\'un sur place donne une info, elle passe devant l\'estimation.'],
  ['info donner dire signaler monde attente combien temps dure distance metres 50','Comment donner une info ?','Ouvre la fiche du resto et dis s\'il y a du monde en 1 clic. Il faut être à moins de 50 m du resto (75 m au maximum si ton GPS est imprécis). Ton info s\'affiche pour tout le monde et compte pendant 1 h 30.'],
  ['commande rapide rapides servi servis vite temps chrono lent lente preparation plateau','Comment voir où on est servi vite ?','Le petit chrono à côté d\'un resto, c\'est le temps de commande donné par les gens depuis moins d\'1 h 30. Sous la carte, « Les plus rapides à servir » classe les restos autour de toi. Quand tu as ton plateau, dis combien ça a mis : c\'est ce qui fait marcher la liste.'],
- ['burger or trophee rare numero numerote 100 cent dore','C\'est quoi le Burger d\'Or ?','Le trophée le plus rare de Narabu : 100 exemplaires numérotés, à vie. Il faut avoir donné des infos sur 6 mois différents et gagné 3 000 points vérifiés (seulement les points des infos). Il ne s\'achète pas. Ta progression est dans Profil, onglet Badges.'],
+ ['burger or trophee rare numero numerote 100 cent dore','C\'est quoi le Burger d\'Or ?','Le trophée le plus rare de Narabu : 100 exemplaires numérotés, à vie. Il faut donner des infos 26 semaines d\'affilée (tu as droit à 2 semaines ratées, les jokers), gagner 10 000 points vérifiés (seulement les points des infos) et donner des infos sur 30 restos différents. Il ne s\'achète pas. Ta progression est dans Profil, onglet Badges.'],
  ['vehicule vehicules trottinette skate velo caddie scooter soucoupe point bleu ma position icone','Mon véhicule, ça sert à quoi ?','Il remplace ton point bleu sur la carte quand ta position est activée, et se retourne dans le sens où tu marches. Toi seul le vois. Choisis-le dans Profil, onglet Personnaliser. D\'autres se débloquent dans la Boutique.'],
  ['persos petits bonhommes personnages sur les restos autres gens voir apparait','C\'est quoi les petits persos sur les restos ?','Ce sont les persos des gens qui ont donné une info sur ce resto depuis moins d\'1 h 30. Pas de pseudo, pas de position : juste le perso. Le tien s\'affiche quand tu donnes une info.'],
  ['chrono chronometre attente commande prete temps minutes','À quoi sert le chrono ?','Le chrono est en pause pour l\'instant. Après ton info, dis simplement en combien de temps ta commande a été servie : ça rapporte 5 points et ça s\'affiche à côté du resto pour tout le monde.'],
@@ -2077,16 +2078,27 @@ const cadreDe=h=>!h||h===myH?+SHOP.eq.cad.slice(3):RANK&&RANK.n&&RANK.n[h]?+RANK
 const boTag=h=>{const n=h&&RANK&&RANK.bo&&RANK.bo[h];return n?`<span class="bor" title="Burger d'Or n°${n}"><i></i>n°${n}</span>`:''};
 const tagNom=h=>`<span class="nm cd${cadreDe(h)}">${esc(nomDe(h))}</span>${boTag(h)}`;
 /* Burger d'Or : progression calculée avec les points vérifiés publiés (data/points.json), comme le robot */
-const BO_MOIS=6,BO_PTS=3000;let BOP=null,BOPx=0;
-async function boProg(){if(BOP||!uid||uid==='moi'||!crypto.subtle)return BOP;const a=await load('points.json',1);if(!a)return null;let m=0,t=0;
- for(const k of Object.keys(a)){const [y,mo]=k.split('-');const v=a[k][(await hex(await hex(uid+'|'+y+'-'+Number(mo)))).slice(0,10)]||0;if(v>0)m++;t+=v}BOP={m,t};
- if(m>=BO_MOIS&&t>=BO_PTS&&!boTag(myH)&&store.get('narabu-bo-sync')!==ymd(new Date())){store.set('narabu-bo-sync',ymd(new Date()));profSync()}
+/* règles du 13/12/2026 : des infos 26 semaines d'affilée (2 semaines ratées permises, les jokers), 10 000 points vérifiés, 30 restos différents */
+const BO_SEM=26,BO_JOK=2,BO_PTS=10000,BO_RES=30;let BOP=null,BOPx=0;
+const boLundi=ts=>{const p=new Date(new Date(ts).toLocaleString('en-US',{timeZone:'Europe/Paris'}));p.setDate(p.getDate()-(p.getDay()+6)%7);return`${p.getFullYear()}-${String(p.getMonth()+1).padStart(2,'0')}-${String(p.getDate()).padStart(2,'0')}`};
+const boPrev=w=>{const [y,m,d]=w.split('-').map(Number);return new Date(Date.UTC(y,m-1,d-7)).toISOString().slice(0,10)};
+const boMois=w=>{const [y,m,d]=w.split('-').map(Number),s=new Set();for(let i=-1;i<=7;i++){const x=new Date(Date.UTC(y,m-1,d+i));s.add(x.getUTCFullYear()+'-'+(x.getUTCMonth()+1))}return[...s]};
+async function boProg(){if(BOP||!uid||uid==='moi'||!crypto.subtle)return BOP;const [a,su]=await Promise.all([load('points.json',1),load('burgerdor-suivi.json',1)]);if(!a)return null;let t=0;
+ for(const k of Object.keys(a)){const [y,mo]=k.split('-');t+=a[k][(await hex(await hex(uid+'|'+y+'-'+Number(mo)))).slice(0,10)]||0}
+ const hc={},hOf=async m=>hc[m]||(hc[m]=(await hex(await hex(uid+'|'+m))).slice(0,10)),act={},rs=new Set();
+ if(su){for(const [w,l] of Object.entries(su.s||{})){for(const m of boMois(w))if(l.includes(await hOf(m))){act[w]=1;break}}
+  for(const [m,pm] of Object.entries(su.r||{}))for(const r of pm[await hOf(m)]||[])rs.add(r)}
+ /* série en cours : en partant de cette semaine (si elle a déjà une info) ou de la précédente, jusqu'à la 3e semaine ratée */
+ const first=Object.keys(act).sort()[0]||'9999';let w=boLundi(Date.now()),span=0,miss=0;if(!act[w])w=boPrev(w);
+ while(span<BO_SEM&&w>=first){if(act[w])span++;else{if(miss>=BO_JOK)break;miss++;span++}w=boPrev(w)}   /* on s'arrête à ta toute première info */
+ BOP={s:span,j:miss,t,r:rs.size};
+ if(span>=BO_SEM&&t>=BO_PTS&&rs.size>=BO_RES&&!boTag(myH)&&store.get('narabu-bo-sync')!==ymd(new Date())){store.set('narabu-bo-sync',ymd(new Date()));profSync()}
  if($('prof')&&PTAB==='badges')profRender();return BOP}
 function boCard(){const n=myH&&RANK&&RANK.bo&&RANK.bo[myH],nb=(RANK&&RANK.bon)||0,p=BOP;if(!p&&!BOPx){BOPx=1;boProg()}
  const bar=(v,t)=>`<div class="bq2"><i style="width:${Math.min(100,Math.round(v/t*100))}%"></i></div>`;
  return`<div class="bocard${n?' ok':''}"><img src="img/burger-or.webp" alt="" width="60" height="60"><div><b>Burger d'Or${n?` n°${n}`:''}</b>`
   +(n?`<p>Tu fais partie des 100. Ton numéro s'affiche à côté de ton pseudo, pour tout le monde, à vie.</p>`
-   :`<p>Le trophée le plus rare de Narabu : 100 exemplaires numérotés. Il ne s'achète pas.</p><small>Mois avec des infos : <b>${p?Math.min(p.m,BO_MOIS):'…'}/${BO_MOIS}</b></small>${bar(p?p.m:0,BO_MOIS)}<small>Points vérifiés : <b>${p?Math.min(p.t,BO_PTS).toLocaleString('fr-FR'):'…'} / 3 000</b></small>${bar(p?p.t:0,BO_PTS)}`)
+   :`<p>Le trophée le plus rare de Narabu : 100 exemplaires numérotés. Il ne s'achète pas.</p><small>Semaines d'affilée avec des infos : <b>${p?Math.min(p.s,BO_SEM):'…'}/${BO_SEM}</b>${p?` <span class="mut">(jokers utilisés : ${p.j}/${BO_JOK})</span>`:''}</small>${bar(p?p.s:0,BO_SEM)}<small>Points vérifiés : <b>${p?Math.min(p.t,BO_PTS).toLocaleString('fr-FR'):'…'} / 10 000</b></small>${bar(p?p.t:0,BO_PTS)}<small>Restos différents : <b>${p?Math.min(p.r,BO_RES):'…'}/${BO_RES}</b></small>${bar(p?p.r:0,BO_RES)}`)
   +`<small class="bnb">${nb>=100?'Les 100 Burgers d\'Or sont tous partis.':`${nb}/100 déjà décrochés. Seuls les points des infos comptent, vérifiés chaque heure.`}</small></div></div>`}
 /* les objets équipés s'appliquent tout de suite : couleur de l'appli, point sur la carte */
 function shopFix(){if(!SHOP.ps2){SHOP.ps2=1;if(SHOP.nom&&SHOP.nom[0]>=0)SHOP.nomFree=1}const e=SHOP.eq;if(/^dot[0-6]$/.test(e.dot||'')){e.pos=e.dot;e.dot='dotPpastille'}if(!e.pos)e.pos='dot0';if(!/^dotP/.test(e.dot||''))e.dot='dotPpastille'}
