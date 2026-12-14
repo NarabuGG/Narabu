@@ -13,6 +13,13 @@
 "n": "Roazhon Park",
 "v": "Rennes, France"
 },
+"16105": {
+"cap": 25000,
+"lat": 50.34839,
+"lon": 3.53161,
+"n": "Stade du Hainaut",
+"v": "Valenciennes"
+},
 "16106": {
 "cap": 36178,
 "lat": 43.70528,
@@ -279,12 +286,26 @@
 "n": "Stade Didier Deschamps",
 "v": "Bayonne"
 },
+"22000": {
+"cap": 0,
+"lat": null,
+"lon": null,
+"n": "Stade Gaston Bonnet",
+"v": "Saint-Omer, France"
+},
 "22032": {
 "cap": 1000,
 "lat": null,
 "lon": null,
 "n": "Stade Pen Ar Guéar",
 "v": "Milizac-Guipronvel"
+},
+"22041": {
+"cap": 0,
+"lat": null,
+"lon": null,
+"n": "Stade Rémy Lambert",
+"v": "Sablé-sur-Sarthe, France"
 },
 "22615": {
 "cap": 1800,
@@ -356,6 +377,13 @@
 "n": "Stade Sainte-Germaine",
 "v": "Le Bouscat, France"
 },
+"24198": {
+"cap": 2000,
+"lat": null,
+"lon": null,
+"n": "Stade Auguste Gentelet",
+"v": "Fleury-Mérogis"
+},
 "26090": {
 "cap": 8033,
 "lat": null,
@@ -411,6 +439,13 @@
 "lon": -0.53074,
 "n": "Stade Raymond Kopa",
 "v": "Angers"
+},
+"29305": {
+"cap": 2000,
+"lat": null,
+"lon": null,
+"n": "Complexe Sportif de Lautard",
+"v": "Castanet-Tolosan"
 },
 "30195": {
 "cap": 12523,
