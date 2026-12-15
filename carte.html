@@ -207,6 +207,7 @@ h3{font-size:15px;margin:20px 0 8px;font-weight:800}
 .geoc .nx{width:30px;height:30px;border-radius:50%;background:#0000000f;font-size:18px;flex:none;margin:-4px -4px 0 0;color:inherit}
 .geoc p{margin:6px 0 10px;font-size:14px;line-height:1.4}
 .geob{width:100%;min-height:44px;border-radius:12px;background:var(--red);background-image:var(--grad);color:var(--on-red);font-weight:800;font-size:15px}
+.today{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px;margin:8px 0 4px}.today b{color:#c45700}[data-theme=dark] .today b{color:#ffa54d}.today .tt{font-weight:700;color:var(--ink)}
 .act{display:flex;gap:10px;align-items:flex-start;background:#e8f7ee;color:#0f5132;border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.4;margin:6px 0 8px}
 [data-theme=dark] .act{background:#12301f;color:#b9f0cf}
 .act.act0{background:var(--soft);color:inherit}
@@ -1024,15 +1025,18 @@ function actBox(){const now=Date.now(),me=uid||'moi',rec=reports.filter(x=>now-x
   j=Math.max(ACT.j||0,reports.filter(x=>x.ts>=parisMidnight()).length),s=n=>n>1?'s':'',bits=[];
  if(CFG.zone!==false&&!ZOFF&&ACT.n90!=null){const n9=Math.max(ACT.n90,rec.length);if(n9)bits.push(`<b>${n9} info${s(n9)}</b> donnée${s(n9)} en France ces 90 dernières minutes`)}else if(rec.length)bits.push(`<b>${ppl} personne${s(ppl)}</b> ${ppl>1?'ont':'a'} donné une info sur <b>${rs} resto${s(rs)}</b> ces 90 dernières minutes`);
  if(j)bits.push(`<b>${j} info${s(j)}</b> envoyée${s(j)} aujourd'hui`);
- if(ACT.vis>=20)bits.push(`<b>${ACT.vis} personnes</b> ont regardé la carte aujourd'hui`);
+ if(ACT.vis>=1)bits.push(`<b>${ACT.vis} personne${s(ACT.vis)}</b> ${ACT.vis>1?'ont':'a'} regardé la carte aujourd'hui`);
  if(!bits.length)return `<div class="act act0"><i class="pulse"></i><span>Personne n'a encore donné d'info aujourd'hui. Sois le premier : 1 clic sur un fast-food où tu es.</span></div>`;
  return `<div class="act"><i class="pulse"></i><span>${bits.join(' · ')}</span></div>`}
+/* compteur du jour, bien visible en haut (demande de Romain) : infos données aujourd'hui et personnes qui ont ouvert la carte */
+function actToday(){const j=Math.max(ACT.j||0,reports.filter(x=>x.ts>=parisMidnight()).length),v=ACT.vis,s=n=>n>1?'s':'';if(ACT.j==null&&v==null&&!j)return'';
+ return`<div class="today" aria-label="Aujourd'hui sur Narabu"><span class="tt">Aujourd'hui</span><span><b>${j}</b> info${s(j)} donnée${s(j)}</span>${v!=null?`<span><b>${v}</b> personne${s(v)} sur la carte</span>`:''}</div>`}
 function renderHome(){if(TAB==='rs')return rsHome();view='home';navSet('carte');const z=map?map.getZoom():0;let h='';
  if(z>=10.5){const b=map.getBounds(),ctr=map.getCenter(),dist=r=>ctr.distanceTo(new maplibregl.LngLat(r.lon,r.lat)),conf=r=>r.st.cur&&!r.st.est?1:0;const list=R.filter(r=>visible(r)&&b.contains([r.lon,r.lat]));
   list.sort((a,b)=>(conf(b)-conf(a))||dist(a)-dist(b));
   const prs=ME&&distM(ME.lat,ME.lon,ctr.lat,ctr.lng)<2500;
-  h+=`<div class="hrow"><h2>${prs?'Autour de toi':list.length+' resto'+(list.length>1?'s':'')+' ici'}</h2></div>${prs?`<p class="mut" style="margin:0">${list.length} resto${list.length>1?'s':''} sur la carte</p>`:''}${rushBox()}${instCard()}${favHome()}${geoCard()}${calmBox()}${fastBox()}${nearBox()}${ME||calmBox()?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
- else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div><p class="mut" style="margin:0">Tape ta ville en haut, ou touche ⌖ Près de moi.</p>${rushBox()}${instCard()}${favHome()}${geoCard()}${calmBox()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
+  h+=`<div class="hrow"><h2>${prs?'Autour de toi':list.length+' resto'+(list.length>1?'s':'')+' ici'}</h2></div>${actToday()}${prs?`<p class="mut" style="margin:0">${list.length} resto${list.length>1?'s':''} sur la carte</p>`:''}${rushBox()}${instCard()}${favHome()}${geoCard()}${calmBox()}${fastBox()}${nearBox()}${ME||calmBox()?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
+ else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div>${actToday()}<p class="mut" style="margin:0">Tape ta ville en haut, ou touche ⌖ Près de moi.</p>${rushBox()}${instCard()}${favHome()}${geoCard()}${calmBox()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
  const now=Date.now(),hot=[...new Set(reports.filter(x=>now-x.ts<WIN&&byId[x.r]).sort((a,b)=>b.ts-a.ts).map(x=>x.r))].slice(0,3);
  const ab=actBox();h+=`<h3>En direct, par les gens</h3>${ab}`+(hot.length?hot.map(id=>rowLive(byId[id])).join(''):ab.includes('act0')?'':'<p class="note">Rien ces 90 dernières minutes. Tu es dans un fast-food ? Clique dessus et dis-le.</p>');
  $('pin').innerHTML=(view==='home'?newsBan():'')+h;hint()}
@@ -1431,7 +1435,7 @@ const NEWS=[
  {d:'2026-11-23',t:'Onglet Restaurants',p:'92 091 restaurants et brasseries : Ma pause déj, Sans réserver, Chrono du service.'},
  {d:'2026-11-23',t:'Badges, boutique et Gardien',p:'Gagne des points, débloque des badges et deviens Gardien de ton resto.'}];
 function newsView(){const vu=store.get('narabu-news-vu')||'',f=d=>new Date(d.slice(0,10)+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
- return pgHead('Boîte de réception')+'<p class="mut" style="margin:0 0 4px">Les derniers ajouts et mises à jour de Narabu.</p>'
+ actLoad();return pgHead('Boîte de réception')+actToday()+'<p class="mut" style="margin:0 0 4px">Les derniers ajouts et mises à jour de Narabu.</p>'
   +NEWS.map(n=>`<div class="news"><small>${f(n.d)}</small>${n.d>vu?'<span class="new">Nouveau</span>':''}<b>${esc(n.t)}</b><p>${esc(n.p)}</p></div>`).join('')
   +'<h3>Annonces des enseignes</h3><p class="note">Bientôt ici : les nouveautés des grandes enseignes (nouveaux menus, ouvertures), prises sur leurs sites officiels.</p>'}
 function newsDot(){document.querySelectorAll('#bnav .nd').forEach(e=>e.hidden=true);const m=document.querySelector('#menuBtn .mdot'),b=document.getElementById('menuBtn'),vu=store.get('narabu-news-vu')||'',n=NEWS.filter(x=>x.d>vu).length;if(m){m.hidden=!n;m.textContent=n>9?'9+':String(n)}if(b)b.setAttribute('aria-label',n?`Menu, ${n} nouveauté${n>1?'s':''} dans la boîte de réception`:'Menu')}
