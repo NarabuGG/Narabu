@@ -140,7 +140,7 @@ a.logo{color:inherit;text-decoration:none}.logo{font-weight:800;font-size:21px;l
 .help{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);font-weight:800;font-size:18px;flex:none}
 .filters{display:flex;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);overflow-x:auto;background:var(--bg);z-index:1050}
 .f{flex:none;height:36px;border-radius:18px;border:1px solid var(--line);padding:0 14px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px}
-.f[aria-pressed=true]{background:light-dark(#fff1d6,#3a2a12);border-color:light-dark(#c86400,#ffb21a);color:light-dark(#8a3a00,#ffd58a)}
+.f[aria-pressed=true]{background:var(--tint);border-color:var(--tint-b);color:var(--tint-t)}
 .f b{font-weight:800}
 .wrap{flex:1;display:grid;grid-template-columns:380px minmax(0,1fr);grid-template-areas:'p m';min-height:0}
 #panel{grid-area:p;border-right:1px solid var(--line);overflow:auto;background:var(--bg);z-index:1000;position:relative}
@@ -469,7 +469,7 @@ details.more>summary::-webkit-details-marker{display:none}
 @keyframes rsdrop{from{transform:translate(-50%,-160px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.rsb i,.qgm .qgi,.eggspin{animation:none}}
 /* « Tu as faim ? » : les 3 fast-foods où on mange le plus vite (marche + attente sur place) */
-.faimc{border:2px solid #ffb547;border-radius:16px;padding:12px 12px 6px;margin:12px 0 4px;background:light-dark(linear-gradient(135deg,#fff6e3,#fff 70%),linear-gradient(135deg,#2e2413,#1b1c1f 70%))}
+.faimc{border:2px solid var(--tint-b);border-radius:16px;padding:12px 12px 6px;margin:12px 0 4px;background:linear-gradient(135deg,var(--tint),var(--bg) 70%)}
 .faimc h3{margin:0;font-size:17px}
 .faimc .fs{font-size:12.5px;color:var(--mut);margin:2px 0 6px;line-height:1.35}
 .fi{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:9px 0}
@@ -646,6 +646,28 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--i
 </style>
 <link rel="stylesheet" href="anim.css">
 <style>:root[data-theme=dark]{--grad:linear-gradient(180deg,#ffd55c,#ffb21a)}#modal .mas{display:block;width:84px;height:84px;border-radius:22px;margin:0 auto 10px;box-shadow:0 8px 20px rgba(200,80,0,.3)}.btn,.geob,.tabs button[aria-selected=true]{text-shadow:none}</style>
+<style>/* couleurs de l'appli (boutique) : elles changent les boutons, les onglets, les filtres actifs, les liens et le « bu » du logo (17/12/2026) */
+:root{--tint:light-dark(#fff1d6,#3a2a12);--tint-b:light-dark(#c86400,#ffb21a);--tint-t:light-dark(#8a3a00,#ffd58a)}
+:root[data-acc=acc1]{--red:light-dark(#7c3aed,#c4b5fd);--on-red:light-dark(#fff,#1a0b3d);--red-t:light-dark(#6d28d9,#c4b5fd);--grad:linear-gradient(180deg,light-dark(#8b5cf6,#ddd6fe),light-dark(#6d28d9,#a78bfa));--tint:light-dark(#f1ebff,#2a1f45);--tint-b:light-dark(#7c3aed,#a78bfa);--tint-t:light-dark(#5b21b6,#ddd6fe)}
+:root[data-acc=acc2]{--red:light-dark(#2563eb,#93c5fd);--on-red:light-dark(#fff,#08203f);--red-t:light-dark(#1d4ed8,#93c5fd);--grad:linear-gradient(180deg,light-dark(#3b82f6,#bfdbfe),light-dark(#1d4ed8,#60a5fa));--tint:light-dark(#e8f0ff,#14233d);--tint-b:light-dark(#2563eb,#60a5fa);--tint-t:light-dark(#1e40af,#bfdbfe)}
+:root[data-acc=acc3]{--red:light-dark(#db2777,#f9a8d4);--on-red:light-dark(#fff,#3a0a20);--red-t:light-dark(#be185d,#f9a8d4);--grad:linear-gradient(180deg,light-dark(#ec4899,#fbcfe8),light-dark(#be185d,#f472b6));--tint:light-dark(#fdeaf3,#3a1428);--tint-b:light-dark(#db2777,#f472b6);--tint-t:light-dark(#9d174d,#fbcfe8)}
+:root[data-acc=acc4]{--red:light-dark(#ca8a04,#fde047);--on-red:light-dark(#2a1a00,#2a1a00);--red-t:light-dark(#854d0e,#fde047);--grad:linear-gradient(180deg,light-dark(#fde047,#fef08a),light-dark(#ca8a04,#facc15));--tint:light-dark(#fff8d6,#33290a);--tint-b:light-dark(#ca8a04,#facc15);--tint-t:light-dark(#713f12,#fef08a)}
+:root[data-acc=acc5]{--red:light-dark(#16a34a,#86efac);--on-red:light-dark(#052e16,#052e16);--red-t:light-dark(#15803d,#86efac);--grad:linear-gradient(180deg,light-dark(#4ade80,#bbf7d0),light-dark(#16a34a,#4ade80));--tint:light-dark(#e6f9ee,#12301f);--tint-b:light-dark(#16a34a,#4ade80);--tint-t:light-dark(#166534,#bbf7d0)}
+:root[data-acc=acc6]{--red:light-dark(#dc2626,#fca5a5);--on-red:light-dark(#fff,#3a0a0a);--red-t:light-dark(#b91c1c,#fca5a5);--grad:linear-gradient(180deg,light-dark(#ef4444,#fecaca),light-dark(#b91c1c,#f87171));--tint:light-dark(#fdecec,#3a1414);--tint-b:light-dark(#dc2626,#f87171);--tint-t:light-dark(#991b1b,#fecaca)}
+:root[data-acc=acc7]{--red:light-dark(#0d9488,#5eead4);--on-red:light-dark(#042f2e,#042f2e);--red-t:light-dark(#0f766e,#5eead4);--grad:linear-gradient(180deg,light-dark(#2dd4bf,#99f6e4),light-dark(#0d9488,#2dd4bf));--tint:light-dark(#e3f8f5,#0f2e2b);--tint-b:light-dark(#0d9488,#2dd4bf);--tint-t:light-dark(#115e59,#99f6e4)}
+:root[data-acc=acc8]{--red:light-dark(#1f2328,#e5e7eb);--on-red:light-dark(#fff,#111);--red-t:light-dark(#111827,#e5e7eb);--grad:linear-gradient(180deg,light-dark(#4b5563,#f3f4f6),light-dark(#111827,#9ca3af));--tint:light-dark(#eef0f2,#2a2d33);--tint-b:light-dark(#1f2328,#e5e7eb);--tint-t:light-dark(#111827,#f3f4f6)}
+:root[data-acc=acc9]{--red:light-dark(#e11d48,#fda4af);--on-red:#1b1030;--red-t:light-dark(#be123c,#fda4af);--grad:linear-gradient(100deg,#ff8a8a,#ffc371 25%,#86efac 50%,#7dd3fc 75%,#c4b5fd);--tint:light-dark(#fff0f3,#33141d);--tint-b:light-dark(#e11d48,#fb7185);--tint-t:light-dark(#9f1239,#fecdd3)}
+.sp.acc{background:linear-gradient(180deg,#ffc02e,#fd8b03)!important}
+.sp.acc[data-a=acc1]{background:linear-gradient(180deg,#8b5cf6,#6d28d9)!important}
+.sp.acc[data-a=acc2]{background:linear-gradient(180deg,#3b82f6,#1d4ed8)!important}
+.sp.acc[data-a=acc3]{background:linear-gradient(180deg,#ec4899,#be185d)!important}
+.sp.acc[data-a=acc4]{background:linear-gradient(180deg,#fde047,#ca8a04)!important}
+.sp.acc[data-a=acc5]{background:linear-gradient(180deg,#4ade80,#16a34a)!important}
+.sp.acc[data-a=acc6]{background:linear-gradient(180deg,#ef4444,#b91c1c)!important}
+.sp.acc[data-a=acc7]{background:linear-gradient(180deg,#2dd4bf,#0d9488)!important}
+.sp.acc[data-a=acc8]{background:linear-gradient(180deg,#4b5563,#111827)!important}
+.sp.acc[data-a=acc9]{background:conic-gradient(#ff8a8a,#ffc371,#86efac,#7dd3fc,#c4b5fd,#ff8a8a)!important}
+.drme{color:var(--on-red)!important}</style>
 <style>
 @media (max-width:600px){:root{--pm:31%}}
 @media (max-width:440px){.f .fl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.f:has(.fl){padding:0 10px;min-width:40px;justify-content:center}}
@@ -2256,11 +2278,16 @@ const ITEMS=[
  {id:'cad3',t:'cad',n:'Néon',p:230,d:'Enseigne lumineuse'},
  {id:'cad4',t:'cad',n:'Diner',p:330,d:'Damier rouge et blanc'},
  {id:'cad5',t:'cad',n:'Légende',p:520,d:'Or, couronne et reflet. Le plus rare'},
- {id:'acc0',t:'acc',n:'Narabu',p:0,d:'Rouge (jaune la nuit)'},
- {id:'acc1',t:'acc',n:'Violet',p:130,d:'Boutons et titres en violet'},
- {id:'acc2',t:'acc',n:'Bleu',p:130,d:'Boutons et titres en bleu'},
- {id:'acc3',t:'acc',n:'Rose',p:130,d:'Boutons et titres en rose'},
- {id:'acc4',t:'acc',n:'Or',p:200,d:'Boutons et titres dorés'},
+ {id:'acc0',t:'acc',n:'Narabu',p:0,d:'L\'orange de Narabu (jaune la nuit)'},
+ {id:'acc1',t:'acc',n:'Violet',p:130,d:'Boutons, onglets et filtres en violet'},
+ {id:'acc2',t:'acc',n:'Bleu',p:130,d:'Boutons, onglets et filtres en bleu'},
+ {id:'acc3',t:'acc',n:'Rose',p:130,d:'Boutons, onglets et filtres en rose'},
+ {id:'acc5',t:'acc',n:'Vert',p:130,d:'Boutons, onglets et filtres en vert'},
+ {id:'acc6',t:'acc',n:'Rouge',p:130,d:'Boutons, onglets et filtres en rouge'},
+ {id:'acc7',t:'acc',n:'Turquoise',p:160,d:'Boutons, onglets et filtres turquoise'},
+ {id:'acc8',t:'acc',n:'Noir',p:160,d:'Tout en noir (gris clair la nuit)'},
+ {id:'acc4',t:'acc',n:'Or',p:200,d:'Boutons, onglets et filtres dorés'},
+ {id:'acc9',t:'acc',n:'Arc-en-ciel',p:350,d:'Les boutons en arc-en-ciel'},
  {id:'fx0',t:'fx',n:'Aucun',p:0,d:'Juste le message'},
  {id:'fx1',t:'fx',n:'Confettis',p:100,d:'Quelques confettis à chaque info'},
  {id:'fx2',t:'fx',n:'Étincelles',p:200,d:'Une petite gerbe à chaque info'}];
