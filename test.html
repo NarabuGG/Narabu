@@ -469,6 +469,26 @@ details.more>summary::-webkit-details-marker{display:none}
 .rsb .b5{bottom:66px;width:122px;height:56px;border-radius:62px 62px 8px 8px;background:radial-gradient(circle at 35% 25%,#ffd38a,#d9761c);box-shadow:inset 20px 10px 0 -14px #fff4d6}
 @keyframes rsdrop{from{transform:translate(-50%,-160px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.rsb i,.qgm .qgi,.eggspin{animation:none}}
+/* codes secrets (Paramètres) */
+.promo{display:flex;gap:8px;margin:0 0 6px}
+.promo input{flex:1;min-width:0;height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:16px;text-transform:uppercase;background:var(--bg);color:var(--ink)}
+.promo input:focus{outline:none;border-color:var(--red)}
+.promo button{height:44px;padding:0 16px}
+/* « j'ai faim » : la mascotte traverse l'écran en courant */
+.faim{position:fixed;left:0;bottom:22%;z-index:4000;pointer-events:none;animation:faimrun 1.6s cubic-bezier(.4,.1,.6,.9) forwards}
+.faim img{width:64px;height:64px;border-radius:16px;box-shadow:0 6px 16px #0005;animation:faimhop .2s ease-in-out infinite alternate}
+.faim b{position:absolute;left:58px;top:-26px;background:var(--bg);color:var(--ink);border-radius:12px;padding:4px 9px;font-size:13px;white-space:nowrap;box-shadow:0 2px 8px #0003}
+@keyframes faimrun{from{transform:translateX(-90px)}to{transform:translateX(calc(100vw + 20px))}}
+@keyframes faimhop{to{transform:translateY(-10px) rotate(6deg)}}
+/* l'Atlantide : un fast-food sous l'eau au milieu de l'océan */
+.atl{cursor:pointer}.atl .ati{position:relative;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7fd6ff,#0a5fa8);box-shadow:0 0 0 4px #ffffffaa,0 6px 18px #0006;display:flex;align-items:center;justify-content:center;animation:atlf 2.4s ease-in-out infinite alternate}
+.atl img{width:40px;height:40px;border-radius:10px;opacity:.92}
+.atl i{position:absolute;width:8px;height:8px;border-radius:50%;border:2px solid #fff;opacity:0;animation:atlb 2.2s ease-in infinite}
+.atl i:nth-child(2){left:12px;animation-delay:.7s}.atl i:nth-child(3){right:12px;animation-delay:1.4s}.atl i:nth-child(4){left:30px;animation-delay:.3s}
+.atl b{display:block;margin-top:6px;text-align:center;background:#0a3d6b;color:#fff;font-size:11px;padding:2px 8px;border-radius:8px;white-space:nowrap}
+@keyframes atlf{to{transform:translateY(-6px)}}
+@keyframes atlb{0%{top:46px;opacity:0}20%{opacity:.9}100%{top:-14px;opacity:0}}
+@media(prefers-reduced-motion:reduce){.faim,.faim img,.atl .ati,.atl i{animation:none}.faim{display:none}}
 
 /* ===== mise à jour 3 ===== */
 .lgi{width:28px;height:28px;border-radius:8px;vertical-align:-7px;margin-right:6px}
@@ -898,7 +918,7 @@ function addRestos(){map.addSource('r',{type:'geojson',data:fc(),cluster:true,cl
  if(bound)return;bound=true;   /* les clics sont branchés une seule fois : ils survivent au changement de mode */
  map.on('click','pins',e=>openR(byId[e.features[0].properties.id],false));
  for(const l of ['zpins','bpins'])map.on('click',l,e=>{const r=byId[e.features[0].properties.id];if(r)openR(r,false)});
- map.on('click',eggMap);map.on('dblclick',eggMap);map.on('touchstart',eggMap);
+ map.on('click',eggMap);map.on('dblclick',eggMap);map.on('touchstart',eggMap);map.on('moveend',atlCheck);
  map.on('click','cl',async e=>{const f=e.features[0];try{const z=await map.getSource('r').getClusterExpansionZoom(f.properties.cluster_id);map.easeTo({center:f.geometry.coordinates,zoom:z+.4})}catch(_){map.easeTo({center:f.geometry.coordinates,zoom:map.getZoom()+2})}});
  for(const l of ['pins','cl','zpins','bpins']){map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='')}}
 /* indépendants : épingle plus petite (grise tant que personne n'a rien dit), plus grande quand elle est choisie */
@@ -1024,7 +1044,7 @@ function pick(x){$('res').style.display='none';$('q').value='';$('clr').style.di
  if(pts.length===1)map.flyTo({center:[pts[0].lon,pts[0].lat],zoom:15});else{const bb=new maplibregl.LngLatBounds();for(const r of pts)bb.extend([r.lon,r.lat]);map.fitBounds(bb,{padding:pad(),maxZoom:14.5})}back()}
 const PMF=()=>innerWidth<=600?.31:.4;
 const pad=()=>innerWidth<=820?{top:60,bottom:innerHeight*(PMF()+.02),left:30,right:30}:60;
-$('q').addEventListener('input',()=>{search();eggQ()});$('q').addEventListener('focus',()=>search());
+$('q').addEventListener('input',()=>{search();eggQ();faimQ()});$('q').addEventListener('focus',()=>search());
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&hits[0]&&$('q').value.trim())pick(hits[0]);if(e.key==='Escape')$('res').style.display='none'});
 $('res').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)pick(+b.dataset.i<0?null:hits[+b.dataset.i])});
 $('clr').addEventListener('click',()=>{$('q').value='';$('q').focus();search()});
@@ -1393,6 +1413,38 @@ let LPT=null;
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-eggs]');if(!b)return;clearTimeout(LPT);b.classList.add('lp');LPT=setTimeout(()=>{LPT=null;b.classList.remove('lp');if(rsGot('il')&&navigator.vibrate)try{navigator.vibrate(60)}catch(_){}},3000)});
 for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>{if(LPT){clearTimeout(LPT);LPT=null}document.querySelectorAll('[data-eggs].lp').forEach(b=>b.classList.remove('lp'))},true);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-eggs]'))e.preventDefault()});
+/* ===== codes secrets (Paramètres) : Romain glisse un code dans une vidéo ou un post, on le tape ici.
+   Les codes sont dans data/codes.json sous forme d'empreinte (SHA-256 du code en majuscules, sans espaces ni accents) : on ne peut pas les lire dans le site.
+   Chaque code ne sert qu'une fois par compte. Récompense : points de boutique (p), perso (dot), jusqu'à une date (fin, AAAA-MM-JJ) */
+let PROMO=null,PRT=[];
+const promoNorm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function promoBox(){return`<h3>Code secret</h3><p class="mut" style="font-size:13px;margin:0 0 8px">Tu as trouvé un code dans une vidéo ou un post de Narabu ? Tape-le ici.</p><form class="promo" data-promof autocomplete="off"><input id="promoIn" maxlength="30" placeholder="Ton code" aria-label="Code secret" enterkeyhint="done" autocapitalize="characters" spellcheck="false"><button class="btn" type="submit">Valider</button></form>`}
+async function promoTry(){const el=$('promoIn');if(!el)return;const c=promoNorm(el.value);if(c.length<3)return toast('Tape le code en entier.');
+ const now=Date.now();PRT=PRT.filter(t=>now-t<60e3);if(PRT.length>=6)return toast('Trop d\'essais. Attends une minute.');PRT.push(now);
+ if(!PROMO)PROMO=await load('codes.json',1)||{c:[]};const h=await hex(c),x=(PROMO.c||[]).find(k=>k&&k.h===h);
+ if(!x||(x.fin&&new Date().toISOString().slice(0,10)>x.fin))return toast('Code inconnu ou expiré.');
+ SHOP.x=SHOP.x||{};const k='c_'+h.slice(0,12);if(SHOP.x[k])return toast('Tu as déjà utilisé ce code.');
+ SHOP.x[k]=now;const l=[];if(x.dot&&ITEM[x.dot]&&!SHOP.own.includes(x.dot)){SHOP.own.push(x.dot);l.push(`le perso ${ITEM[x.dot].n}`)}
+ const p=Math.max(0,Math.min(500,+x.p||0));if(p){addPts(p);l.push(`+${p} points`)}shopSave();el.value='';
+ toast(`🎁 Code validé${l.length?' : '+l.join(' et '):''} !${x.m?' '+x.m:''}`);if(!calme)try{fxPlay('fx1')}catch(e){}}
+document.addEventListener('submit',e=>{if(e.target.closest('[data-promof]')){e.preventDefault();promoTry()}});
+/* ===== « j'ai faim » dans la recherche : la mascotte traverse l'écran et la carte va sur le fast-food le plus calme près de toi ===== */
+function faimQ(){const t=nrmT($('q').value).replace(/[^a-z]/g,'');if(t!=='jaifaim')return;$('q').value='';$('res').style.display='none';$('q').blur();faim()}
+function faim(){if(!calme){const d=document.createElement('div');d.className='faim';d.setAttribute('aria-hidden','true');d.innerHTML='<img src="icons/icon-192.png" alt=""><b>J\'arrive !</b>';document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
+ if(!map)return;const o=meFresh()?{lat:ME.lat,lon:ME.lon,me:1}:(c=>({lat:c.lat,lon:c.lng}))(map.getCenter()),now=Date.now();
+ const near=R.filter(r=>!r.bk&&Math.abs(r.lat-o.lat)<.06&&Math.abs(r.lon-o.lon)<.09).map(r=>[r,distM(o.lat,o.lon,r.lat,r.lon)]).filter(x=>x[1]<=5000).sort((a,b)=>a[1]-b[1]).slice(0,80);
+ let best=null;for(const [r,d] of near){const st=state(r,now);if(!st.cur||st.closed)continue;const sc=st.b+d/4000;if(!best||sc<best.sc)best={r,d,st,sc}}
+ setTimeout(()=>{if(!best)return toast(o.me?'🍔 Aucun fast-food ouvert avec une info près de toi. Essaie un peu plus loin !':'🍔 Aucun fast-food ouvert ici. Déplace la carte ou active ta position.');
+  openR(best.r,true);toast(`🍔 Le plus calme près de ${o.me?'toi':'là'} : ${nomR(best.r)} (${LV[best.st.cur].n}${best.st.est?' estimé':''}, à ${dTxt(best.d)})`)},calme?0:900)}
+/* ===== l'Atlantide : en zoomant au milieu de l'océan Atlantique, un fast-food sous l'eau apparaît. Badge secret « Atlante » (25 points, comme les autres badges) ===== */
+const ATL=[-32.5,41.5];let ATLM=null;
+function atlCheck(){if(!map)return;const ok=map.getZoom()>=6.5&&map.getBounds().contains(ATL);
+ if(ok&&!ATLM){const el=document.createElement('div');el.className='atl';el.setAttribute('role','button');el.setAttribute('aria-label','Le fast-food de l\'Atlantide');
+  el.innerHTML='<div class="ati"><img src="icons/icon-192.png" alt=""><i></i><i></i><i></i></div><b>Fast-food de l\'Atlantide</b>';
+  el.addEventListener('click',ev=>{ev.stopPropagation();atlOpen()});ATLM=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(ATL).addTo(map)}
+ else if(!ok&&ATLM){ATLM.remove();ATLM=null}}
+function atlOpen(){SHOP.x=SHOP.x||{};const neuf=!SHOP.x.atl;if(neuf){SHOP.x.atl=Date.now();shopSave();bdgCheck()}
+ eggDlg(`<h2 id="egT">🌊 Le fast-food de l'Atlantide</h2><p><b style="color:#1e9e5a">Calme</b> · 👥 File : personne<br>⏱ Ouvert depuis 3 000 ans<br>🫧 Spécialité : le burger aux algues</p>${neuf?'<p><b>Badge secret « Atlante » débloqué !</b> Tu es allé là où personne ne va.</p>':'<p class="mut">Tu es déjà venu ici, Atlante.</p>'}<button class="btn ok" data-eggx>Remonter à la surface</button>`)}
 /* détail facultatif ajouté à sa propre info (tags, nombre de personnes) */
 /* petite fenêtre juste après Calme / Du monde / Blindé : la tranche exacte de la file et le temps (tout est facultatif, la croix ferme) */
 let QA=null;
@@ -1640,6 +1692,7 @@ function setView(){return pgHead('Paramètres')
  +`<h3>Couleurs de la carte</h3>${srcBox()}`
  +(navigator.geolocation&&POS0&&!ART?`<h3>Ma position</h3><p class="mut" style="font-size:13px;margin:0 0 8px">${NOGEO()?'Coupée : Narabu ne l\'utilise pas.':'Utilisée seulement si tu l\'autorises. Elle reste sur ton téléphone.'}</p><button class="chip" data-nogeo>${NOGEO()?'Réautoriser ma position':'Ne plus utiliser ma position'}</button>`:'')
  +instBox()
+ +promoBox()
  +`<p style="margin:18px 0 0"><a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* Aide et commentaires : assistant aux réponses toutes prêtes (gratuit, sans serveur) */
 const FAQ=[
@@ -2181,6 +2234,7 @@ const PICO={
  sun:'<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 6v3M5.6 10.6 7 12M18.4 10.6 17 12"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
  heart:'<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>',
  map:'<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
+ wave:'<path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',
  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/>',
  cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',calok:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/>',
  fork:'<path d="M7 3v7a2 2 0 0 0 2 2M11 3v7a2 2 0 0 1-2 2v9M7 3v4M11 3v4M17 21V3c-2 1.3-3 3.6-3 7v4h3"/>',
@@ -2206,7 +2260,9 @@ const BDG=[
  ['gourmet','fork','Gourmet','Une info dans l\'onglet Restaurants',m=>[m.rs,1]],
  ['gardien','crown','Gardien','Deviens le Gardien d\'un resto',m=>[m.gard,1]],
  ['podium','podium','Podium','Sois dans le top 3 du mois',m=>[m.podium,1]],
- ['legende','star','Légende','Atteins 1 500 points',m=>[PTS.t,1500]]];
+ ['legende','star','Légende','Atteins 1 500 points',m=>[PTS.t,1500]],
+ /* badges secrets (6e case = 1) : invisibles tant qu'ils ne sont pas obtenus */
+ ['atlante','wave','Atlante','Tu as trouvé le fast-food de l\'Atlantide',m=>[SHOP.x&&SHOP.x.atl?1:0,1],1]];
 const jourDe=ts=>new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris'}).format(new Date(ts));
 /* limites de points par jour (comme le classement calculé par le robot) : au-delà, l'info compte pour les autres mais ne rapporte rien */
 const PTS_FF=4,PTS_RS=4,PTS_JOUR=80;   /* 4 infos par jour rapportent des points, fast-foods, boulangeries et restaurants confondus */
@@ -2284,7 +2340,7 @@ function gardBox(r){if(!RANK||RANK.mois!==mois())return'';const g=RANK.g&&RANK.g
  if(!g)return`<div class="gard g0"><span class="cr">${ico('crown')}</span><div><b>Pas encore de Gardien ce mois-ci</b><small>La personne qui donne le plus d'infos sur place ici dans le mois devient le Gardien de ce resto.</small></div></div>`;
  const moi=g[0]===myH;return`<div class="gard${moi?' gme':''}"><span class="cr">${ico('crown')}</span><div><small>Gardien de ce resto ce mois-ci</small><b>${moi?'Toi':tagNom(g[0])}</b><small>${g[1]} points ici ce mois-ci${moi?'':'. Donne plus d\'infos ici pour prendre sa place.'}</small></div></div>`}
 /* ===== bouton d'entrée dans le panneau ===== */
-const profBtn=()=>`<button class="mnb" data-prof><span class="mnd" data-sk="${SHOP.eq.dot}"></span><span class="mnt"><b>Mon profil</b><small>${Object.keys(SHOP.b).length}/${BDG.length} badges · ${solde()} points à dépenser</small></span><span class="mna">›</span></button>`;
+const profBtn=()=>`<button class="mnb" data-prof><span class="mnd" data-sk="${SHOP.eq.dot}"></span><span class="mnt"><b>Mon profil</b><small>${Object.keys(SHOP.b).length}/${BDG.filter(b=>!b[5]||SHOP.b[b[0]]).length} badges · ${solde()} points à dépenser</small></span><span class="mna">›</span></button>`;
 /* ===== la feuille « Mon Narabu » ===== */
 let PTAB='badges',NOMTMP=null;
 const dRk=x=>x.id==='dotPpastille'?0:1;
@@ -2299,7 +2355,7 @@ function profRender(){const el=$('prof');if(!el)return;const i=NIVEAUX.findLastI
   <div class="mst"><div><b>${PTS.t}</b><small>points gagnés</small></div><div><b>${solde()}</b><small>à dépenser</small></div><div><b>${Object.keys(SHOP.b).length}</b><small>badges</small></div><div><b>${gs.length}</b><small>Gardien</small></div></div></div>`;
  const tabs=`<div class="ptabs">${[['perso','Personnaliser'],['shop','Boutique'],['badges','Badges'],['gard','Gardien']].map(([k,n])=>`<button data-ptab="${k}" aria-pressed="${PTAB===k}">${n}</button>`).join('')}</div>`;
  let body='';
- if(PTAB==='badges'){const m=bdgStats();body=boCard()+`<div class="bgrid">${BDG.map(([id,e,n,d,f])=>{const ok=SHOP.b[id],[c,t]=f(m),p=Math.min(100,Math.round(Math.min(c,t)/t*100));
+ if(PTAB==='badges'){const m=bdgStats();body=boCard()+`<div class="bgrid">${BDG.filter(b=>!b[5]||SHOP.b[b[0]]).map(([id,e,n,d,f])=>{const ok=SHOP.b[id],[c,t]=f(m),p=Math.min(100,Math.round(Math.min(c,t)/t*100));
    return`<div class="bdg${ok?' ok':''}"><div class="be">${ico(e)}</div><b>${n}</b><small>${ok?'Obtenu le '+new Date(ok).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):d}</small>${ok?'':`<div class="bp"><i style="width:${p}%"></i></div><small class="bn">${Math.min(c,t)}/${t}</small>`}</div>`}).join('')}</div><p class="mut pnote">Chaque badge rapporte 25 points. Tes badges sont enregistrés sur ce téléphone.</p>`}
  else if(PTAB==='shop'||PTAB==='perso'){const sec=(t,titre,sous)=>`<h3 class="sh">${titre}</h3>${sous?`<p class="mut pnote" style="margin-top:0">${sous}</p>`:''}<div class="sgrid">${ITEMS.filter(x=>x.t===t&&(!x.sec||SHOP.own.includes(x.id))&&(PTAB==='perso'?x.p===0||SHOP.own.includes(x.id):!/^dot[1-6]$/.test(x.id))).sort((a,b)=>PTAB==='perso'&&t==='dot'?dRk(a)-dRk(b):0).map(x=>{const own=SHOP.own.includes(x.id),eq=SHOP.eq[t]===x.id;
    return`<button class="sit${eq?' eq':''}${own?' own':''}" data-buy="${x.id}"><span class="sp ${t==='pos'?'dot':t}" ${t==='dot'||t==='pos'?`data-sk="${x.id}"`:''} ${t==='acc'?`data-a="${x.id}"`:''}>${t==='cad'?`<span class="nm cd${x.id.slice(3)}">${esc(nomDe(myH).split(' ')[0])}</span>`:t==='fx'?ico(x.id==='fx1'?'confetti':x.id==='fx2'?'spark':'none'):''}</span><b>${x.n}</b><small>${x.d}</small><span class="pr">${eq?'Utilisé':own||!x.p?'Utiliser':x.p+' points'}</span></button>`}).join('')}</div>`;
