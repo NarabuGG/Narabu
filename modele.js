@@ -72,7 +72,7 @@ function profile(r){const [sch,uni,sta,shop,night,tour,work,,hw]=r.f,o=[];
 const BL=[0,.18,.56,.92];   /* niveau signalé (1 calme, 2 du monde, 3 blindé) -> remplissage */
 const PB=[null,['moins de 10',5],['10 à 25',17],['25 à 50',37],['50 à 80',65],['plus de 80',95]];
 /* personnes devant soi dans la file : 0 à 2, 3 à 6, 7 à 12, 13 ou plus */
-const BQ=[0,.15,.45,.75,1,1.05,1.1,1.15];
+const BQ=[0,.15,.45,.75,1,1.05,1.1,1.15,.1,.2,.45,.75,1,1.08,1.15];   /* codes 1 à 7 : anciennes tranches ; 8 à 14 : personne, 1 ou 2, 3 à 7, 8 à 12, 13 à 25, 26 à 40, plus de 40 */
 /* attente chronométrée en minutes -> remplissage (5 min = début de « du monde », 15 min = début de « blindé ») */
 const bWait=w=>w<=5?.1+.32*w/5:w<=15?.42+.4*(w-5)/10:Math.min(1.05,.82+.23*(w-15)/10);
 const lvWait=w=>w<5?1:w<15?2:3;
@@ -80,19 +80,23 @@ const lvWait=w=>w<5?1:w<15?2:3;
 const DMID=[0,2,4.5,8,12.5,18];
 /* valeur d'une info, de la plus précise à la moins précise : attente chronométrée, sinon niveau + file, sinon niveau seul.
    Les détails ajustent : service lent, peu de personnel, bornes prises ou gros groupe = plus d'attente */
-const bRep=x=>{if(x.w>0)return bWait(x.w);let b=x.q>0?(BL[x.l]+BQ[x.q])/2:BL[x.l];const t=x.tg||[];b+=.07*t.filter(k=>k==='le'||k==='pe'||k==='bo'||k==='gr').length;if(t.includes('pl'))b=Math.max(b,.8);if(x.d>0&&DMID[x.d])b=(b+bWait(DMID[x.d]))/2;if(x.q>=4)b=Math.max(b,.82+(x.q-4)*.05);   /* 13 personnes ou plus dans la file : c'est blindé, quel que soit le reste */
+const bRep=x=>{if(x.w>0)return bWait(x.w);let b=x.q>0?(BL[x.l]+BQ[x.q])/2:BL[x.l];const t=x.tg||[];b+=.07*t.filter(k=>k==='le'||k==='pe'||k==='bo'||k==='gr').length;if(t.includes('pl'))b=Math.max(b,.8);if(x.d>0&&DMID[x.d])b=(b+bWait(DMID[x.d]))/2;if(x.q>=12&&x.q<=14)b=Math.max(b,[.82,.9,.97][x.q-12]);else if(x.q>=4&&x.q<=7)b=Math.max(b,.82+(x.q-4)*.05);   /* 13 personnes ou plus dans la file : c'est blindé, quel que soit le reste */
  return Math.min(1.05,b)};
 /* boulangeries : la file se compte en petit (personne, 1 à 3, 4 à 7, 8 à 12, plus de 12) et l'attente aussi (moins de 2, 2 à 5, 5 à 10, plus de 10 min).
    8 personnes ou plus devant soi dans une boulangerie, c'est blindé. Hypothèses de départ, à revoir avec les vraies infos. */
-const BQB=[0,.1,.4,.75,.95,1.05],BDB=[0,1,3.5,7.5,12];
+const BQB=[0,.1,.4,.75,.95,1.05,.6,.75],BDB=[0,1,3.5,7.5,12];   /* codes 6 et 7 : « 4 ou 5 » et « 6 ou 7 » (depuis le 17/12/2026) */
 const bWaitB=w=>w<=2?.1+.32*w/2:w<=6?.42+.4*(w-2)/4:Math.min(1.05,.82+.23*(w-6)/6);
-const bRepB=x=>{let b=x.q>0&&x.q<=5?(BL[x.l]+BQB[x.q])/2:BL[x.l];const t=x.tg||[];b+=.07*t.filter(k=>k==='le'||k==='pe'||k==='gr').length;if(x.d>0&&BDB[x.d])b=(b+bWaitB(BDB[x.d]))/2;if(x.q>=4&&x.q<=5)b=Math.max(b,.82);return Math.min(1.05,b)};
+const bRepB=x=>{let b=x.q>0&&x.q<=7?(BL[x.l]+BQB[x.q])/2:BL[x.l];const t=x.tg||[];b+=.07*t.filter(k=>k==='le'||k==='pe'||k==='gr').length;if(x.d>0&&BDB[x.d])b=(b+bWaitB(BDB[x.d]))/2;if(x.q>=4&&x.q<=5)b=Math.max(b,.82);return Math.min(1.05,b)};
 /* poids d'une info : confirmée sur place, position inconnue, ou donnée de loin ; une attente chronométrée compte 1,5 fois plus */
 const wG=x=>(x.g===1?1.3:x.g===-1||x.g===0?.5:1)*(x.w>0?1.5:1);   /* sur place 1,3 ; sans position ou de loin 0,5 */
 /* ===== points et classement (partagés entre le site et la mise à jour automatique) ===== */
 /* une info rapporte 10 points ; +5 si elle est donnée sur place, +15 pour une attente chronométrée, +5 pour un comptage photo,
-   +2 pour la file, +2 pour un détail. Une info donnée de loin ne rapporte que 2 points. */
-const ptsOf=x=>x.g===-1?2:(x.g===0?5:10)+(x.g===1?5:0)+(x.w>0?15:0)+(x.c>0?5:0)+(x.q>0?2:0)+((x.tg||[]).length?2:0)+(x.d>0&&!(x.w>0)?5:0);
+   +2 pour la file, +2 pour un détail, +5 pour le temps. Une info donnée de loin ne rapporte que 2 points. */
+/* petits bonus (depuis le 17/12/2026) : +2 si la même info a la file ET le temps (combo), +1 aux heures de rush (11 h 30-14 h, 18 h 30-21 h, heure de Paris).
+   Premier du jour (+1) et resto oublié (+2) dépendent des autres infos : calculés à part (carte.html et le robot). */
+const minParis=ts=>{try{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ts));return +p.find(x=>x.type==='hour').value*60+ +p.find(x=>x.type==='minute').value}catch(e){const d=new Date(ts);return d.getHours()*60+d.getMinutes()}};
+const rushOf=ts=>{if(typeof ts!=='number'||!isFinite(ts))return false;const m=minParis(ts);return(m>=690&&m<840)||(m>=1110&&m<1260)};
+const ptsOf=x=>x.g===-1?2:(x.g===0?5:10)+(x.g===1?5:0)+(x.w>0?15:0)+(x.c>0?5:0)+(x.q>0?2:0)+((x.tg||[]).length?2:0)+(x.d>0&&!(x.w>0)?5:0)+(x.q>0&&(x.d>0||x.w>0)?2:0)+(rushOf(x.ts)?1:0);
 const NIVEAUX=[[0,'Nouveau'],[50,'Habitué'],[200,'Éclaireur'],[500,'Expert de la file'],[1500,'Légende']];
 /* pseudo automatique tiré de l'identifiant anonyme : personne ne choisit de nom, donc rien à modérer */
 const PSA=['Capitaine','Baron','Ninja','Chef','Agent','Roi','Docteur','Pirate','Sorcier','Boss','Général','Professeur'],PSB=['Ketchup','Cheddar','Nugget','Tacos','Frites','Milkshake','Cornichon','Kebab','Donut','Sundae','Burger','Pilon'];

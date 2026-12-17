@@ -82,7 +82,7 @@
 [data-sk=dotPpopcorn]{--pi:url(img/persos.svg#v-popcorn)}
 [data-sk=dotPbretzel]{--pi:url(img/persos.svg#v-bretzel)}
 [data-sk=dotPgateau]{--pi:url(img/persos.svg#v-gateau)}
-[data-sk=dotPpastille]{--pi:url(img/persos.svg#v-pastille)}
+[data-sk=dotPpastille]{--pi:url(img/persos.svg#v-pastille)} [data-sk=dotPfantome]{--pi:url(img/secrets.svg#v-fantome)} [data-sk=dotPchef]{--pi:url(img/secrets.svg#v-chef)}
 .prs{display:flex;align-items:flex-end;pointer-events:none}
 .prs i{width:18px;height:18px;margin-left:-5px;background:var(--pi) center/contain no-repeat;filter:drop-shadow(0 1px 1.5px #0007);animation:prsIn .35s ease-out both}
 /* temps de commande : petit chrono à côté de l'épingle (donné par les gens, jamais estimé) */
@@ -236,6 +236,25 @@ h3{font-size:15px;margin:20px 0 8px;font-weight:800}
 #posAsk .pa3{text-align:center;margin-top:8px}
 #posAsk .pa4{font-size:13px;margin-top:12px}
 #posAsk .lk{background:none;border:0;color:var(--red-t);text-decoration:underline;font:inherit;padding:0;min-height:0;cursor:pointer}
+/* petite fenêtre au milieu de l'écran, juste après Calme / Du monde / Blindé : la tranche exacte et le temps (facultatif) */
+#qAsk{position:fixed;inset:0;background:#0006;z-index:3050;display:flex;align-items:center;justify-content:center;padding:16px}
+#qAsk[hidden]{display:none}
+#qAsk .box{position:relative;background:var(--bg);color:var(--ink);border-radius:18px;max-width:400px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:18px 16px 10px;box-shadow:0 12px 40px rgba(0,0,0,.3),0 0 0 1px var(--line);border-top:7px solid var(--c);animation:qin .18s ease-out}
+@keyframes qin{from{transform:translateY(10px) scale(.94);opacity:0}}
+@media(prefers-reduced-motion:reduce){#qAsk .box{animation:none}}
+#qAsk h2{margin:0 44px 4px 0;font-size:19px;line-height:1.25}
+#qAsk h2 .lvn{color:var(--c)}
+#qAsk h3{margin:4px 0 8px;font-size:16px}
+#qAsk .sub{margin:0 0 12px;font-size:13px;color:var(--mut)}
+#qAsk .nx{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:20px;background:var(--soft);font-size:24px;line-height:1;color:var(--ink)}
+#qAsk .qg{display:grid;gap:8px;margin-bottom:14px}
+#qAsk .qg button{min-height:50px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;font-weight:700;padding:4px 6px}
+#qAsk .qg button[aria-pressed=true]{border-color:var(--c);background:var(--cs);box-shadow:inset 0 0 0 1px var(--c)}
+#qAsk .qg button[aria-pressed=true]::before{content:'✓ '}
+#qAsk .qd{grid-template-columns:1fr 1fr}
+#qAsk .pass{display:block;width:100%;background:none;border:0;color:var(--mut);text-decoration:underline;font-size:14px;min-height:44px}
+@supports (height:100dvh){#qAsk .box{max-height:calc(100dvh - 32px)}}
+#near .nb.ta button{background:var(--soft);color:var(--ink);font-weight:700;font-size:13px;padding:0 4px}
 .step{display:flex;gap:14px;align-items:flex-start;margin:14px 0}
 .num{width:30px;height:30px;border-radius:50%;background:var(--red);background-image:var(--grad);color:var(--on-red);font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
 .btn{background:var(--red);background-image:var(--grad);color:var(--on-red);font-weight:800;border-radius:10px;height:46px;width:100%;margin-top:8px}
@@ -419,6 +438,37 @@ details.more>summary{cursor:pointer;font-weight:800;padding:10px 0;list-style:no
 details.more>summary::after{content:'+';font-size:22px;line-height:1;color:var(--mut)}details.more[open]>summary::after{content:'−'}
 details.more>summary::-webkit-details-marker{display:none}
 .news{border-bottom:1px solid var(--line);padding:12px 0}
+/* petits secrets : burger qui tourne, pluie de frites, QG caché, recette secrète */
+.eggspin{animation:eggspin .9s cubic-bezier(.3,1.4,.5,1)}
+@keyframes eggspin{to{transform:rotate(720deg) scale(1.08)}}
+.frites{position:fixed;inset:0;pointer-events:none;z-index:4000;overflow:hidden}
+.frites span{position:absolute;top:-50px;animation:fritefall linear forwards}
+@keyframes fritefall{to{transform:translateY(calc(100vh + 100px)) rotate(540deg)}}
+[data-eggs]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:color .3s}
+[data-eggs].lp{color:#1e9e5a}
+.chefT{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:light-dark(#fff3d6,#3a2c10);color:light-dark(#8a5300,#ffcf70);font-weight:800;font-size:13px}
+.qgm{cursor:pointer}.qgm .qgi{display:flex;flex-direction:column;align-items:center;animation:qgb 1s ease-in-out infinite alternate}
+.qgm img{width:44px;height:44px;border-radius:12px;box-shadow:0 4px 12px #0005;border:3px solid #fff}
+.qgm b{margin-top:3px;background:#1f2328;color:#fff;font-size:11px;padding:2px 7px;border-radius:8px;white-space:nowrap}
+@keyframes qgb{to{transform:translateY(-6px)}}
+#eggD{position:fixed;inset:0;background:#0007;z-index:3060;display:flex;align-items:center;justify-content:center;padding:16px}
+#eggD[hidden]{display:none}
+#eggD .box{position:relative;background:var(--bg);color:var(--ink);border-radius:18px;max-width:380px;width:100%;padding:20px 18px 16px;box-shadow:0 12px 40px rgba(0,0,0,.35),0 0 0 1px var(--line);border-top:7px solid #ef8a17}
+#eggD h2{margin:0 40px 8px 0;font-size:20px;line-height:1.25}
+#eggD p{margin:0 0 8px;font-size:15px;line-height:1.4}
+#eggD .rsl{margin:6px 0 12px;padding:0;list-style:none;display:grid;gap:8px;font-size:15px;line-height:1.35}
+#eggD .nx{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:20px;background:var(--soft);font-size:24px;line-height:1;color:var(--ink)}
+#eggD .ok{width:100%;height:46px;margin-top:6px}
+.rsb{position:relative;width:150px;height:150px;margin:4px auto 10px}
+.rsb i{position:absolute;left:50%;transform:translateX(-50%);border:3px solid #2e1b10;animation:rsdrop .5s cubic-bezier(.3,1.5,.6,1) both;animation-delay:var(--d)}
+.rsb .b1{bottom:8px;width:118px;height:24px;border-radius:6px 6px 22px 22px;background:linear-gradient(#f2b05e,#cf7a24)}
+.rsb .b2{bottom:30px;width:124px;height:20px;border-radius:12px;background:linear-gradient(#8a4a26,#4a230f)}
+.rsb .b3{bottom:48px;width:130px;height:12px;border-radius:10px;background:linear-gradient(#9be06f,#3f9b33)}
+.rsb .b4{bottom:58px;width:112px;height:10px;border-radius:3px;background:linear-gradient(#ffe57a,#f3ae1b)}
+.rsb .b5{bottom:66px;width:122px;height:56px;border-radius:62px 62px 8px 8px;background:radial-gradient(circle at 35% 25%,#ffd38a,#d9761c);box-shadow:inset 20px 10px 0 -14px #fff4d6}
+@keyframes rsdrop{from{transform:translate(-50%,-160px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.rsb i,.qgm .qgi,.eggspin{animation:none}}
+
 /* ===== mise à jour 3 ===== */
 .lgi{width:28px;height:28px;border-radius:8px;vertical-align:-7px;margin-right:6px}
 @media (max-width:820px){.lgi{width:26px;height:26px;margin-right:5px}}
@@ -685,17 +735,20 @@ function crowd(id,now=Date.now(),z){let a=repBy.get(id);if(!a)return null;const 
   if(x.w>0){nm++;if(!mw||x.ts>mw.ts)mw=x}
   /* nombre de personnes : un comptage sur photo pèse double par rapport à une fourchette */
   const pv=x.c>0?x.c:x.p&&PB[x.p]?PB[x.p][1]:0;if(pv){const k=x.c>0?2:1;pw+=w*k;pp+=w*k*pv}
-  /* file d'attente : « 0 à 2 », « 3 à 6 », « 7 à 12 », « 13 à 20 », « 21 à 30 », « 31 à 50 », « plus de 50 » ramenés au milieu de la tranche */
+  /* file d'attente : chaque tranche (« 13 à 25 », « 26 à 40 »…) ramenée à son milieu */
   if(x.q>0&&QM[x.q]!=null){const f=fq[x.z==='drive'?'drive':'salle'];f[0]+=w;f[1]+=w*QM[x.q];f[2]++}
   /* temps pour avoir sa commande : chronométré (compte double) ou donné après coup */
   if(x.w>0||x.d>0){const f=fo[x.z==='drive'?'drive':'salle'],k=x.w>0?2:1;f[0]+=w*k;f[1]+=w*k*(x.w>0?x.w:DM[x.d]||0);f[2]++;if(!(x.w>0))f[3]=0}
   if(x.c>0&&(!lc||x.ts>lc.ts))lc=x;
   for(const k of x.tg||[])tg[k]=(tg[k]||0)+1}
  return{b:sb/sw,w:Math.min(1,sw),sw,n:it.length,v,nm,mw,lc,last,p:pw?pp/pw:null,pw:Math.min(1,pw),tg,q:fq.salle[0]?fq.salle[1]/fq.salle[0]:null,qn:fq.salle[2],qd:fq.drive[0]?fq.drive[1]/fq.drive[0]:null,o:fo.salle[0]?{m:fo.salle[1]/fo.salle[0],n:fo.salle[2],ex:fo.salle[3]}:null,od:fo.drive[0]?{m:fo.drive[1]/fo.drive[0],n:fo.drive[2],ex:fo.drive[3]}:null}}
-const QMID=[0,1,4.5,9.5,16.5,25.5,40,60];
+const QMID=[0,1,4.5,9.5,16.5,25.5,40,60,0,1.5,5,10,19,33,50];
+/* file, depuis le 17/12/2026 : on choisit Calme, Du monde ou Blindé, puis la tranche (codes 8 à 14). Les codes 1 à 7 sont les anciennes tranches, encore lues. */
+const QFF=[null,'0 à 2','3 à 6','7 à 12','13 à 20','21 à 30','31 à 50','plus de 50','personne','1 ou 2','3 à 7','8 à 12','13 à 25','26 à 40','plus de 40'],QLV=[null,[8,9],[10,11],[12,13,14]],QLVB=[null,[1,2],[6,7],[4,5]];
+const qOpts=(r,l)=>(r.bk?QLVB:QLV)[l]||(r.bk?[1,2,6,7,4,5]:[8,9,10,11,12,13,14]),qLab=(r,v)=>(r.bk?QCB[v-1]:QFF[v])||'',qNone=(r,v)=>r.bk?v===1:v===8;
 /* boulangeries : file « personne », « 1 à 3 », « 4 à 7 », « 8 à 12 », « plus de 12 » ; attente « moins de 2 », « 2 à 5 », « 5 à 10 », « plus de 10 min ».
    Le rush dure peu : une info compte 40 min (demi-vie 10 min) au lieu de 1 h 30. */
-const BQMID=[0,0,2,5.5,10,15],BDMID=[0,1,3.5,7.5,12],BKWIN=40*60e3,BKHALF=10*60e3,QCB=['personne','1 à 3','4 à 7','8 à 12','plus de 12'],DCB=['moins de 2 min','2 à 5 min','5 à 10 min','plus de 10 min'];
+const BQMID=[0,0,2,5.5,10,15,4.5,6.5],BDMID=[0,1,3.5,7.5,12],BKWIN=40*60e3,BKHALF=10*60e3,QCB=['personne','1 à 3','4 à 7','8 à 12','plus de 12','4 ou 5','6 ou 7'],DCB=['moins de 2 min','2 à 5 min','5 à 10 min','plus de 10 min'];
 const LVQB=[null,'0 à 3 personnes','4 à 7 personnes','8 personnes ou plus'];
 const qTxtB=q=>q<.5?'personne':q<3.5?'1 à 3 personnes':q<7.5?'4 à 7 personnes':q<12.5?'8 à 12 personnes':'plus de 12 personnes';
 const oTxtB=o=>o.m<2?'moins de 2 min':o.m<5?'2 à 5 min':o.m<10?'5 à 10 min':'plus de 10 min';
@@ -748,7 +801,7 @@ function state(r,now=Date.now()){const oh=openNow(r,new Date(now));if(oh&&!oh.o)
  const b=c.w*c.b+(1-c.w)*a,p=c.p!=null?c.pw*c.p+(1-c.pw)*b*cap:b*cap;
  return{cur:lvOf(b),b,est:c.w<.35,src:c.w>.85?'live':'mix',c,p,bi}}
 /* nombre affiché sur la fiche : seulement ce que les gens ont dit ces 90 dernières minutes, jamais l'estimation automatique */
-const qTxt=(q,u)=>(q<2.5?'0 à 2':q<6.5?'3 à 6':q<12.5?'7 à 12':q<20.5?'13 à 20':q<30.5?'21 à 30':q<50.5?'31 à 50':'plus de 50')+' '+u;
+const qTxt=(q,u)=>q<.5?(u.startsWith('voiture')?'aucune '+u.replace('voitures','voiture'):'personne'):(q<2.5?'1 ou 2':q<7.5?'3 à 7':q<12.5?'8 à 12':q<25.5?'13 à 25':q<40.5?'26 à 40':'plus de 40')+' '+u;
 const oTxt=o=>o.ex?`environ ${Math.max(1,Math.round(o.m))} min`:o.m<3?'moins de 3 min':o.m<6?'3 à 6 min':o.m<10?'6 à 10 min':o.m<15?'10 à 15 min':'plus de 15 min';
 const nTxt=n=>`<span class="mut">(d'après ${n} personne${n>1?'s':''})</span>`;
 const crowdLines=c=>{if(!c)return'';const l=[];
@@ -843,6 +896,7 @@ function addRestos(){map.addSource('r',{type:'geojson',data:fc(),cluster:true,cl
  if(bound)return;bound=true;   /* les clics sont branchés une seule fois : ils survivent au changement de mode */
  map.on('click','pins',e=>openR(byId[e.features[0].properties.id],false));
  for(const l of ['zpins','bpins'])map.on('click',l,e=>{const r=byId[e.features[0].properties.id];if(r)openR(r,false)});
+ map.on('click',eggMap);map.on('dblclick',eggMap);map.on('touchstart',eggMap);
  map.on('click','cl',async e=>{const f=e.features[0];try{const z=await map.getSource('r').getClusterExpansionZoom(f.properties.cluster_id);map.easeTo({center:f.geometry.coordinates,zoom:z+.4})}catch(_){map.easeTo({center:f.geometry.coordinates,zoom:map.getZoom()+2})}});
  for(const l of ['pins','cl','zpins','bpins']){map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='')}}
 /* indépendants : épingle plus petite (grise tant que personne n'a rien dit), plus grande quand elle est choisie */
@@ -968,7 +1022,7 @@ function pick(x){$('res').style.display='none';$('q').value='';$('clr').style.di
  if(pts.length===1)map.flyTo({center:[pts[0].lon,pts[0].lat],zoom:15});else{const bb=new maplibregl.LngLatBounds();for(const r of pts)bb.extend([r.lon,r.lat]);map.fitBounds(bb,{padding:pad(),maxZoom:14.5})}back()}
 const PMF=()=>innerWidth<=600?.31:.4;
 const pad=()=>innerWidth<=820?{top:60,bottom:innerHeight*(PMF()+.02),left:30,right:30}:60;
-$('q').addEventListener('input',()=>search());$('q').addEventListener('focus',()=>search());
+$('q').addEventListener('input',()=>{search();eggQ()});$('q').addEventListener('focus',()=>search());
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&hits[0]&&$('q').value.trim())pick(hits[0]);if(e.key==='Escape')$('res').style.display='none'});
 $('res').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)pick(+b.dataset.i<0?null:hits[+b.dataset.i])});
 $('clr').addEventListener('click',()=>{$('q').value='';$('q').focus();search()});
@@ -1090,9 +1144,9 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
   <div style="margin-top:10px;font-weight:700">Un détail en plus ? <span class="mut" style="font-weight:400">(facultatif)</span></div>
   <div class="chips">${Object.entries(TAGS).filter(([k])=>r.bk?['le','pe','gr'].includes(k):k!=='dr'||r.dr).map(([k,v])=>`<button class="chip" data-tg="${k}" aria-pressed="${mine.tg.includes(k)}">${v}</button>`).join('')}</div>
   <div style="font-weight:700">👥 La file : combien de personnes devant toi ?</div>
-  <div class="chips">${(r.bk?QCB:['0 à 2','3 à 6','7 à 12','13 à 20','21 à 30','31 à 50','plus de 50']).map((t,i)=>`<button class="chip" data-q="${i+1}" aria-pressed="${mine.q===i+1}">${t}</button>`).join('')}</div>
+  <div class="chips">${qOpts(r,mine.l).map(v=>`<button class="chip" data-q="${v}" aria-pressed="${mine.q===v}">${qLab(r,v)}</button>`).join('')}</div>
   ${mine.w>0?'':`<div style="font-weight:700">${r.bk?'⏱ T\'as attendu combien de temps ?':'⏱ Ta commande a été servie en combien de temps ?'}</div>
-  <div class="chips">${(r.bk?DCB:['moins de 3 min','3 à 6 min','6 à 10 min','10 à 15 min','plus de 15 min']).map((t,i)=>`<button class="chip" data-d="${i+1}" aria-pressed="${mine.d===i+1}">${t}</button>`).join('')}</div>`}
+  <div class="chips">${(r.bk?DCB:DTX).map((t,i)=>`<button class="chip" data-d="${i+1}" aria-pressed="${mine.d===i+1}">${t}</button>`).join('')}</div>`}
   ${r.bk?'':`<div style="font-weight:700">Combien de personnes à peu près dans le resto ?</div>
   <div class="chips" style="margin-bottom:0">${PB.slice(1).map((p,i)=>`<button class="chip" data-pb="${i+1}" aria-pressed="${mine.p===i+1}">${p[0]}</button>`).join('')}</div>`}
   ${CFG.photo&&!ART&&!r.bk?`<div class="cf" style="margin:10px 0 0"><button class="chip" data-ph>Compter avec une photo</button>${mine.c?`<b>${mine.c} comptée${mine.c>1?'s':''}</b>`:''}<span class="mut" style="font-size:13px">L'IA compte dans ton téléphone : la photo n'est ni envoyée ni gardée.</span></div>`:''}<button class="btn" data-detok style="margin-top:14px;width:100%">Valider</button></div>`
@@ -1222,6 +1276,8 @@ function nearPrompt(){const el=$('near'),r=nearest();
  el.style.display='block';hint()}
 $('near').addEventListener('click',e=>{const x=e.target.closest('[data-nx]');if(e.target.closest('[data-chopen]'))return chOpen();if(e.target.closest('[data-chf]'))return chStop(true);if(e.target.closest('[data-chx]'))return chStop(false);
  if(x){asked[x.dataset.nx]=1;return banner()}
+ if(e.target.closest('[data-tax]')){taSet(null);return banner()}
+ const ta=e.target.closest('[data-tad]');if(ta)return taPick(+ta.dataset.tad);
  const b=e.target.closest('[data-nl]');if(b){const r=byId[b.dataset.nr];asked[r.id]=1;send(+b.dataset.nl,r).then(banner)}});
 $('locBtn').addEventListener('click',()=>meBtn());
 /* météo du moment par département (Open-Meteo). Hypothèse : sous la pluie, plus de monde au drive et moins de passage à pied ; neige = moins de monde */
@@ -1239,7 +1295,7 @@ setInterval(meteo,30*60e3);
 /* envoi */
 let busy=false;
 /* les données partagées ne sont pas fiables par défaut : on ne garde que les champs attendus */
-const clean0=(x,id)=>x&&typeof x.r==='string'&&byId[x.r]&&[1,2,3].includes(x.l)&&typeof x.ts==='number'&&x.ts<=Date.now()+60e3?{r:x.r,l:x.l,z:x.z==='drive'?'drive':'salle',ts:x.ts,u:typeof x.u==='string'?x.u:'',tg:Array.isArray(x.tg)?x.tg.filter(k=>typeof k==='string'&&TAGS[k]).slice(0,6):[],p:[1,2,3,4,5].includes(x.p)?x.p:0,g:[-1,1].includes(x.g)?x.g:0,w:x.w>0&&x.w<=90?Math.round(x.w):0,q:[1,2,3,4,5,6,7].includes(x.q)?x.q:0,d:[1,2,3,4,5].includes(x.d)?x.d:0,c:Number.isInteger(x.c)&&x.c>0&&x.c<=300?x.c:0,sk:SKOK(x.sk)?x.sk:'',_id:id}:null;
+const clean0=(x,id)=>x&&typeof x.r==='string'&&byId[x.r]&&[1,2,3].includes(x.l)&&typeof x.ts==='number'&&x.ts<=Date.now()+60e3?{r:x.r,l:x.l,z:x.z==='drive'?'drive':'salle',ts:x.ts,u:typeof x.u==='string'?x.u:'',tg:Array.isArray(x.tg)?x.tg.filter(k=>typeof k==='string'&&TAGS[k]).slice(0,6):[],p:[1,2,3,4,5].includes(x.p)?x.p:0,g:[-1,1].includes(x.g)?x.g:0,w:x.w>0&&x.w<=90?Math.round(x.w):0,q:Number.isInteger(x.q)&&x.q>=1&&x.q<=14?x.q:0,d:[1,2,3,4,5].includes(x.d)?x.d:0,c:Number.isInteger(x.c)&&x.c>0&&x.c<=300?x.c:0,sk:SKOK(x.sk)?x.sk:'',_id:id}:null;
 const RAWZ=new Map();let ZPEND=[];
 const clean=(x,id)=>{if(x&&typeof x.r==='string'&&!byId[x.r]&&/^z[nwr]\d{1,12}$/.test(x.r)&&typeof x.ts==='number'&&Date.now()-x.ts<3*3600e3)RAWZ.set(id||x.r+x.ts,[x,id]);return clean0(x,id)};
 function zFlush(){const now=Date.now(),add=[];for(const [k,[x,id]] of RAWZ){if(now-x.ts>3*3600e3){RAWZ.delete(k);continue}if(byId[x.r]){RAWZ.delete(k);const c=clean0(x,id);if(c)add.push(c)}}
@@ -1280,15 +1336,98 @@ async function gateOk(lat,lon){if(!meFresh()){const a=await posAsk();if(a==='x')
  if(g.left>0){noPosAdd();return true}
  toast('Sans ta position, c\'est 1 info par jour. Active ta position sur place pour en donner autant que tu veux.');return false}
 async function send(l,r=sel,extra){if(!r||busy)return;if(mode==='db'&&limWait('f'))return;busy=true;const gk=await gateOk(r.lat,r.lon);if(!gk){busy=false;if(view==='detail')renderDetail();return}const zz=r===sel?zone:'salle';if(mode==='db'&&limResto(r.id+(zz==='drive'?'_d':''))){busy=false;return}const doc={v:4,r:r.id,l,z:zz,ts:Date.now(),u:mode==='db'?await codeU():'moi',tg:[],p:0,g:geoFlag(r),w:0,q:0,c:0,...extra};if(SKOK(SHOP.eq.dot))doc.sk=SHOP.eq.dot;if(r.d)doc.dp=String(r.d).slice(0,3);
- const flash=!reports.some(x=>x.r===r.id&&Date.now()-x.ts<WIN);let nid=null;try{if(mode==='db'){nid=await dbAdd('reports',doc,'f',gateOf(r.lat,r.lon).ok?r:null);zoneAdd(r.d)}else{reports.push(clean(doc));saveLocal()}const np=ptsDay('ff')+ptsDay('rs')>=PTS_FF,gp=np?0:ptsCap(ptsOf(doc));addPts(gp);moiLog({t:'ff',r:r.id,c:r.city,ts:doc.ts,g:doc.g,w:doc.w,f:flash?1:0,l:doc.l,...(np?{np:1}:{})});toast(`Merci ! ${np?`Tu as déjà gagné des points avec ${PTS_FF} infos aujourd'hui : celle-ci aide tout le monde, mais ne rapporte plus de points. Reviens demain !`:gp?`+${gp} points.`:`Tu as déjà gagné ${PTS_JOUR} points aujourd'hui avec tes infos, reviens demain.`} ${nomR(r)} : ${LV[l].n}${doc.w?` (⏱ commande en ${doc.w} min)`:''}`);window.NX&&NX('signal',{c:LV[l].c})}
+ const flash=!reports.some(x=>x.r===r.id&&Date.now()-x.ts<WIN);let nid=null,okS=0;try{if(mode==='db'){nid=await dbAdd('reports',doc,'f',gateOf(r.lat,r.lon).ok?r:null);zoneAdd(r.d)}else{reports.push(clean(doc));saveLocal()}const np=ptsDay('ff')+ptsDay('rs')>=PTS_FF,cb=np||doc.g===-1?{n:0,t:[]}:ctxBonus(r,doc),gp=np?0:ptsCap(ptsOf(doc)+cb.n);addPts(gp);moiLog({t:'ff',r:r.id,c:r.city,ts:doc.ts,g:doc.g,w:doc.w,f:flash?1:0,l:doc.l,...(np?{np:1}:{})});toast(`Merci ! ${np?`Tu as déjà gagné des points avec ${PTS_FF} infos aujourd'hui : celle-ci aide tout le monde, mais ne rapporte plus de points. Reviens demain !`:gp?`+${gp} points${bnTxt(doc,cb)}.`:`Tu as déjà gagné ${PTS_JOUR} points aujourd'hui avec tes infos, reviens demain.`} ${nomR(r)} : ${LV[l].n}${doc.w?` (⏱ commande en ${doc.w} min)`:''}`);window.NX&&NX('signal',{c:LV[l].c});okS=1;if(!(doc.w>0))taSet({r:r.id,z:zz,ts:doc.ts})}
  catch(e){if(e&&e.code==='invalid_argument'){mode='ro'}toast(e&&e.code==='narabu-max'?'Tu as déjà donné 40 infos aujourd\'hui, merci ! Reviens demain.':e&&e.code==='narabu-tp'?'Info refusée : ta dernière info sur place était dans une autre ville il y a trop peu de temps. Si tu viens vraiment d\'arriver, réessaie un peu plus tard.':e&&e.code==='quota_exceeded'?'Base pleine, info non envoyée.':e&&e.code==='permission-denied'?'Info refusée : attends quelques secondes et réessaie.':'Info non envoyée, réessaie.')}
- busy=false;refresh()}
+ busy=false;refresh();if(okS)qAsk(r,l,zz)}
+/* ===== petits bonus par info (17/12/2026), vérifiés aussi par le robot :
+   premier du jour sur ce resto +1, resto oublié (aucune info depuis 7 jours) +2. Heure de rush et combo file + temps : dans ptsOf (modele.js).
+   Dernière info de chaque resto : data/derniere-info.json (robot, toutes les heures) + les infos déjà chargées ici. */
+let DERI=null,DERP=null;
+function derLoad(){if(!DERP)DERP=load('derniere-info.json',1).then(d=>{DERI=d&&d.r&&typeof d.r==='object'?d:null}).catch(()=>{});return DERP}
+const jourP=ts=>new Date(ts).toLocaleDateString('fr-FR',{timeZone:'Europe/Paris'});
+function ctxBonus(r,doc){if(!DERI)return{n:0,t:[]};let prev=(+DERI.r[r.id]||0)*60e3;for(const x of reports)if(x.r===r.id&&x.ts<doc.ts&&x.ts>prev)prev=x.ts;
+ const t=[];let n=0;if(!prev||jourP(prev)!==jourP(doc.ts)){n+=1;t.push('premier du jour')}if(DERI.ok&&(!prev||doc.ts-prev>7*864e5)){n+=2;t.push('resto oublié')}return{n,t}}
+function bnTxt(doc,cb){const l=[...(doc.g!==-1&&typeof rushOf==='function'&&rushOf(doc.ts)?['heure de rush']:[]),...cb.t];return l.length?` (bonus : ${l.join(', ')})`:''}
+/* bonus uniques (boutique seulement, pas les points vérifiés) */
+function bonusOnce(k,n,msg){if(!SHOP.x)SHOP.x={};if(SHOP.x[k])return false;SHOP.x[k]=Date.now();addPts(n);shopSave();if(msg)toast(msg);return true}
+/* ===== secret 1 : 7 tapes sur le burger (menu ☰ ou fenêtre d'accueil) : il tourne, il pleut des frites, perso « Burger fantôme » + 50 points une fois ===== */
+let EGT=[];
+document.addEventListener('click',e=>{const m=e.target.closest('.drh img,#modal .mas');if(!m)return;const now=Date.now();EGT=EGT.filter(t=>now-t<4000);EGT.push(now);if(EGT.length>=7){EGT=[];egg1(m)}});
+function egg1(img){if(!calme){img.classList.remove('eggspin');void img.offsetWidth;img.classList.add('eggspin');fritesPluie()}
+ const neuf=!SHOP.own.includes('dotPfantome');if(neuf)SHOP.own.push('dotPfantome');SHOP.x=SHOP.x||{};const pts=!SHOP.x.eg1;if(pts){SHOP.x.eg1=Date.now();addPts(50)}shopSave();
+ toast(neuf||pts?`👻 Perso secret débloqué : Burger fantôme !${pts?' +50 points.':''} Équipe-le dans Personnaliser.`:'🍟 Il pleut des frites !')}
+function fritesPluie(){const d=document.createElement('div');d.className='frites';d.setAttribute('aria-hidden','true');let h='';
+ for(let i=0;i<28;i++)h+=`<span style="left:${(i*37+11)%96}%;animation-delay:${((i*5)%9)*.12}s;animation-duration:${1.5+((i*13)%10)/10}s;font-size:${22+(i*7)%16}px">🍟</span>`;
+ d.innerHTML=h;document.body.appendChild(d);setTimeout(()=>d.remove(),3800)}
+/* ===== secret 2 : la recette secrète. On tape « recette secrète » dans la recherche, puis on trouve le pain (la toute première nouvelle),
+   le steak (2 tapes sur Rennes quand on voit toute la France : le QG de Narabu apparaît) et la salade (rester appuyé 3 s sur ses points).
+   Récompense une seule fois : titre « Chef secret », perso Burger Chef, 100 points (boutique seulement) ===== */
+const RS_ING=[['ip','🥖','Le pain'],['is','🥩','Le steak'],['il','🥬','La salade']];
+const RS_IND={ip:'Le pain dort dans la toute première nouvelle de la boîte de réception, tout en bas.',is:'Le steak se cache là où Narabu est né, quand on voit toute la France. Tape 2 fois dessus.',il:'La salade pousse sous tes points, si tu restes appuyé.'};
+const nrmT=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+function eggDlg(html){let d=$('eggD');if(!d){d=document.createElement('div');d.id='eggD';d.hidden=true;document.body.appendChild(d);
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-eggx]'))d.hidden=true});addEventListener('keydown',e=>{if(e.key==='Escape'&&!d.hidden)d.hidden=true})}
+ d.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-labelledby="egT"><button class="nx" data-eggx aria-label="Fermer">×</button>${html}</div>`;d.hidden=false;const b=d.querySelector('.ok');if(b)b.focus()}
+function eggQ(){if(nrmT($('q').value)!=='recette secrete')return;$('q').value='';$('res').style.display='none';$('q').blur();SHOP.x=SHOP.x||{};if(!SHOP.x.rs){SHOP.x.rs=Date.now();shopSave()}eggDlg(rsHint())}
+function rsHint(){const x=SHOP.x||{};if(x.eg2)return`<h2 id="egT">👨‍🍳 Tu connais déjà la recette, Chef !</h2><p>Le titre « Chef secret » et le perso Burger Chef sont à toi.</p><button class="btn ok" data-eggx>Miam</button>`;
+ return`<h2 id="egT">🤫 Psst… la recette secrète</h2><p>Trouve les 3 ingrédients du burger :</p><ul class="rsl">${RS_ING.map(([k,e,n])=>`<li>${x[k]?`✅ <s>${n}</s> trouvé${k==='il'?'e':''}`:`${e} ${RS_IND[k]}`}</li>`).join('')}</ul><button class="btn ok" data-eggx>Je cherche</button>`}
+function rsGot(k){const x=SHOP.x||(SHOP.x={});if(!x.rs||x.eg2||x[k])return false;x[k]=Date.now();const n=RS_ING.filter(([kk])=>x[kk]).length,[,e,nm]=RS_ING.find(i=>i[0]===k);
+ if(n<3){shopSave();toast(`${e} ${nm} ! Ingrédient ${n}/3 de la recette secrète.`);return true}
+ x.eg2=Date.now();if(!SHOP.own.includes('dotPchef'))SHOP.own.push('dotPchef');addPts(100);shopSave();
+ eggDlg(`<div class="rsb" aria-hidden="true">${[1,2,3,4,5].map(i=>`<i class="b${i}" style="--d:${calme?0:(i-1)*.32}s"></i>`).join('')}</div><h2 id="egT">👨‍🍳 Recette trouvée, Chef !</h2><p>Tu gagnes le titre « Chef secret », le perso Burger Chef et 100 points.</p><button class="btn ok" data-eggx>Miam !</button>`);
+ if(!calme)setTimeout(()=>{try{fxPlay('fx1')}catch(e){}},1700);if(NAV==='prof'&&view==='prof')$('pin').innerHTML=profView();return true}
+document.addEventListener('click',e=>{if(e.target.closest('[data-eggp]'))rsGot('ip')});
+/* le steak : 2 tapes sur Rennes, carte dézoomée */
+const QG=[-1.6778,48.1173];let QGC=null,QGM=null,QGT=0;
+function eggMap(e){const x=SHOP.x||{};if(!x.rs||x.is||x.eg2||!map)return;const p=map.project(QG),d=Math.hypot(p.x-e.point.x,p.y-e.point.y),now=Date.now();
+ if(e.type==='dblclick'){if(d<=45&&(QGM||map.getZoom()<=7.5)){e.preventDefault();QGC=null;return qgShow()}return}if(QGM)return;
+ /* au doigt, la 2e tape ne donne pas de « click » (elle sert au zoom) : on compte les touchers, et on ignore le « click » qui suit un toucher */
+ if(e.type==='touchstart'){if(e.points&&e.points.length>1)return;QGT=now}else if(now-QGT<800)return;
+ if(d>45){QGC=null;return}if(QGC&&now-QGC.t<650&&QGC.z<=7.5){QGC=null;if(e.type==='touchstart')e.preventDefault();return qgShow()}QGC={t:now,z:map.getZoom()}}
+function qgShow(){if(QGM||!map)return;const el=document.createElement('div');el.className='qgm';el.innerHTML='<div class="qgi"><img src="icons/icon-192.png" alt=""><b>QG de Narabu</b></div>';el.setAttribute('role','button');el.setAttribute('aria-label','QG de Narabu');
+ el.addEventListener('click',ev=>{ev.stopPropagation();if(QGM){QGM.remove();QGM=null}rsGot('is')});QGM=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(QG).addTo(map);toast('🤫 Le QG de Narabu… tape dessus !')}
+/* la salade : rester appuyé 3 s sur ses points (Profil) */
+let LPT=null;
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-eggs]');if(!b)return;clearTimeout(LPT);b.classList.add('lp');LPT=setTimeout(()=>{LPT=null;b.classList.remove('lp');if(rsGot('il')&&navigator.vibrate)try{navigator.vibrate(60)}catch(_){}},3000)});
+for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>{if(LPT){clearTimeout(LPT);LPT=null}document.querySelectorAll('[data-eggs].lp').forEach(b=>b.classList.remove('lp'))},true);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-eggs]'))e.preventDefault()});
 /* détail facultatif ajouté à sa propre info (tags, nombre de personnes) */
+/* petite fenêtre juste après Calme / Du monde / Blindé : la tranche exacte de la file et le temps (tout est facultatif, la croix ferme) */
+let QA=null;
+function qAsk(r,l,z){if(!r||!LV[l])return;let d=$('qAsk');if(!d){d=document.createElement('div');d.id='qAsk';d.hidden=true;document.body.appendChild(d);
+  d.addEventListener('click',qaClick);addEventListener('keydown',e=>{if(e.key==='Escape'&&!d.hidden)qaClose()})}
+ QA={r,l,z,t:0,f:document.activeElement};d.hidden=false;qaDraw(true)}
+function qaDraw(first){const d=$('qAsk');if(!d||!QA)return;const{r,l,z}=QA,m=z?mineOf(r,z):mineOf(r);
+ if(!m){if(++QA.t<8)return setTimeout(()=>qaDraw(first),400);return qaClose()}
+ const dr=z==='drive',opts=qOpts(r,l),c=LV[l].c,cs=`color-mix(in srgb,${c} 16%,var(--bg))`;
+ d.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-labelledby="qaT" style="--c:${c};--cs:${cs}"><button class="nx" data-qa="x" aria-label="Fermer">×</button>
+ <h2 id="qaT"><span class="lvn">${LV[l].n}</span> · ${dr?'🚗 Combien de voitures devant toi ?':'👥 Combien de personnes devant toi ?'}</h2>
+ <p class="sub">Facultatif : ça rend l'info plus précise pour tout le monde.</p>
+ <div class="qg" style="grid-template-columns:repeat(${opts.length},1fr)">${opts.map(v=>`<button data-qq="${v}" aria-pressed="${m.q===v}">${qLab(r,v)}</button>`).join('')}</div>
+ ${m.w>0||m.d>0?'':`<p class="sub" style="margin:-4px 0 4px">⏱ ${r.bk?'Ton temps d\'attente':'Ton temps de commande'} : on te le demande dans 5 min, en haut de la carte.</p>`}
+ <button class="pass" data-qa="x">Passer</button></div>`;
+ if(first){const b=d.querySelector('[data-qq]');if(b)b.focus()}}
+async function qaClick(e){const d=$('qAsk');if(!QA)return;if(e.target===d||e.target.closest('[data-qa]'))return qaClose();
+ const{r,z}=QA,q=e.target.closest('[data-qq]');if(!q)return;const v=+q.dataset.qq;await detail(m=>({q:v}),r,z);
+ const m=z?mineOf(r,z):mineOf(r);qaDraw();if(m&&m.q===v)setTimeout(()=>{if(QA&&QA.r===r){qaClose();toast('Merci, c\'est noté !')}},450)}
+/* 5 min après l'info, petit bandeau en haut de la carte : « t'as été servi ? » (le temps de commande, facultatif, disparaît au bout de 25 min) */
+const TAMIN=5*60e3,TAMAX=25*60e3;
+const taGet=()=>{try{return JSON.parse(store.get('narabu-ta')||'null')}catch(e){return null}},taSet=v=>store.set('narabu-ta',v?JSON.stringify(v):'');
+const taRep=t=>reports.find(x=>x.r===t.r&&x.ts===t.ts&&(x.u===(uid||'moi')||(myU&&x.u===myU)));
+function taBanner(el){const t=taGet();if(!t)return false;const age=Date.now()-t.ts,r=byId[t.r];
+ if(!r||age>TAMAX||age<-60e3){taSet(null);return false}if(age<TAMIN)return false;
+ const m=taRep(t);if(!m){if(age>TAMIN+60e3)taSet(null);return false}if(m.d>0||m.w>0){taSet(null);return false}
+ el.innerHTML=`<div class="nt"><b title="${esc(nomR(r))}">⏱ ${esc(nomR(r))} : ${r.bk?'t\'as attendu combien ?':'t\'as été servi ?'}</b><button class="nx" data-tax aria-label="Fermer">×</button></div><div class="nb ta">${(r.bk?DCB:DTX).map((x,i)=>`<button data-tad="${i+1}">${x}</button>`).join('')}</div>`;
+ el.style.display='block';return true}
+async function taPick(v){const t=taGet(),m=t&&taRep(t),r=t&&byId[t.r];if(!m||!r)return taSet(null),banner();await detail(()=>({d:v}),r,t.z,m);
+ if(m.d===v){taSet(null);toast(`Merci ! ${nomR(r)} : ${r.bk?'attente':'commande'} ${(r.bk?DCB:DTX)[v-1]}.`)}banner()}
+setInterval(()=>{if(!CH&&taGet())banner()},30e3);
+function qaClose(){const d=$('qAsk');if(d)d.hidden=true;const f=QA&&QA.f;QA=null;if(f&&f.isConnected&&f.focus)try{f.focus()}catch(e){}}
 /* détails facultatifs : enregistrés dès qu'on touche un choix, « Valider » referme le bloc et affiche le résumé */
 const DETOK=new Set();
-const detDone=m=>{const a=[],bk=sel&&sel.bk;if(m.q)a.push(bk?`File : ${QCB[m.q-1]}${m.q>1?' personnes':''}`:`File : ${['0 à 2','3 à 6','7 à 12','13 à 20','21 à 30','31 à 50','plus de 50'][m.q-1]} personnes`);if(m.d)a.push(bk?`Attente : ${DCB[m.d-1]}`:`Commande : ${['moins de 3 min','3 à 6 min','6 à 10 min','10 à 15 min','plus de 15 min'][m.d-1]}`);if(m.p&&PB[m.p])a.push(`Dans le resto : ${PB[m.p][0]}`);if(m.c)a.push(`${m.c} comptée${m.c>1?'s':''} sur photo`);for(const k of m.tg||[])if(TAGS[k])a.push(TAGS[k]);
+const detDone=m=>{const a=[],bk=sel&&sel.bk;if(m.q&&qLab({bk},m.q))a.push(`File : ${qLab({bk},m.q)}${qNone({bk},m.q)?'':' personnes'}`);if(m.d)a.push(bk?`Attente : ${DCB[m.d-1]}`:`Commande : ${['moins de 3 min','3 à 6 min','6 à 10 min','10 à 15 min','plus de 15 min'][m.d-1]}`);if(m.p&&PB[m.p])a.push(`Dans le resto : ${PB[m.p][0]}`);if(m.c)a.push(`${m.c} comptée${m.c>1?'s':''} sur photo`);for(const k of m.tg||[])if(TAGS[k])a.push(TAGS[k]);
  return `<div class="note"><b>Merci, ton info est ${mode==='local'?'gardée sur cet appareil (mode test local)':'en ligne pour tout le monde'}.</b> Tu pourras en redonner une dans 5 min.${otherZ(sel)}${shareNow()}<div style="margin-top:8px">${a.length?`<b>Tes détails :</b> ${a.map(esc).join(' · ')}`:'Pas de détail ajouté.'}</div><button class="chip" data-detedit style="margin-top:10px">Modifier</button></div>`};
-async function detail(fn){const r=sel,m=r&&mineOf(r);if(!m||busy)return;busy=true;const patch=fn(m),old={tg:m.tg,p:m.p,q:m.q,c:m.c,d:m.d||0},p0=ptsOf(m);Object.assign(m,patch);addPts(noPts(m)?0:ptsOf(m)-p0);
+async function detail(fn,r=sel,z,mm){const m=mm||(r&&(z?mineOf(r,z):mineOf(r)));if(!m||busy)return;busy=true;const patch=fn(m),old={tg:m.tg,p:m.p,q:m.q,c:m.c,d:m.d||0},p0=ptsOf(m);Object.assign(m,patch);addPts(noPts(m)?0:ptsOf(m)-p0);
  try{if(mode==='db'&&m._id)await db.collection('reports').doc(m._id).update(patch);else saveLocal()}
  catch(e){addPts(noPts(m)?0:p0-ptsOf(m));Object.assign(m,old);toast('Détail non enregistré, réessaie.')}
  busy=false;refresh()}
@@ -1383,7 +1522,7 @@ document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('de
 let FAV=[];try{FAV=JSON.parse(store.get('narabu-fav')||'[]');if(!Array.isArray(FAV))FAV=[]}catch(e){FAV=[]}
 const isFav=(k,id)=>FAV.some(f=>f.k===k&&f.id===id);
 function favToggle(k,r){if(isFav(k,r.id)){FAV=FAV.filter(f=>!(f.k===k&&f.id===r.id));toast('Retiré de tes favoris')}
- else{FAV.unshift(k==='ff'?{k,id:r.id}:{k,id:r.id,osm:r.osm,tile:r.tile,n:r.name,lab:r.lab||RT[r.ty]||'',lat:r.lat,lon:r.lon});toast('Ajouté à tes favoris ★')}
+ else{FAV.unshift(k==='ff'?{k,id:r.id}:{k,id:r.id,osm:r.osm,tile:r.tile,n:r.name,lab:r.lab||RT[r.ty]||'',lat:r.lat,lon:r.lon});if(!bonusOnce('fav',10,'Ajouté à tes favoris ★ +10 points (bonus unique)'))toast('Ajouté à tes favoris ★')}
  FAV=FAV.slice(0,30);store.set('narabu-fav',JSON.stringify(FAV));cloudPush()}
 const favBtn=(k,id)=>{const on=isFav(k,id);return `<button class="favb" data-fav="${k}" aria-pressed="${on}">${on?'★ Dans tes favoris':'☆ Ajouter aux favoris'}</button>`};
 const favFF=()=>FAV.filter(f=>f.k==='ff'&&byId[f.id]).map(f=>{const r=byId[f.id];r.st=state(r);return r});
@@ -1405,6 +1544,8 @@ function profView(){
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2026-12-17.2',t:'Des petits bonus de points',p:'Tes infos rapportent un peu plus : +2 si tu donnes la file et le temps sur la même info, +2 sur un resto oublié (aucune info depuis 7 jours), +1 aux heures de rush (11 h 30-14 h et 18 h 30-21 h), +1 si tu es le premier du jour sur ce resto. Toujours sur tes 4 infos du jour. Et quelques secrets se cachent dans Narabu… 🤫'},
+ {d:'2026-12-17',t:'La file en 2 clics',p:'Après Calme, Du monde ou Blindé, une petite fenêtre te propose le nombre exact : par exemple « 13 à 25 », « 26 à 40 » ou « plus de 40 » quand c\'est blindé, et 5 min plus tard, un petit bandeau en haut de la carte te demande en combien de temps tu as été servi. Tout est facultatif : la croix ferme.'},
  {d:'2026-12-13.4',t:'Burger d\'Or : plus dur à décrocher',p:'Nouvelles règles pour le trophée le plus rare : donne des infos 26 semaines d\'affilée (tu as droit à 2 semaines ratées), gagne 10 000 points vérifiés et donne des infos sur 30 restos différents. Tes infos depuis le lancement comptent déjà. Ta progression est dans Profil, onglet Badges.'},
  {d:'2026-12-13.3',t:'Points : 4 infos par jour',p:'Tes 4 premières infos de la journée rapportent des points pour la boutique. À partir de la 5e, tu peux continuer à donner ton avis, ça aide tout le monde, mais tu ne gagnes plus de points ce jour-là. Le compteur repart à zéro chaque jour.'},
  {d:'2026-12-13.2',t:'Les boulangeries arrivent',p:'Plus de 30 000 boulangeries sont sur la carte, partout en France : les chaînes (Marie Blachère, Paul, Ange, La Mie Câline, Feuillette…) comme celles de ton quartier. Choisis le filtre « Boulangeries » ou zoome sur ta rue. Ici la file se compte en petit, de « personne » à « plus de 12 », et tu dis combien de temps tu as attendu. Pas d\'estimation pour l\'instant : c\'est toi qui dis s\'il y a la queue le midi.'},
@@ -1436,7 +1577,7 @@ const NEWS=[
  {d:'2026-11-23',t:'Badges, boutique et Gardien',p:'Gagne des points, débloque des badges et deviens Gardien de ton resto.'}];
 function newsView(){const vu=store.get('narabu-news-vu')||'',f=d=>new Date(d.slice(0,10)+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
  actLoad();return pgHead('Boîte de réception')+actToday()+'<p class="mut" style="margin:0 0 4px">Les derniers ajouts et mises à jour de Narabu.</p>'
-  +NEWS.map(n=>`<div class="news"><small>${f(n.d)}</small>${n.d>vu?'<span class="new">Nouveau</span>':''}<b>${esc(n.t)}</b><p>${esc(n.p)}</p></div>`).join('')
+  +NEWS.map((n,i)=>`<div class="news"${i===NEWS.length-1?' data-eggp':''}><small>${f(n.d)}</small>${n.d>vu?'<span class="new">Nouveau</span>':''}<b>${esc(n.t)}</b><p>${esc(n.p)}</p></div>`).join('')
   +'<h3>Annonces des enseignes</h3><p class="note">Bientôt ici : les nouveautés des grandes enseignes (nouveaux menus, ouvertures), prises sur leurs sites officiels.</p>'}
 function newsDot(){document.querySelectorAll('#bnav .nd').forEach(e=>e.hidden=true);const m=document.querySelector('#menuBtn .mdot'),b=document.getElementById('menuBtn'),vu=store.get('narabu-news-vu')||'',n=NEWS.filter(x=>x.d>vu).length;if(m){m.hidden=!n;m.textContent=n>9?'9+':String(n)}if(b)b.setAttribute('aria-label',n?`Menu, ${n} nouveauté${n>1?'s':''} dans la boîte de réception`:'Menu')}
 if(!store.get('narabu-news-vu')&&!store.get('foodloc-onboard'))store.set('narabu-news-vu',NEWS[0].d);
@@ -1604,7 +1745,7 @@ const hex=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new T
 let myUm='';async function codeU(){try{if(!uid||uid==='moi'||!crypto.subtle)return uid||'moi';const m=moisU();if(!myU||myUm!==m){myU=await hex(uid+'|'+m);myUm=m}return myU}catch(e){return uid||'moi'}}
 async function hashUid(){try{if(!uid||uid==='moi'||!crypto.subtle)return;myH=(await hex(await codeU())).slice(0,10);ownerUnlock();if(PTS.t>=BO_PTS)boProg();if(view==='home')renderHome()}catch(e){}}
 function ptsBox(){const i=NIVEAUX.findLastIndex(n=>PTS.t>=n[0]),nx=NIVEAUX[i+1];
- let h=profBtn()+`<h3>Tes points</h3><div class="pts"><b>${PTS.t}</b> point${PTS.t>1?'s':''} · niveau <b>${NIVEAUX[i][1]}</b></div><p class="mut" style="margin:2px 0 0;font-size:13px">${nx?`Encore ${nx[0]-PTS.t} points pour passer ${nx[1]}.`:'Niveau maximum.'} Une info = 10 points, plus si tu es sur place ou si tu chronomètres.</p>`;
+ let h=profBtn()+`<h3>Tes points</h3><div class="pts"><b data-eggs>${PTS.t}</b> point${PTS.t>1?'s':''} · niveau <b>${NIVEAUX[i][1]}</b></div>${SHOP.x&&SHOP.x.eg2?'<span class="chefT">👨‍🍳 Chef secret</span>':''}<p class="mut" style="margin:2px 0 0;font-size:13px">${nx?`Encore ${nx[0]-PTS.t} points pour passer ${nx[1]}.`:'Niveau maximum.'} Une info = 10 points, plus si tu es sur place, avec les détails, aux heures de rush ou sur un resto oublié.</p>`;
  h+=rankBox();
  return h}
 /* ===== signaler un problème sur un resto ===== */
@@ -1674,6 +1815,7 @@ async function chStop(ok){const c=CH;CH=null;chSave();chClose();banner();if(!c)r
 /* bandeau au-dessus de la carte : le chrono en cours, sinon la question « Tu es au … ? » */
 function banner(){const el=$('near');
  if(CH&&byId[CH.r]){const r=byId[CH.r];el.innerHTML=`<div class="nt"><b data-chopen style="cursor:pointer">⏱ ${esc(nomR(r))} : ${chMin()} min ›</b><button class="nx" data-chx aria-label="Annuler le chrono">×</button></div><div class="nb" style="grid-template-columns:1fr"><button data-chf style="background:var(--red);color:var(--on-red)">Ma commande est prête</button></div>`;el.style.display='block';return hint()}
+ if(taBanner(el))return hint();
  nearPrompt()}
 setInterval(()=>{if(!CH)return;if(Date.now()-CH.t0>90*60e3)chStop(false);else{banner();if(view==='detail'&&sel&&sel.id===CH.r)renderDetail()}},20e3);
 /* photo : les personnes sont comptées par une IA qui tourne dans le téléphone. La photo n'est ni envoyée ni enregistrée, seul le nombre part. */
@@ -1938,8 +2080,8 @@ async function rsRoute(){const m=location.hash.match(/^#rs-(\w+)-(s?-?\d+_-?\d+)
 /* journal de tes propres infos (gardé dans ton téléphone) : sert à calculer tes badges */
 let MOI=[];try{MOI=JSON.parse(store.get('narabu-moi')||'[]');if(!Array.isArray(MOI))MOI=[]}catch(e){MOI=[]}
 /* boutique : objets achetés, objets équipés, pseudo choisi, points dépensés, badges obtenus */
-let SHOP={own:['dot0','dotPpastille','cad0','acc0','fx0'],eq:{dot:'dotPpastille',pos:'dot0',cad:'cad0',acc:'acc0',fx:'fx0'},nom:null,s:0,b:{}};
-try{const s=JSON.parse(store.get('narabu-shop')||'null');if(s&&s.eq)SHOP={...SHOP,...s,eq:{...SHOP.eq,...s.eq},b:s.b||{}}}catch(e){}
+let SHOP={own:['dot0','dotPpastille','cad0','acc0','fx0'],eq:{dot:'dotPpastille',pos:'dot0',cad:'cad0',acc:'acc0',fx:'fx0'},nom:null,s:0,b:{},x:{}};   /* x : bonus uniques et secrets trouvés */
+try{const s=JSON.parse(store.get('narabu-shop')||'null');if(s&&s.eq)SHOP={...SHOP,...s,eq:{...SHOP.eq,...s.eq},b:s.b||{},x:s.x&&typeof s.x==='object'?s.x:{}}}catch(e){}
 const shopSave=()=>{store.set('narabu-shop',JSON.stringify(SHOP));cloudPush()};
 const solde=()=>Math.max(0,PTS.t-SHOP.s);
 /* catalogue : t = type, p = prix. Les cadres et le pseudo sont visibles par tout le monde (classement, Gardien) */
@@ -1958,6 +2100,8 @@ const ITEMS=[
  {id:'posscooter',t:'pos',n:'Scooter',p:300,d:'La mascotte en scooter'},
  {id:'posovni',t:'pos',n:'Soucoupe volante',p:400,d:'La mascotte en soucoupe volante'},
  {id:'dotPpastille',t:'dot',n:'Pastille',p:0,d:'Le perso de base'},
+ {id:'dotPfantome',t:'dot',n:'Burger fantôme',p:0,sec:1,d:'Perso secret'},
+ {id:'dotPchef',t:'dot',n:'Burger Chef',p:0,sec:1,d:'Perso de la recette secrète'},
  {id:'dotPa',t:'dot',n:'Burger',p:380,d:'Perso burger'},
  {id:'dotPb',t:'dot',n:'Frites',p:380,d:'Perso frites'},
  {id:'dotPc',t:'dot',n:'Soda',p:300,d:'Perso soda'},
@@ -2025,7 +2169,7 @@ const ITEMS=[
 const ITEM=Object.fromEntries(ITEMS.map(x=>[x.id,x]));
 /* compte du créateur : toute la boutique débloquée (seulement ce compte-là) */
 const OWNH='01a70204cb093e5f';
-async function ownerUnlock(){try{if(!uid||uid==='moi'||!(await hex(uid)).startsWith(OWNH))return;const a=ITEMS.map(x=>x.id);if(a.every(id=>SHOP.own.includes(id)))return;SHOP.own=[...new Set([...SHOP.own,...a])];shopSave();if(typeof profRender==='function')profRender()}catch(e){}}
+async function ownerUnlock(){try{if(!uid||uid==='moi'||!(await hex(uid)).startsWith(OWNH))return;const a=ITEMS.filter(x=>!x.sec).map(x=>x.id);if(a.every(id=>SHOP.own.includes(id)))return;SHOP.own=[...new Set([...SHOP.own,...a])];shopSave();if(typeof profRender==='function')profRender()}catch(e){}}
 const NOM_PRIX=130;
 /* icônes simples (traits), à la place des émojis */
 const PICO={
@@ -2155,7 +2299,7 @@ function profRender(){const el=$('prof');if(!el)return;const i=NIVEAUX.findLastI
  let body='';
  if(PTAB==='badges'){const m=bdgStats();body=boCard()+`<div class="bgrid">${BDG.map(([id,e,n,d,f])=>{const ok=SHOP.b[id],[c,t]=f(m),p=Math.min(100,Math.round(Math.min(c,t)/t*100));
    return`<div class="bdg${ok?' ok':''}"><div class="be">${ico(e)}</div><b>${n}</b><small>${ok?'Obtenu le '+new Date(ok).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):d}</small>${ok?'':`<div class="bp"><i style="width:${p}%"></i></div><small class="bn">${Math.min(c,t)}/${t}</small>`}</div>`}).join('')}</div><p class="mut pnote">Chaque badge rapporte 25 points. Tes badges sont enregistrés sur ce téléphone.</p>`}
- else if(PTAB==='shop'||PTAB==='perso'){const sec=(t,titre,sous)=>`<h3 class="sh">${titre}</h3>${sous?`<p class="mut pnote" style="margin-top:0">${sous}</p>`:''}<div class="sgrid">${ITEMS.filter(x=>x.t===t&&(PTAB==='perso'?x.p===0||SHOP.own.includes(x.id):!/^dot[1-6]$/.test(x.id))).sort((a,b)=>PTAB==='perso'&&t==='dot'?dRk(a)-dRk(b):0).map(x=>{const own=SHOP.own.includes(x.id),eq=SHOP.eq[t]===x.id;
+ else if(PTAB==='shop'||PTAB==='perso'){const sec=(t,titre,sous)=>`<h3 class="sh">${titre}</h3>${sous?`<p class="mut pnote" style="margin-top:0">${sous}</p>`:''}<div class="sgrid">${ITEMS.filter(x=>x.t===t&&(!x.sec||SHOP.own.includes(x.id))&&(PTAB==='perso'?x.p===0||SHOP.own.includes(x.id):!/^dot[1-6]$/.test(x.id))).sort((a,b)=>PTAB==='perso'&&t==='dot'?dRk(a)-dRk(b):0).map(x=>{const own=SHOP.own.includes(x.id),eq=SHOP.eq[t]===x.id;
    return`<button class="sit${eq?' eq':''}${own?' own':''}" data-buy="${x.id}"><span class="sp ${t==='pos'?'dot':t}" ${t==='dot'||t==='pos'?`data-sk="${x.id}"`:''} ${t==='acc'?`data-a="${x.id}"`:''}>${t==='cad'?`<span class="nm cd${x.id.slice(3)}">${esc(nomDe(myH).split(' ')[0])}</span>`:t==='fx'?ico(x.id==='fx1'?'confetti':x.id==='fx2'?'spark':'none'):''}</span><b>${x.n}</b><small>${x.d}</small><span class="pr">${eq?'Utilisé':own||!x.p?'Utiliser':x.p+' points'}</span></button>`}).join('')}</div>`;
   if(PTAB==='perso')body=persoBody(sec);else{const nt=NOMTMP||SHOP.nom||[-1,-1];
   body=`<div class="solde">Tu as <b>${solde()}</b> points à dépenser</div>
@@ -2178,7 +2322,7 @@ function profClick(e){const t=e.target;if(t.id==='prof'||t.closest('[data-pclose
  const tb=t.closest('[data-ptab]');if(tb){PTAB=tb.dataset.ptab;return profRender()}
  const pr=t.closest('[data-pr]');if(pr&&byId[pr.dataset.pr]){profClose();return openR(byId[pr.dataset.pr],true)}
  const na=t.closest('[data-na]'),nb=t.closest('[data-nb]');if(na||nb){const c=NOMTMP||[...(SHOP.nom||[-1,-1])];if(na)c[0]=+na.dataset.na;if(nb)c[1]=+nb.dataset.nb;NOMTMP=c;return profRender()}
- if(t.closest('[data-nok]')){const np=SHOP.nomFree?0:NOM_PRIX;if(solde()<np){profShake();return toast(`Il te manque ${np-solde()} points.`)}SHOP.s+=np;delete SHOP.nomFree;SHOP.nom=NOMTMP;NOMTMP=null;shopSave();profSync();toast('Pseudo modifié. Les autres le verront d\'ici une heure.');return profRender()}
+ if(t.closest('[data-nok]')){const np=SHOP.nomFree?0:NOM_PRIX;if(solde()<np){profShake();return toast(`Il te manque ${np-solde()} points.`)}SHOP.s+=np;delete SHOP.nomFree;SHOP.nom=NOMTMP;NOMTMP=null;shopSave();profSync();toast('Pseudo modifié. Les autres le verront d\'ici une heure.');setTimeout(()=>bonusOnce('nom',10,'+10 points : bonus unique pour ton pseudo !'),2600);return profRender()}
  const b=t.closest('[data-buy]');if(!b)return;const x=ITEM[b.dataset.buy];if(!x)return;
  if(!SHOP.own.includes(x.id)){if(solde()<x.p){b.classList.add('nope');setTimeout(()=>b.classList.remove('nope'),500);return toast(`Il te manque ${x.p-solde()} points.`)}
   SHOP.s+=x.p;SHOP.own.push(x.id);if(x.p)toast(`${x.n} acheté.`);if(x.t==='fx')fxPlay(x.id)}
@@ -2211,7 +2355,7 @@ Promise.all([load('restos.json'),load('deps-noms.json'),load('feat.json'),load('
  map.touchZoomRotate.disableRotation();
  map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
  map.on('moveend',()=>{hint();if(view==='home')renderHome();clearTimeout(VUET);VUET=setTimeout(()=>{const c=map.getCenter();store.set('narabu-vue',JSON.stringify({c:[+c.lng.toFixed(4),+c.lat.toFixed(4)],z:+map.getZoom().toFixed(2)}))},800)});let VUET=0;
- let ready=false;const init=async()=>{if(ready)return;ready=true;try{await addPins()}catch(e){console.warn('pins',e)}addRestos();setSel(sel);if(CH&&!byId[CH.r])CH=null;banner();if(CH&&Date.now()-CH.t0<30*60e3)setTimeout(chOpen,800);rebuild();refresh();if(RS_ON)rsInit().then(()=>rsRoute().then(ok=>{if(!ok)route()}));else route();connect().then(()=>{hashUid();actLoad(true)});ffInit();geoAuto();meteo();if(innerWidth<=820){const at=document.querySelector('.maplibregl-ctrl-attrib');if(at){at.classList.remove('maplibregl-compact-show');at.removeAttribute('open')}}if(POS0&&!ART&&navigator.geolocation)$('locBtn').hidden=false};
+ let ready=false;const init=async()=>{if(ready)return;ready=true;derLoad();try{await addPins()}catch(e){console.warn('pins',e)}addRestos();setSel(sel);if(CH&&!byId[CH.r])CH=null;banner();if(CH&&Date.now()-CH.t0<30*60e3)setTimeout(chOpen,800);rebuild();refresh();if(RS_ON)rsInit().then(()=>rsRoute().then(ok=>{if(!ok)route()}));else route();connect().then(()=>{hashUid();actLoad(true)});ffInit();geoAuto();meteo();if(innerWidth<=820){const at=document.querySelector('.maplibregl-ctrl-attrib');if(at){at.classList.remove('maplibregl-compact-show');at.removeAttribute('open')}}if(POS0&&!ART&&navigator.geolocation)$('locBtn').hidden=false};
  map.on('load',init);map.once('idle',init);map.once('style.load',()=>setTimeout(init,0));const slT=setInterval(()=>{if(ready)return clearInterval(slT);if(map.isStyleLoaded()){clearInterval(slT);init()}},200);
 }).catch(()=>toast('Impossible de charger les données.'));
 /* ===== mise à jour 3 : compte, défis de la semaine, série, historique, impact, fiabilité, QR code, installation ===== */
@@ -2305,7 +2449,7 @@ function cloudMerge(c){
  if(c.pts&&typeof c.pts.t==='number'){const m=mois();PTS={m,t:Math.max(PTS.t,c.pts.t),p:Math.max(PTS.m===m?PTS.p:0,c.pts.m===m?c.pts.p||0:0)};store.set('foodloc-pts',JSON.stringify(PTS))}
  if(c.shop&&typeof c.shop==='object'){const s=c.shop;SHOP.own=[...new Set([...SHOP.own,...(Array.isArray(s.own)?s.own:[])])].filter(id=>ITEM[id]);
   for(const [id,ts] of Object.entries(s.b||{}))if(BDG.some(b=>b[0]===id)&&(!SHOP.b[id]||ts<SHOP.b[id]))SHOP.b[id]=ts;
-  SHOP.s=Math.max(SHOP.s||0,+s.s||0);if(!SHOP.nom&&Array.isArray(s.nom))SHOP.nom=s.nom;
+  SHOP.s=Math.max(SHOP.s||0,+s.s||0);if(s.x&&typeof s.x==='object'){SHOP.x=SHOP.x||{};for(const [k,v] of Object.entries(s.x))if(!SHOP.x[k]&&typeof v==='number')SHOP.x[k]=v}if(!SHOP.nom&&Array.isArray(s.nom))SHOP.nom=s.nom;
   if(s.eq)for(const t in SHOP.eq)if((SHOP.eq[t].endsWith('0')||SHOP.eq[t]==='dotPpastille')&&s.eq[t]&&SHOP.own.includes(s.eq[t]))SHOP.eq[t]=s.eq[t];
   if(s.wk&&s.wk.k===wkKey()){if(!SHOP.wk||SHOP.wk.k!==s.wk.k)SHOP.wk={k:s.wk.k,ok:[]};SHOP.wk.ok=[...new Set([...SHOP.wk.ok,...(s.wk.ok||[])])]}
   store.set('narabu-shop',JSON.stringify(SHOP));shopApply()}
@@ -2346,6 +2490,8 @@ const slug=s=>norm(s).trim().replace(/\s+/g,'-').slice(0,40)||'resto';
 
 /* --- installer l'appli : bouton direct sur Android, guide pas à pas sur iPhone --- */
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+/* bonus unique : l'appli installée sur l'écran d'accueil (+20, boutique seulement) */
+addEventListener('appinstalled',()=>bonusOnce('ins',20,'📲 Narabu est installé : +20 points (bonus unique) !'));if(STANDALONE&&!ART)setTimeout(()=>bonusOnce('ins',20,'📲 Merci d\'utiliser l\'appli : +20 points (bonus unique) !'),6000);
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 /* bandeau « heure du rush » dans l'appli (11 h 45-13 h 30, 18 h 45-21 h), fermable pour le créneau */
 function rushBox(){if(ART)return'';const d=new Date(),m=d.getHours()*60+d.getMinutes(),slot=m>=705&&m<=810?'midi':m>=1125&&m<=1260?'soir':'';if(!slot)return'';

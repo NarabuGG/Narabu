@@ -44,8 +44,9 @@ service cloud.firestore {
         && request.resource.data.p in [0, 1, 2, 3, 4, 5]
         && request.resource.data.g in [-1, 0, 1]
         // mesures facultatives : attente chronométrée (minutes), file d'attente, personnes comptées
+        // file : 1 à 7 anciennes tranches, 8 à 14 tranches choisies après Calme / Du monde / Blindé (depuis le 17/12/2026)
         && request.resource.data.get('w', 0) is int && request.resource.data.get('w', 0) >= 0 && request.resource.data.get('w', 0) <= 90
-        && request.resource.data.get('q', 0) in [0, 1, 2, 3, 4, 5, 6, 7]
+        && request.resource.data.get('q', 0) in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
         && request.resource.data.get('c', 0) is int && request.resource.data.get('c', 0) >= 0 && request.resource.data.get('c', 0) <= 300
         // temps pour avoir sa commande, donné après coup : 1 moins de 3 min ... 5 plus de 15 min
         && request.resource.data.get('d', 0) in [0, 1, 2, 3, 4, 5]
@@ -75,7 +76,7 @@ service cloud.firestore {
                 && request.time >= resource.data.st + duration.value(request.resource.data.w * 60 - 30, 's')))
         && request.resource.data.tg is list && request.resource.data.tg.size() <= 6
         && request.resource.data.p in [0, 1, 2, 3, 4, 5]
-        && request.resource.data.get('q', 0) in [0, 1, 2, 3, 4, 5, 6, 7]
+        && request.resource.data.get('q', 0) in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
         && request.resource.data.get('c', 0) is int && request.resource.data.get('c', 0) >= 0 && request.resource.data.get('c', 0) <= 300
         && request.resource.data.get('d', 0) in [0, 1, 2, 3, 4, 5];
       // ménage : seules les infos de plus de 60 jours peuvent être supprimées
