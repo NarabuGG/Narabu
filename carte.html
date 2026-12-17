@@ -468,6 +468,23 @@ details.more>summary::-webkit-details-marker{display:none}
 .rsb .b5{bottom:66px;width:122px;height:56px;border-radius:62px 62px 8px 8px;background:radial-gradient(circle at 35% 25%,#ffd38a,#d9761c);box-shadow:inset 20px 10px 0 -14px #fff4d6}
 @keyframes rsdrop{from{transform:translate(-50%,-160px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.rsb i,.qgm .qgi,.eggspin{animation:none}}
+/* « Tu as faim ? » : les 3 fast-foods où on mange le plus vite (marche + attente sur place) */
+.faimc{border:2px solid #ffb547;border-radius:16px;padding:12px 12px 6px;margin:12px 0 4px;background:light-dark(linear-gradient(135deg,#fff6e3,#fff 70%),linear-gradient(135deg,#2e2413,#1b1c1f 70%))}
+.faimc h3{margin:0;font-size:17px}
+.faimc .fs{font-size:12.5px;color:var(--mut);margin:2px 0 6px;line-height:1.35}
+.fi{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:9px 0}
+.fi:first-of-type{border-top:0}
+.fi .fb{flex:1;min-width:0;display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;min-height:0}
+.fi .ft{flex:none;width:62px;text-align:center;border-radius:12px;padding:5px 2px;background:var(--bg);border:2px solid var(--c);line-height:1.05}
+.fi .ft b{display:block;font-size:19px;color:var(--ink)}.fi .ft small{font-size:10.5px;font-weight:700;color:var(--mut)}
+.fi .fn{min-width:0}
+.fi .fn>b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi .fn small{display:block;font-size:12.5px;color:var(--mut);line-height:1.4}
+.fi .fn .lvn{font-weight:800}
+.fi .go{flex:none;font-size:13px;font-weight:800;padding:9px 11px;border-radius:10px;background:var(--soft);color:var(--ink);text-decoration:none;white-space:nowrap}
+.fq{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;vertical-align:1px}
+.fq.h{background:light-dark(#dff5e8,#143524);color:light-dark(#11663a,#7fe0a8)}.fq.m{background:light-dark(#fff0d6,#3a2c10);color:light-dark(#844f00,#ffcf70)}.fq.l{background:var(--soft);color:var(--mut)}
+.fbest{color:light-dark(#11663a,#7fe0a8);font-weight:700}
 /* codes secrets (Paramètres) */
 .promo{display:flex;gap:8px;margin:0 0 6px}
 .promo input{flex:1;min-width:0;height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:16px;text-transform:uppercase;background:var(--bg);color:var(--ink)}
@@ -1062,6 +1079,29 @@ const dTxt=d=>d==null?'':d<1000?`${Math.max(10,Math.round(d/10)*10)} m`:`${(d/10
 const walkTxt=d=>d==null?'':d<=2500?`${Math.max(1,Math.round(d/80))} min à pied`:'';
 function rowR(r){const d=dOf(r);return `<button class="row" data-r="${r.id}">${stBadge(r)}<span class="t"><b>${esc(nomR(r))}</b><small>${stTxt(r.st)}${d!=null?' · '+dTxt(d):''}</small></span></button>`}
 /* les restos les plus proches de toi, avec tes filtres (enseigne, type, ouvert) */
+/* ===== « Tu as faim ? » (17/12/2026) : les 3 fast-foods où l'on a son plateau le plus vite.
+   Temps total = marche (80 m par minute) + attente sur place. L'attente sur place vient du niveau (même échelle que le modèle :
+   5 min = début de « du monde », 15 min = début de « blindé »), jamais moins que le temps de commande donné par les gens.
+   Fiabilité : infos des gens récentes, sinon estimation. Meilleure heure : la prochaine où ça devient calme (3 h max). */
+const waitOfB=b=>b<=.1?0:b<=.42?(b-.1)/.32*5:b<=.82?5+(b-.42)/.4*10:Math.min(45,15+(b-.82)/.23*10);
+const hmTxt=ts=>{const d=new Date(ts);return`${d.getHours()} h ${String(d.getMinutes()).padStart(2,'0')}`};
+function faimBest(r,st){if(!st||st.cur<2)return null;const now=Date.now();let two=null;
+ for(let t=10;t<=180;t+=10){const ts=now+t*60e3,s=state(r,ts);if(s.closed)break;if(s.cur===1)return{ts:Math.round(ts/600e3)*600e3,n:'calme'};if(st.cur===3&&s.cur===2&&!two)two={ts:Math.round(ts/600e3)*600e3,n:'moins de monde'}}
+ return two}
+function faimList(){const z=map?map.getZoom():0;let o;
+ if(ME)o={lat:ME.lat,lon:ME.lon,me:1};else if(map&&z>=12.5){const c=map.getCenter();o={lat:c.lat,lon:c.lng,me:0}}else return null;
+ const now=Date.now(),near=R.filter(r=>!r.bk&&visible(r)&&Math.abs(r.lat-o.lat)<.025&&Math.abs(r.lon-o.lon)<.04).map(r=>[r,distM(o.lat,o.lon,r.lat,r.lon)]).filter(x=>x[1]<=(o.me?2000:1500)).sort((a,b)=>a[1]-b[1]).slice(0,60);
+ const l=[];for(const [r,d] of near){const st=r.st||state(r,now);if(!st.cur||st.closed)continue;
+  const ord=ordOf(r),wb=waitOfB(st.b),sur=Math.max(wb,ord?ord.m:0),walk=o.me?d/80:0;l.push({r,d,st,ord,sur,walk,tot:walk+sur})}
+ l.sort((a,b)=>a.tot-b.tot||a.d-b.d);return{o,l:l.slice(0,3)}}
+function faimBox(){if(TAB==='rs')return'';const f=faimList();if(!f||!f.l.length)return'';const m=n=>Math.max(1,Math.round(n));
+ return`<div class="faimc"><h3>🍔 Tu as faim ?</h3><p class="fs">Les 3 fast-foods où tu as ton plateau le plus vite ${f.o.me?'autour de toi':'dans cette zone'} : ${f.o.me?'marche + attente sur place':'attente sur place'}. Ce sont des ordres de grandeur.</p>`
+  +f.l.map(x=>{const {r,st,ord}=x,c=st.c,live=st.src!=='auto'&&c&&c.n,q=live?(conf(st)==='élevée'?'h':'m'):'l',b=faimBest(r,st);
+   const fiab=live?`<span class="fq ${q}">d'après ${c.n} info${c.n>1?'s':''}, ${ago(c.last)}</span>`:`<span class="fq l">estimation</span>`;
+   return`<div class="fi"><button class="fb" data-r="${r.id}"><span class="ft" style="--c:${LV[st.cur].c}"><b>${m(x.tot)}</b><small>min</small></span><span class="fn"><b>${esc(nomR(r))}</b>`
+   +`<small><span class="lvn" style="color:${LV[st.cur].c}">${LV[st.cur].n}</span>${f.o.me?` · 🚶 ${m(x.walk)} min (${dTxt(x.d)})`:''} · ⏱ ${m(x.sur)} min sur place${ord?` (servi en ${ord.t}${ord.live?'':' d\'habitude'})`:''}</small>`
+   +`<small>${fiab}${b?` · <span class="fbest">${b.n==='calme'?'Calme':'Moins de monde'} vers ${hmTxt(b.ts)}</span>`:''}</small></span></button>`
+   +`<a class="go" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}&travelmode=walking" target="_blank" rel="noopener" aria-label="Y aller : ${esc(nomR(r))}">Y aller</a></div>`}).join('')+`</div>`}
 /* les plus calmes : 5 fast-foods ouverts les moins chargés maintenant, autour de toi (3 km) ou dans la zone affichée */
 function calmBox(){const z=map?map.getZoom():0;let pts;
  if(ME)pts=R.filter(visible).map(r=>[r,dOf(r)]).filter(x=>x[1]<3000);
@@ -1109,8 +1149,8 @@ function renderHome(){if(TAB==='rs')return rsHome();view='home';navSet('carte');
  if(z>=10.5){const b=map.getBounds(),ctr=map.getCenter(),dist=r=>ctr.distanceTo(new maplibregl.LngLat(r.lon,r.lat)),conf=r=>r.st.cur&&!r.st.est?1:0;const list=R.filter(r=>visible(r)&&b.contains([r.lon,r.lat]));
   list.sort((a,b)=>(conf(b)-conf(a))||dist(a)-dist(b));
   const prs=ME&&distM(ME.lat,ME.lon,ctr.lat,ctr.lng)<2500;
-  h+=`<div class="hrow"><h2>${prs?'Autour de toi':list.length+' resto'+(list.length>1?'s':'')+' ici'}</h2></div>${actToday()}${prs?`<p class="mut" style="margin:0">${list.length} resto${list.length>1?'s':''} sur la carte</p>`:''}${rushBox()}${instCard()}${favHome()}${geoCard()}${calmBox()}${fastBox()}${nearBox()}${ME||calmBox()?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
- else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div>${actToday()}<p class="mut" style="margin:0">Tape ta ville en haut, ou touche ⌖ Près de moi.</p>${rushBox()}${instCard()}${favHome()}${geoCard()}${calmBox()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
+  h+=`<div class="hrow"><h2>${prs?'Autour de toi':list.length+' resto'+(list.length>1?'s':'')+' ici'}</h2></div>${actToday()}${prs?`<p class="mut" style="margin:0">${list.length} resto${list.length>1?'s':''} sur la carte</p>`:''}${rushBox()}${faimBox()}${instCard()}${favHome()}${geoCard()}${calmBox()}${fastBox()}${nearBox()}${ME||calmBox()?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
+ else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div>${actToday()}<p class="mut" style="margin:0">Tape ta ville en haut, ou touche ⌖ Près de moi.</p>${rushBox()}${faimBox()}${instCard()}${favHome()}${geoCard()}${calmBox()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
  const now=Date.now(),hot=[...new Set(reports.filter(x=>now-x.ts<WIN&&byId[x.r]).sort((a,b)=>b.ts-a.ts).map(x=>x.r))].slice(0,3);
  const ab=actBox();h+=`<h3>En direct, par les gens</h3>${ab}`+(hot.length?hot.map(id=>rowLive(byId[id])).join(''):ab.includes('act0')?'':'<p class="note">Rien ces 90 dernières minutes. Tu es dans un fast-food ? Clique dessus et dis-le.</p>');
  $('pin').innerHTML=(view==='home'?newsBan():'')+h;hint()}
@@ -1596,6 +1636,7 @@ function profView(){
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2026-12-17.3',t:'Tu as faim ?',p:'En haut de la carte : les 3 fast-foods où tu as ton plateau le plus vite autour de toi. Le temps total (marche + attente sur place), la fiabilité de l\'info et, quand c\'est blindé, l\'heure où ça devient calme. Un bouton « Y aller » ouvre l\'itinéraire à pied.'},
  {d:'2026-12-17.2',t:'Des petits bonus de points',p:'Tes infos rapportent un peu plus : +2 si tu donnes la file et le temps sur la même info, +2 sur un resto oublié (aucune info depuis 7 jours), +1 aux heures de rush (11 h 30-14 h et 18 h 30-21 h), +1 si tu es le premier du jour sur ce resto. Toujours sur tes 4 infos du jour. Et quelques secrets se cachent dans Narabu… 🤫'},
  {d:'2026-12-17',t:'La file en 2 clics',p:'Après Calme, Du monde ou Blindé, une petite fenêtre te propose le nombre exact : par exemple « 13 à 25 », « 26 à 40 » ou « plus de 40 » quand c\'est blindé, et 5 min plus tard, un petit bandeau en haut de la carte te demande en combien de temps tu as été servi. Tout est facultatif : la croix ferme.'},
  {d:'2026-12-13.4',t:'Burger d\'Or : plus dur à décrocher',p:'Nouvelles règles pour le trophée le plus rare : donne des infos 26 semaines d\'affilée (tu as droit à 2 semaines ratées), gagne 10 000 points vérifiés et donne des infos sur 30 restos différents. Tes infos depuis le lancement comptent déjà. Ta progression est dans Profil, onglet Badges.'},
