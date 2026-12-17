@@ -491,6 +491,9 @@ details.more>summary::-webkit-details-marker{display:none}
 .promo input{flex:1;min-width:0;height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:16px;text-transform:uppercase;background:var(--bg);color:var(--ink)}
 .promo input:focus{outline:none;border-color:var(--red)}
 .promo button{height:44px;padding:0 16px}
+.codep{text-align:center;padding:6px 2px 0}.codep>p{margin:0 0 12px;line-height:1.45}
+.codei{font-size:46px;line-height:1;margin:4px 0 10px}
+.codep .promo{flex-direction:column}.codep .promo input{height:54px;font-size:22px;font-weight:800;letter-spacing:.12em;text-align:center}.codep .promo button{height:50px;width:100%;margin:0}
 /* « j'ai faim » : la mascotte traverse l'écran en courant */
 .faim{position:fixed;left:0;bottom:22%;z-index:4000;pointer-events:none;animation:faimrun 1.6s cubic-bezier(.4,.1,.6,.9) forwards}
 .faim img{width:64px;height:64px;border-radius:16px;box-shadow:0 6px 16px #0005;animation:faimhop .2s ease-in-out infinite alternate}
@@ -1484,7 +1487,11 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-eggs]'))e
    Chaque code ne sert qu'une fois par compte. Récompense : points de boutique (p), perso (dot), jusqu'à une date (fin, AAAA-MM-JJ) */
 let PROMO=null,PRT=[];
 const promoNorm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-function promoBox(){return`<h3>Code secret</h3><p class="mut" style="font-size:13px;margin:0 0 8px">Tu as trouvé un code dans une vidéo ou un post de Narabu ? Tape-le ici.</p><form class="promo" data-promof autocomplete="off"><input id="promoIn" maxlength="30" placeholder="Ton code" aria-label="Code secret" enterkeyhint="done" autocapitalize="characters" spellcheck="false"><button class="btn" type="submit">Valider</button></form>`}
+function codeView(){const n=Object.keys(SHOP.x||{}).filter(k=>k.startsWith('c_')).length;
+ return pgHead('Entrer un code')+`<div class="codep"><div class="codei" aria-hidden="true">🎁</div><p>Tu as trouvé un code dans une vidéo ou un post de Narabu ? Tape-le ici pour débloquer ta récompense : des points, un perso…</p>
+ <form class="promo" data-promof autocomplete="off"><input id="promoIn" maxlength="30" placeholder="TON CODE" aria-label="Ton code" enterkeyhint="done" autocapitalize="characters" spellcheck="false"><button class="btn" type="submit">Valider</button></form>
+ <p class="mut" style="font-size:13px;margin:10px 0 0">Chaque code ne marche qu'une fois par personne. Les majuscules, les espaces et les accents ne comptent pas.${n?` Tu as déjà utilisé ${n} code${n>1?'s':''}.`:''}</p>
+ <p class="mut" style="font-size:13px;margin:6px 0 0">Où les trouver ? Sur les réseaux de Narabu, de temps en temps. 👀</p></div>`}
 async function promoTry(){const el=$('promoIn');if(!el)return;const c=promoNorm(el.value);if(c.length<3)return toast('Tape le code en entier.');
  const now=Date.now();PRT=PRT.filter(t=>now-t<60e3);if(PRT.length>=6)return toast('Trop d\'essais. Attends une minute.');PRT.push(now);
  if(!PROMO)PROMO=await load('codes.json',1)||{c:[]};const h=await hex(c),x=(PROMO.c||[]).find(k=>k&&k.h===h);
@@ -1492,7 +1499,7 @@ async function promoTry(){const el=$('promoIn');if(!el)return;const c=promoNorm(
  SHOP.x=SHOP.x||{};const k='c_'+h.slice(0,12);if(SHOP.x[k])return toast('Tu as déjà utilisé ce code.');
  SHOP.x[k]=now;const l=[];if(x.dot&&ITEM[x.dot]&&!SHOP.own.includes(x.dot)){SHOP.own.push(x.dot);l.push(`le perso ${ITEM[x.dot].n}`)}
  const p=Math.max(0,Math.min(500,+x.p||0));if(p){addPts(p);l.push(`+${p} points`)}shopSave();el.value='';
- toast(`🎁 Code validé${l.length?' : '+l.join(' et '):''} !${x.m?' '+x.m:''}`);if(!calme)try{fxPlay('fx1')}catch(e){}}
+ toast(`🎁 Code validé${l.length?' : '+l.join(' et '):''} !${x.m?' '+x.m:''}`);if(NAV==='code'&&view==='code')$('pin').innerHTML=codeView();if(!calme)try{fxPlay('fx1')}catch(e){}}
 document.addEventListener('submit',e=>{if(e.target.closest('[data-promof]')){e.preventDefault();promoTry()}});
 /* ===== « j'ai faim » dans la recherche : la mascotte traverse l'écran et la carte va sur le fast-food le plus calme près de toi ===== */
 function faimQ(){const t=nrmT($('q').value).replace(/[^a-z]/g,'');if(t!=='jaifaim')return;$('q').value='';$('res').style.display='none';$('q').blur();faim()}
@@ -1633,7 +1640,7 @@ var NAV='carte',MORE=false;
 function navSet(k){NAV=k;document.querySelectorAll('#bnav [data-nav]').forEach(b=>b.setAttribute('aria-current',b.dataset.nav===k?'page':'false'))}
 function navGo(k){if(k==='carte'){navSet('carte');if(TAB==='rs'){if(rsSel){document.body.classList.add('det');rsDetail()}else rsHome()}else if(sel){document.body.classList.add('det');renderDetail()}else renderHome();setPanel(sel||rsSel?'big':'mid');return}
  navSet(k);NAV=k;view=k;document.body.classList.remove('det');
- $('pin').innerHTML=({fav:favView,news:newsView,set:setView,aide:aideView,sig:sigView,avis:avisView,boite:boiteView}[k]||profView)();$('panel').scrollTop=0;setPanel('big');
+ $('pin').innerHTML=({fav:favView,news:newsView,set:setView,aide:aideView,sig:sigView,avis:avisView,boite:boiteView,code:codeView}[k]||profView)();$('panel').scrollTop=0;setPanel('big');
  if(k==='news')newsSeen();window.NX&&NX('onglet',{t:k})}
 document.getElementById('bnav').addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(b)navGo(b.dataset.nav)});
 /* garder « Plus d'infos » ouvert quand la fiche se met à jour */
@@ -1724,7 +1731,7 @@ $('panel').addEventListener('click',e=>{const t=e.target;
   return db.collection(c).doc(id).delete().then(()=>{if(BX&&BX[k])BX[k]=BX[k].filter(x=>x.id!==id);boiteRe();toast('Supprimé.')}).catch(()=>toast('Suppression impossible, réessaie.'))}
  if(t.closest('[data-sigr]')){probOpen=true;MORE=true;navGo('carte');return setTimeout(()=>{const d=document.querySelector('#pin [data-pk]');d&&d.scrollIntoView({block:'center',behavior:'smooth'})},250)}});
 /* ===== menu ☰ : profil, personnaliser, boutique, boîte de réception, paramètres, aide, signaler ===== */
-const DRI={prof:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',perso:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.7-1.3-.7-2.1 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7" r="1.3" fill="currentColor"/><circle cx="15.5" cy="7.5" r="1.3" fill="currentColor"/>',shop:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',news:'<path d="M3 13l2.5-8h13L21 13v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',aide:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.8 9.5a2.3 2.3 0 0 1 4.4.8c0 1.5-2.2 2-2.2 3.2"/><circle cx="12" cy="16.3" r=".6" fill="currentColor"/>',sig:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',avis:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M12 8.3l1.1 2.2 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z" fill="currentColor" stroke="none"/>',boite:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'};
+const DRI={code:'<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v7h14v-7M12 8v12"/><path d="M12 8c-2-3-6-4-6-1.5S10 8 12 8zM12 8c2-3 6-4 6-1.5S14 8 12 8z"/>',prof:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',perso:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.7-1.3-.7-2.1 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7" r="1.3" fill="currentColor"/><circle cx="15.5" cy="7.5" r="1.3" fill="currentColor"/>',shop:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',news:'<path d="M3 13l2.5-8h13L21 13v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',aide:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.8 9.5a2.3 2.3 0 0 1 4.4.8c0 1.5-2.2 2-2.2 3.2"/><circle cx="12" cy="16.3" r=".6" fill="currentColor"/>',sig:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',avis:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M12 8.3l1.1 2.2 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z" fill="currentColor" stroke="none"/>',boite:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'};
 const drIc=(k,c)=>`<span class="ic" style="--c:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${DRI[k]}</svg></span>`;
 const newsN=()=>{const vu=store.get('narabu-news-vu')||'';return NEWS.filter(n=>n.d>vu).length};
 function drRender(){const el=$('dr');if(!el)return;const i=NIVEAUX.findLastIndex(n=>PTS.t>=n[0]),nn=newsN();
@@ -1735,6 +1742,7 @@ function drRender(){const el=$('dr');if(!el)return;const i=NIVEAUX.findLastIndex
   ${it('perso','#8e44d8','Personnaliser','Tes persos, cadres et couleurs')}
   ${it('shop','#d4a106','Boutique',`${solde()} points à dépenser`)}
   ${it('news','#1a73e8','Boîte de réception',nn?`${nn} nouveauté${nn>1?'s':''}`:'Toutes les nouveautés',nn?`<span class="cnt">${nn}</span>`:'')}
+  ${it('code','#0ea5e9','Entrer un code','Un code secret à débloquer')}
   <div class="drsep"></div>
   ${it('set','#6b7280','Paramètres','Thème jour ou nuit, position, carte')}
   ${it('aide','#1e9e5a','Aide et commentaires','Questions, ton avis')}
@@ -1759,7 +1767,6 @@ function setView(){return pgHead('Paramètres')
  +`<h3>Couleurs de la carte</h3>${srcBox()}`
  +(navigator.geolocation&&POS0&&!ART?`<h3>Ma position</h3><p class="mut" style="font-size:13px;margin:0 0 8px">${NOGEO()?'Coupée : Narabu ne l\'utilise pas.':'Utilisée seulement si tu l\'autorises. Elle reste sur ton téléphone.'}</p><button class="chip" data-nogeo>${NOGEO()?'Réautoriser ma position':'Ne plus utiliser ma position'}</button>`:'')
  +instBox()
- +promoBox()
  +`<p style="margin:18px 0 0"><a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* Aide et commentaires : assistant aux réponses toutes prêtes (gratuit, sans serveur) */
 const FAQ=[
