@@ -1296,14 +1296,18 @@ function setMe(p){const pv=ME;ME={lat:p.coords.latitude,lon:p.coords.longitude,a
  if(!pv)meJump(ME.lat,ME.lon);
  banner();if(TAB==='rs'&&PAUSE)rsBuild();if(view==='home'&&Date.now()-(setMe.t||0)>5e3){setMe.t=Date.now();filters();renderHome()}}
 /* « Près de moi » : coupée = on la réactive (et elle reste activée aux prochaines ouvertures) ; active = on propose de la désactiver ou de recentrer */
-function meBtn(){if(!NOGEO()&&ME&&watchId!=null)return geoAskOff();if(NOGEO())geoToggle();try{localStorage.setItem('narabu-geo-on','1')}catch(e){}cloudPush();locate()}
+/* bouton ⌖ : il recentre toujours la carte sur ta position. Déjà centré dessus ? Il propose alors de couper la position (17/12/2026) */
+const meOff=()=>map&&innerWidth<=820?-map.getContainer().clientHeight*.18:0;
+function meCentre(){if(!map||!ME)return false;const p=map.project([ME.lon,ME.lat]),c=map.getContainer();return map.getZoom()>=14.5&&Math.hypot(p.x-c.clientWidth/2,p.y-(c.clientHeight/2+meOff()))<50}
+function meFly(){if(!map||!ME)return;setMe.vu=1;map.flyTo({center:[ME.lon,ME.lat],zoom:Math.min(17,Math.max(16,map.getZoom())),offset:[0,meOff()],duration:calme?0:900});
+ const n=+(store.get('narabu-me-tip')||0);if(n<3){store.set('narabu-me-tip',String(n+1));toast('📍 Te voilà ! Touche encore ⌖ pour couper ta position.')}else toast('📍 Recentré sur ta position')}
+function meBtn(){if(!NOGEO()&&ME&&watchId!=null){if(meCentre())return geoAskOff();back();return meFly()}if(NOGEO())geoToggle();try{localStorage.setItem('narabu-geo-on','1')}catch(e){}cloudPush();locate()}
 function geoAskOff(){let d=$('posAsk');if(!d){d=document.createElement('div');d.id='posAsk';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','paT');document.body.appendChild(d)}
  d.innerHTML=`<div class="box"><button class="nx" data-go="x" aria-label="Fermer">×</button><h2 id="paT">📍 Ta localisation est activée</h2><button class="btn" data-go="re">Voir les restos près de moi</button><p class="mut pa3" style="margin-top:14px">Tu veux la désactiver ? Narabu ne l'utilisera plus${accUser()?' sur tous les appareils où tu es connecté à ton compte':' sur ce téléphone'}, et tu pourras la réactiver en touchant de nouveau « Près de moi ».</p><button class="chip pa2" data-go="off">Désactiver ma localisation</button></div>`;
  const esc=e=>{if(e.key==='Escape')fin('x')},fin=v=>{d.style.display='none';d.onclick=null;document.removeEventListener('keydown',esc);if(v==='off')geoToggle();else if(v==='re')locate()};
  d.style.display='flex';document.addEventListener('keydown',esc);d.onclick=e=>{if(e.target===d)return fin('x');const b=e.target.closest('[data-go]');if(b)fin(b.dataset.go)};d.querySelector('[data-go=re]').focus()}
-function locate(){if(!navigator.geolocation)return toast('Position non disponible sur cet appareil.');
- navigator.geolocation.getCurrentPosition(p=>{setMe(p);back();filters();if(TAB==='rs'){map.flyTo({center:[ME.lon,ME.lat],zoom:15.5});toast('Voilà les restaurants autour de toi');if(watchId==null)watchId=navigator.geolocation.watchPosition(setMe,()=>{},{enableHighAccuracy:true,maximumAge:20e3});return}const nr=R.filter(visible).map(r=>[r,dOf(r)]).sort((a,b)=>a[1]-b[1]).slice(0,3).filter(x=>x[1]<15000);
-   if(nr.length){const bb=new maplibregl.LngLatBounds([ME.lon,ME.lat],[ME.lon,ME.lat]);for(const [r] of nr)bb.extend([r.lon,r.lat]);map.fitBounds(bb,{padding:pad(),maxZoom:16})}else map.flyTo({center:[ME.lon,ME.lat],zoom:14});toast(nr.length?'Voilà les plus proches de toi':'Aucun resto proche avec tes filtres');
+function locate(){if(!navigator.geolocation)return toast('Position non disponible sur cet appareil.');setMe.vu=1;   /* c'est le bouton qui recentre : pas de saut automatique en plus */
+ navigator.geolocation.getCurrentPosition(p=>{setMe(p);back();filters();if(TAB==='rs'){meFly();if(watchId==null)watchId=navigator.geolocation.watchPosition(setMe,()=>{},{enableHighAccuracy:true,maximumAge:20e3});return}meFly();
    if(watchId==null)watchId=navigator.geolocation.watchPosition(setMe,()=>{},{enableHighAccuracy:true,maximumAge:20e3})},
   e=>toast(e.code===1?'Position refusée : autorise-la dans ton navigateur.':'Position introuvable pour l\'instant.'),{enableHighAccuracy:true,timeout:10e3,maximumAge:30e3})}
 /* position : si elle est déjà autorisée, on la suit sans rien demander (la question « Tu es au … ? » arrive toute seule) */
