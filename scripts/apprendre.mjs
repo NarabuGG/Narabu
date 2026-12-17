@@ -66,6 +66,7 @@ async function apprendre() {
   let appris; try { appris = lire('data/appris.json'); } catch (e) { appris = {}; }
   if (!appris.r) appris = { maj: 0, r: {} };
   let depuis = Math.max(appris.maj || 0, maintenant - GARDE);
+  const depuis0 = depuis;   // début des nouvelles infos (sert à reprendre l'historique des dernières infos, voir derReprise)
   const nouvelles = [];
   for (let tour = 0; tour < 20; tour++) {
     const lot = await chercher([['GREATER_THAN', depuis], ['LESS_THAN_OR_EQUAL', jusque]], 1000);
@@ -113,21 +114,28 @@ async function apprendre() {
   // r[id] = { n: nb d'infos, l: [calme, du monde, blindé], h: { « jour+heure » (0 = dimanche, ex. « 512 » vendredi 12 h) : [n, somme des niveaux, nb file, somme file, nb temps, somme minutes] }, der: dernière info }
   let hist; try { hist = lire('data/indes-historique.json'); } catch (e) { hist = {}; }
   if (!hist.r) hist = { maj: 0, r: {} };
-  const QM = [0, 1, 4.5, 9.5, 16.5, 25.5, 40, 60], histDer = {};
-  const QMB = [0, 0, 2, 5.5, 10, 15], DMB = [0, 1, 3.5, 7.5, 12];   // boulangeries : 0, 1 à 3, 4 à 7, 8 à 12, plus de 12 personnes ; moins de 2, 2 à 5, 5 à 10, plus de 10 min
+  const QM = [0, 1, 4.5, 9.5, 16.5, 25.5, 40, 60, 0, 1.5, 5, 10, 19, 33, 50], histDer = {};   // 8 à 14 : tranches depuis le 17/12/2026
+  const QMB = [0, 0, 2, 5.5, 10, 15, 4.5, 6.5], DMB = [0, 1, 3.5, 7.5, 12];   // boulangeries : 0, 1 à 3, 4 à 7, 8 à 12, plus de 12 personnes ; moins de 2, 2 à 5, 5 à 10, plus de 10 min
   const jourHeure = ts => { const d = new Date(new Date(ts).toLocaleString('en-US', { timeZone: 'Europe/Paris' })); return String(d.getDay()) + String(d.getHours()).padStart(2, '0'); };
+  const der = derLire();
+  if (!der.ok) await derReprise(der, depuis0);
+  nouvelles.sort((a, b) => a.ts - b.ts);
   let prises = 0;
   for (const x of nouvelles) {
     const r = parId[x.r], ind = !r && INDE.has(x.r);
     if ((!r && !ind) || ![1, 2, 3].includes(x.l) || typeof x.ts !== 'number') continue;
+    // petits bonus : premier du jour sur ce resto (+1), resto oublié, aucune info depuis 7 jours (+2). Calculés avant de noter cette info.
+    const prevM = der.r[x.r] || 0, prev = prevM * 60e3;
+    const bonusCtx = (!prev || jourP(prev) !== jourP(x.ts) ? 1 : 0) + (der.ok && (!prev || x.ts - prev > 7 * 86400e3) ? 2 : 0);
+    der.r[x.r] = Math.max(prevM, Math.floor(x.ts / 60e3));
     // chrono vérifié par la base (heure du serveur au départ et à l'arrivée) : sinon le temps compte comme un temps donné après coup
     const wOk = chronoOk(x), wBrut = x.w > 0 && x.w <= 90 ? x.w : 0;
-    const info = { l: x.l, tg: Array.isArray(x.tg) ? x.tg.filter(t => typeof t === 'string') : [], g: x.g, w: wOk ? wBrut : 0, q: [1, 2, 3, 4, 5, 6, 7].includes(x.q) ? x.q : 0, c: x.c > 0 && x.c <= 300 ? x.c : 0, d: [1, 2, 3, 4, 5].includes(x.d) ? x.d : 0 };
+    const info = { l: x.l, tg: Array.isArray(x.tg) ? x.tg.filter(t => typeof t === 'string') : [], g: x.g, w: wOk ? wBrut : 0, q: Number.isInteger(x.q) && x.q >= 1 && x.q <= 14 ? x.q : 0, c: x.c > 0 && x.c <= 300 ? x.c : 0, d: [1, 2, 3, 4, 5].includes(x.d) ? x.d : 0 };
     if (!info.w && wBrut && !info.d) info.d = wBrut < 3 ? 1 : wBrut < 6 ? 2 : wBrut < 10 ? 3 : wBrut < 15 ? 4 : 5;
     const kF = typeof x.u === 'string' ? cleF(x.u) : '', douteux = bizarre.has(x) || (fia.s[kF] || 0) >= 3;
     if (bizarre.has(x) && kF) fia.s[kF] = (fia.s[kF] || 0) + 1;
     // points : pas de bonus de temps pour un chrono non vérifié, de moins de 2 min, contredit par les autres ou d'un compte souvent contredit
-    const infoPts = { ...info, w: info.w >= 2 && !douteux ? info.w : 0, d: wOk || wBrut || douteux ? 0 : info.d };
+    const infoPts = { ...info, ts: x.ts, w: info.w >= 2 && !douteux ? info.w : 0, d: wOk || wBrut || douteux ? 0 : info.d };
     if (info.g === -1) continue;      // info donnée à plus de 500 m du resto : elle ne sert pas à corriger l'estimation
     if (r) {
       const poids = M.wG(info), ecart = M.bRep(info) - M.auto(r, new Date(x.ts));
@@ -142,7 +150,7 @@ async function apprendre() {
         const e = hist.r[x.r] || (hist.r[x.r] = { n: 0, l: [0, 0, 0], h: {}, der: 0 }), k = jourHeure(x.ts), s = e.h[k] || (e.h[k] = [0, 0, 0, 0, 0, 0]);
         const bk = BAKE.has(x.r), mn = bk ? (DMB[info.d] || 0) : info.w || (info.d && M.DMID ? M.DMID[info.d] : 0);
         e.n++; e.l[info.l - 1]++; e.der = Math.max(e.der, x.ts);
-        s[0]++; s[1] += info.l; if (info.q && (!bk || info.q <= 5)) { s[2]++; s[3] += (bk ? QMB : QM)[info.q]; } if (mn > 0) { s[4]++; s[5] += mn; }
+        s[0]++; s[1] += info.l; if (info.q && (bk ? info.q <= 7 : QM[info.q] != null)) { s[2]++; s[3] += (bk ? QMB : QM)[info.q]; } if (mn > 0) { s[4]++; s[5] += mn; }
       }
     }
     prises++;
@@ -154,9 +162,9 @@ async function apprendre() {
       if ((!dernier[cleU] || x.ts - dernier[cleU] >= 30 * 60e3) && (parJour[cleJ] || 0) < PTS_JOUR) {
         dernier[cleU] = x.ts; parJour[cleJ] = (parJour[cleJ] || 0) + 1;
         const h = crypto.createHash('sha256').update(x.u).digest('hex').slice(0, 10);   // l'identifiant n'est jamais publié, seulement cette empreinte
-        rang.pts[h] = (rang.pts[h] || 0) + M.ptsOf(infoPts);
+        rang.pts[h] = (rang.pts[h] || 0) + M.ptsOf(infoPts) + bonusCtx;
         suiviNoter(suivi, x);
-        if (info.g !== -1) { const gp = rang.gp || (rang.gp = {}), pr = gp[x.r] || (gp[x.r] = {}); pr[h] = (pr[h] || 0) + M.ptsOf(infoPts); }
+        if (info.g !== -1) { const gp = rang.gp || (rang.gp = {}), pr = gp[x.r] || (gp[x.r] = {}); pr[h] = (pr[h] || 0) + M.ptsOf(infoPts) + bonusCtx; }
       }
     }
   }
@@ -173,6 +181,7 @@ async function apprendre() {
   ecrire('data/classement.json', rang);
   ecrire('data/fiabilite.json', fia);
   suiviEcrire(suivi);
+  derEcrire(der);
   // archive des points vérifiés de chaque mois (mêmes empreintes que le classement) : sert à vérifier les achats visibles par tous
   let arch; try { arch = lire('data/points.json'); } catch (e) { arch = {}; }
   arch[rang.mois] = rang.pts; ecrire('data/points.json', arch);
@@ -229,6 +238,23 @@ function suiviLire() { let s; try { s = lire('data/burgerdor-suivi.json'); } cat
   for (const [w, l] of Object.entries(s.s || {})) o.s[w] = new Set(l);
   for (const [m, pm] of Object.entries(s.r || {})) { o.r[m] = {}; for (const [h, l] of Object.entries(pm)) o.r[m][h] = new Set(l); }
   return o; }
+// dernière info de chaque resto (minutes depuis 1970), pour les bonus « premier du jour » et « resto oublié ». Publique, comme les infos.
+const jourP = ts => new Date(ts).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });
+function derLire() { let d; try { d = lire('data/derniere-info.json'); } catch (e) { d = {}; } return { ok: d.ok || 0, r: d.r && typeof d.r === 'object' ? d.r : {} }; }
+// première fois : les infos encore gardées dans la base (60 jours) jusqu'au début des nouvelles, pour savoir quels restos ont déjà eu une info
+async function derReprise(o, fin) {
+  let dep = maintenant - GARDE;
+  for (let tour = 0; tour < 40 && dep < fin; tour++) {
+    const lot = await chercher([['GREATER_THAN', dep], ['LESS_THAN_OR_EQUAL', fin]], 1000);
+    for (const x of lot) if (typeof x.r === 'string' && [1, 2, 3].includes(x.l) && typeof x.ts === 'number') o.r[x.r] = Math.max(o.r[x.r] || 0, Math.floor(x.ts / 60e3));
+    if (lot.length < 1000) break;
+    dep = lot[lot.length - 1].ts;
+  }
+  o.ok = 1;
+}
+function derEcrire(o) { const lim = Math.floor((maintenant - GARDE) / 60e3), r = {};
+  for (const id of Object.keys(o.r).sort()) if (o.r[id] >= lim) r[id] = o.r[id];
+  ecrire('data/derniere-info.json', { ok: o.ok, maj: jusque, r }); }
 // première fois : on reprend les infos encore gardées dans la base (60 jours), pour ne rien perdre depuis le lancement
 async function suiviReprise(o) {
   let dep = maintenant - GARDE;
