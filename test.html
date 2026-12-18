@@ -632,6 +632,9 @@ details.more>summary::-webkit-details-marker{display:none}
 .rkempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:22px 10px}.rkempty i{font-style:normal;font-size:40px}
 .rkcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}.rkcard>i{font-style:normal;font-size:26px}.rkcard>span{flex:1;display:flex;flex-direction:column}.rkcard small{color:var(--mut)}
 .rkft{font-size:12px;margin-top:8px}
+.rkx{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--mut);font-size:16px;flex:none}
+.amiinv{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0 4px}
+.rkt3{display:flex;gap:6px;margin:8px 0 0}.rkt3 .chip{margin:0;font-size:13px;padding:0 12px;min-height:32px}
 .vav{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;background:var(--soft);border:1px solid var(--line)}.pod.p1 .vav{width:62px;height:62px;font-size:34px}
 .vtr{font-size:12px;font-weight:800;color:#b07800;white-space:nowrap}
 .vchamp{display:flex;align-items:center;gap:8px;padding:12px;border-radius:14px;background:linear-gradient(135deg,#fff4cf,#ffe08a);color:#5a3d00;border:1px solid #f0c74a;margin:6px 0 8px}
@@ -1733,6 +1736,7 @@ function profView(){
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2026-12-18.3',t:'Classement entre potes',p:'Dans Classement, onglet Potes : envoie ton lien à tes potes, et comparez vos points du mois, de la semaine et depuis le début.'},
  {d:'2026-12-18.2',t:'La Ligue des villes',p:'Dans Classement : quelle ville gagne le plus de points ce mois-ci ? La ville gagnante a une couronne sur la carte, et tous ceux qui ont participé gagnent le badge Champions (badge Triplé si elle gagne 3 mois d\'affilée). Et le top 3 de France à la fin du mois gagne le badge Champion du mois et une couronne à côté de son pseudo.'},
  {d:'2026-12-18',t:'Un vrai classement',p:'Nouvel onglet Classement en bas : le podium, ce mois-ci, ta ville, cette semaine et depuis le début. Et les fenêtres se ferment plus facilement : la croix reste visible, tu peux glisser vers le bas, et le bouton retour du téléphone marche.'},
  {d:'2026-12-17.3',t:'Tu as faim ?',p:'En haut de la carte : les 3 fast-foods où tu as ton plateau le plus vite autour de toi. Le temps total (marche + attente sur place), la fiabilité de l\'info et, quand c\'est blindé, l\'heure où ça devient calme. Un bouton « Y aller » ouvre l\'itinéraire à pied.'},
@@ -1925,7 +1929,7 @@ var FOPEN=false;
 const fMore=n=>`<button class="f" data-f="more" aria-pressed="${FOPEN}">${FOPEN?'Fermer':'Filtres'+(n?' · '+n:'')}</button>`;
 /* bulle d'aide sur la carte : seulement les 3 premières visites */
 var HINTN=(+store.get('narabu-hint-n')||0)+1;store.set('narabu-hint-n',String(HINTN));
-function route(){if(Date.now()-HBnr<500)return;const m=location.hash.match(/^#r-([\w-]+)$/);if(!m)return;const [id,tile]=m[1].split('--');if(byId[id]){if(!sel||sel.id!==id)openR(byId[id],true);return}
+function route(){if(Date.now()-HBnr<500)return;{const am=location.hash.match(/^#ami-([A-Za-z0-9]{10,64})$/);if(am){setHash('');return amiAdd(am[1])}}const m=location.hash.match(/^#r-([\w-]+)$/);if(!m)return;const [id,tile]=m[1].split('--');if(byId[id]){if(!sel||sel.id!==id)openR(byId[id],true);return}
  if(/^z[nwr]\d{1,12}$/.test(id)&&/^b?s?-?\d{1,4}_-?\d{1,4}$/.test(tile||''))ffGet(tile).then(n=>{if(n)zAfter();if(byId[id]&&(!sel||sel.id!==id))openR(byId[id],true)})}
 addEventListener('hashchange',route);
 /* ===== points, niveaux, classement du mois ===== */
@@ -2768,12 +2772,13 @@ function rkData(t){const city=rkCity();if(!RANK)return{l:[],city};const ceMois=R
  return{l:ceMois?Object.entries(RANK.pts||{}):[],city}}
 const rkSort=l=>l.map(([h,p])=>[h,Math.round(p)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
 function rankView(){if(RKT==='l')return rankViewL();let d=rkData(RKT);if(RKT==='v'&&!d.city){RKT='m';d=rkData('m')}const city=d.city,l=rkSort(d.l);
- const T=[['m','Ce mois'],...(city?[['v',city]]:[]),['l','🏙️ Ligue des villes'],['s','Cette semaine'],['t','Depuis le début']];
+ const T=[['m','Ce mois'],...(city?[['v',city]]:[]),['l','🏙️ Ligue des villes'],['p','👥 Potes'],['s','Cette semaine'],['t','Depuis le début']];
  const mn=new Date().toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
- const sous={m:`${mn.charAt(0).toUpperCase()+mn.slice(1)}, toute la France. Repart de zéro le 1er du mois.`,v:`Les infos données sur les restos de ${esc(city||'')} ce mois-ci.`,s:'Depuis lundi. Repart de zéro chaque lundi.',t:'Tous les points vérifiés depuis le début.'}[RKT];
+ const sous={m:`${mn.charAt(0).toUpperCase()+mn.slice(1)}, toute la France. Repart de zéro le 1er du mois.`,v:`Les infos données sur les restos de ${esc(city||'')} ce mois-ci.`,p:'Toi et tes potes. Ajoute-les en leur envoyant ton lien.',s:'Depuis lundi. Repart de zéro chaque lundi.',t:'Tous les points vérifiés depuis le début.'}[RKT];
  let h=pgHead('Classement')+`<div class="rkt2" role="tablist" aria-label="Choisir le classement">${T.map(([k,n])=>`<button class="chip${RKT===k?' on':''}" data-rkt="${k}" aria-pressed="${RKT===k}">${esc(n)}</button>`).join('')}</div><p class="mut rksub">${sous}</p>`;
  if(!RANK)return h+'<p class="note">Classement indisponible pour l\'instant. Vérifie ta connexion.</p>';
  if(RKT==='l')return ligueView(h);
+ if(RKT==='p')return potesView(h);
  if(!l.length)return h+`<div class="rkempty"><i>🏆</i><b>Personne n'est encore classé ici.</b><span class="mut">Donne une info sur un resto : tu prends la 1re place !</span></div>`+rkMe(l);
  h+=`<div class="podium">${[l[1],l[0],l[2]].map((x,i)=>{const r=[2,1,3][i];if(!x)return`<div class="pod p${r} vide"><div class="pst">${r}</div></div>`;const[k,p]=x;
   return`<div class="pod p${r}${k===myH?' me':''}"><span class="pcr" aria-hidden="true">${r===1?'👑':r===2?'🥈':'🥉'}</span><span class="mnd big" data-sk="${skOf(k)}"></span><span class="pnm">${tagNom(k)}</span><span class="ppt">${p} pts</span><div class="pst">${r}</div></div>`}).join('')}</div>`;
@@ -2786,7 +2791,7 @@ const cleV=s=>villeN(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerC
 const moisNom=m=>{const [y,mo]=String(m).split('-').map(Number);return new Date(y,mo-1,15).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})};
 const moisPrec=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`};
 function rankViewL(){const mn=new Date().toLocaleDateString('fr-FR',{month:'long'}),city=rkCity();
- const T=[['m','Ce mois'],...(city?[['v',city]]:[]),['l','🏙️ Ligue des villes'],['s','Cette semaine'],['t','Depuis le début']];
+ const T=[['m','Ce mois'],...(city?[['v',city]]:[]),['l','🏙️ Ligue des villes'],['p','👥 Potes'],['s','Cette semaine'],['t','Depuis le début']];
  const h=pgHead('Classement')+`<div class="rkt2" role="tablist" aria-label="Choisir le classement">${T.map(([k,n])=>`<button class="chip${RKT===k?' on':''}" data-rkt="${k}" aria-pressed="${RKT===k}">${esc(n)}</button>`).join('')}</div><p class="mut rksub">Les villes qui gagnent le plus de points en ${mn}. Chaque info compte pour la ville du resto.</p>`;
  if(!RANK)return h+'<p class="note">Classement indisponible pour l\'instant. Vérifie ta connexion.</p>';
  return ligueView(h)}
@@ -2823,6 +2828,37 @@ function lgCrown(n){const der=LIG&&LIG.m.length?LIG.m[LIG.m.length-1]:null;if(!d
  el.addEventListener('click',ev=>{ev.stopPropagation();RKT='l';navGo('rank')});
  LGC=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([lon,lat]).addTo(map);
  const vis=()=>{el.style.display=map.getZoom()<11?'':'none'};vis();map.on('zoom',vis)}
+/* ===== classement entre potes : on s'ajoute avec un lien, la liste reste sur le téléphone ===== */
+let AMIS=[];try{AMIS=JSON.parse(store.get('narabu-amis')||'[]');if(!Array.isArray(AMIS))AMIS=[]}catch(e){AMIS=[]}
+AMIS=AMIS.filter(f=>f&&typeof f.u==='string'&&/^[A-Za-z0-9]{10,64}$/.test(f.u));
+const amiSave=()=>store.set('narabu-amis',JSON.stringify(AMIS.slice(0,50)));
+let AMH={},RKP='m',AMIT=0;
+async function amiHash(){try{const m=moisU();let ch=false;for(const f of AMIS){const k=f.u+'|'+m;if(!AMH[k]){AMH[k]=(await hex(await hex(f.u+'|'+m))).slice(0,10);ch=true}}
+ if(ch&&view==='rank'&&RKT==='p')$('pin').innerHTML=rankView()}catch(e){}}
+function amiAdd(u){if(!/^[A-Za-z0-9]{10,64}$/.test(u))return;
+ if(uid&&u===uid)toast('C\'est ton propre lien 😄 Envoie-le à tes potes.');
+ else if(AMIS.some(f=>f.u===u))toast('Ce pote est déjà dans ton classement.');
+ else{AMIS.unshift({u,t:Date.now()});amiSave();toast('👥 Pote ajouté ! Vous êtes dans le même classement.')}
+ RKT='p';clearTimeout(AMIT);AMIT=setTimeout(()=>navGo('rank'),400)}
+async function amiInvite(){if(!uid||uid==='moi')return toast('Connexion en cours, réessaie dans un instant.');
+ const url=SITE+'carte.html#ami-'+uid,text='On compare nos points sur Narabu ? Ouvre ce lien pour m\'ajouter à ton classement :';window.NX&&NX('share');
+ try{if(navigator.share)await navigator.share({title:'Narabu',text,url});else{await navigator.clipboard.writeText(text+' '+url);toast('Lien copié : envoie-le à tes potes.')}}catch(e){}}
+function potesView(h){const ok=uid&&uid!=='moi',m=moisU(),am=AMIS.filter(f=>f.u!==uid);
+ if(am.some(f=>!AMH[f.u+'|'+m]))amiHash();
+ const sub=`<div class="rkt3" role="tablist" aria-label="Période">${[['m','Ce mois'],['s','Cette semaine'],['t','Depuis le début']].map(([k,n])=>`<button class="chip${RKP===k?' on':''}" data-rkp="${k}" aria-pressed="${RKP===k}">${n}</button>`).join('')}</div>`;
+ const inv=`<button class="btn amiinv" data-amiinv>📤 Inviter un pote</button>`;
+ if(!am.length)return h+`<div class="rkempty"><i>👥</i><b>Pas encore de potes ici.</b><span class="mut">Envoie ton lien : quand ton pote l'ouvre, il t'ajoute à son classement. Demande-lui son lien pour l'ajouter au tien.</span></div>${inv}`;
+ const src=RKP==='s'?(RANK.sem&&RANK.sem.w===lundiP()?RANK.sem.pts:{}):RKP==='t'?(RANK.tot&&Object.keys(RANK.tot).length?RANK.tot:RANK.mois===mois()?RANK.pts:{}):(RANK.mois===mois()?RANK.pts:{});
+ const l=[...(ok&&myH?[[myH,'']]:[]),...am.map(f=>[AMH[f.u+'|'+m],f.u]).filter(x=>x[0])].map(([k,u])=>[k,Math.round(Math.max((src||{})[k]||0,RKP==='t'&&RANK.mois===mois()&&RANK.pts?RANK.pts[k]||0:0)),u]).sort((a,b)=>b[1]-a[1]);
+ h+=sub+`<div class="podium">${[l[1],l[0],l[2]].map((x,i)=>{const r=[2,1,3][i];if(!x)return`<div class="pod p${r} vide"><div class="pst">${r}</div></div>`;const[k,p]=x;
+  return`<div class="pod p${r}${k===myH?' me':''}"><span class="pcr" aria-hidden="true">${r===1?'👑':r===2?'🥈':'🥉'}</span><span class="mnd big" data-sk="${skOf(k)}"></span><span class="pnm">${tagNom(k)}</span><span class="ppt">${p} pts</span><div class="pst">${r}</div></div>`}).join('')}</div>`;
+ h+=`<ol class="rkl">${l.map(([k,p,u],i)=>`<li${k===myH?' class="me"':''}><span class="rkn">${i+1}</span><span class="mnd" data-sk="${skOf(k)}"></span><span class="rknm">${tagNom(k)}${k===myH?' <small class="mut">(toi)</small>':''}</span><b>${p}</b>${u?`<button class="rkx" data-amix="${u}" aria-label="Retirer ce pote">×</button>`:''}</li>`).join('')}</ol>`;
+ return h+inv+`<p class="mut rkft">Tes potes sont gardés sur ce téléphone. Mis à jour toutes les heures.</p>`+rkMe(l)}
+$('panel').addEventListener('click',e=>{const t=e.target;
+ const k=t.closest('[data-rkp]');if(k){RKP=k.dataset.rkp;if(view==='rank')$('pin').innerHTML=rankView();return}
+ if(t.closest('[data-amiinv]'))return amiInvite();
+ const x=t.closest('[data-amix]');if(x){if(!x.dataset.ok){x.dataset.ok='1';x.textContent='Retirer ?';x.style.width='auto';x.style.borderRadius='999px';x.style.padding='0 10px';return}
+  AMIS=AMIS.filter(f=>f.u!==x.dataset.amix);amiSave();toast('Pote retiré.');if(view==='rank')$('pin').innerHTML=rankView()}});
 function rkMe(l){const i=myH?l.findIndex(x=>x[0]===myH):-1;let t;
  if(i<0)t='<b>Tu n\'es pas encore classé</b><span>Donne une info pour entrer dans le classement.</span>';
  else if(!i)t=`<b>Tu es 1er sur ${l.length} 👑</b><span>${l[1]?`${l[0][1]-l[1][1]} point${l[0][1]-l[1][1]>1?'s':''} d'avance. Garde ta place !`:'Garde ta place !'}</span>`;
