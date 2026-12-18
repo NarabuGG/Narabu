@@ -83,14 +83,15 @@
 [data-sk=dotPbretzel]{--pi:url(img/persos.svg#v-bretzel)}
 [data-sk=dotPgateau]{--pi:url(img/persos.svg#v-gateau)}
 [data-sk=dotPpastille]{--pi:url(img/persos.svg#v-pastille)} [data-sk=dotPfantome]{--pi:url(img/secrets2.svg#v-fantome)} [data-sk=dotPchef]{--pi:url(img/secrets2.svg#v-chef)}
-.prs{display:flex;align-items:flex-end;pointer-events:none}
-.prs i{width:18px;height:18px;margin-left:-5px;background:var(--pi) center/contain no-repeat;filter:drop-shadow(0 1px 1.5px #0007);animation:prsIn .35s ease-out both}
+.prs{position:relative;width:0;height:0;pointer-events:none}
+.prs i{position:absolute;left:calc(var(--x) - 10px);top:calc(var(--y) - 10px);width:20px;height:20px;background:var(--pi) center/contain no-repeat;filter:drop-shadow(0 1px 1.5px #0007);transition:left .3s,top .3s;animation:prsIn .35s ease-out both,prsBob 2.6s ease-in-out var(--d) infinite}
 /* temps de commande : petit chrono à côté de l'épingle (donné par les gens, jamais estimé) */
 .ordp{display:inline-flex;align-items:center;gap:2px;padding:0 6px 0 4px;border-radius:9px;background:var(--bg);color:var(--oc);border:1.5px solid var(--oc);font-size:11px;font-weight:800;line-height:16px;white-space:nowrap;box-shadow:0 1px 3px #0004;pointer-events:none}
 .ordp i{font-style:normal;font-size:10px}.ordp.in{flex:none;font-size:13px;line-height:22px;padding:0 8px 0 6px;margin-left:auto;align-self:center}
-.prs i:first-child{margin-left:0}.prs b{margin-left:2px;font-size:11px;font-weight:800;background:var(--bg);color:var(--ink);border-radius:8px;padding:0 5px;box-shadow:0 1px 3px #0003}
+.prs b{position:absolute;left:calc(var(--x) + 4px);top:calc(var(--y) - 17px);font-size:10px;font-weight:800;line-height:14px;background:var(--bg);color:var(--ink);border-radius:7px;padding:0 4px;box-shadow:0 1px 3px #0003;white-space:nowrap}
 @keyframes prsIn{from{transform:translateY(6px) scale(.6);opacity:0}}
-@media(prefers-reduced-motion:reduce){.prs i{animation:none}}
+@keyframes prsBob{50%{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.prs i{animation:none;transition:none}}
 /* véhicules pour ton point de position (dessins dans img/vehicules.svg), tournés dans le sens de la marche */
 [data-sk=postrott]{--vi:url(img/vehicules.svg#v-trott)}
 [data-sk=posskate]{--vi:url(img/vehicules.svg#v-skate)}
@@ -1674,13 +1675,21 @@ setInterval(refresh,60e3);
 let PMK=new Map(),PMT=0;
 const SKS=()=>ITEMS.filter(x=>x.t==='dot').map(x=>x.id),skH=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
 function skDe(d){const l=SKS();if(d.sk&&l.includes(d.sk))return d.sk;if(MOI.some(x=>x.t==='ff'&&x.r===d.r&&x.ts===d.ts))return SHOP.eq.dot;return'dotPpastille'}
+/* persos éparpillés autour du resto (demande de Romain, 18/12) : 8 à 20 m du resto quand on zoome ; plus loin du sol, ils restent juste autour de l'épingle.
+   Places fixes pour chaque info (pas de saut quand la carte bouge), jamais pile sous le nom ni sur le petit chrono. */
+const PRSA=[-20,270,28,318,148,236];
+function prsXY(r,l){const z=map.getZoom(),mpp=78271.517*Math.cos(r.lat*Math.PI/180)/Math.pow(2,z),max=20/mpp;
+ return l.map((d,i)=>{const h=skH((d.u||'')+'|'+d.ts),a=(PRSA[i%6]+(h%21)-10)*Math.PI/180,mn=25+(h>>4)%11;
+  let px=Math.max((8+h%13)/mpp,mn);if(max>=mn)px=Math.min(px,max);return[Math.round(Math.cos(a)*px),Math.min(6,Math.round(Math.sin(a)*px))]})}
+const prsPlace=(el,xy)=>{el.querySelectorAll('i').forEach((e,i)=>{const p=xy[i];if(!p)return;e.style.setProperty('--x',p[0]+'px');e.style.setProperty('--y',p[1]+'px')});
+ const b=el.querySelector('b');if(b&&xy[0]){b.style.setProperty('--x',xy[0][0]+'px');b.style.setProperty('--y',xy[0][1]+'px')}};
 function persosMap(){if(!map)return;const keep=new Map();
  if(TAB!=='rs'&&map.getZoom()>=12.5){const bb=map.getBounds(),now=Date.now(),by={};for(const d of reports){if(!d||now-d.ts>90*60e3)continue;const r=byId[d.r];if(!r||!bb.contains([r.lon,r.lat]))continue;(by[d.r]=by[d.r]||[]).push(d)}
  let n=0;for(const [id,l] of Object.entries(by)){const r=byId[id];if(!r)continue;l.sort((a,b)=>b.ts-a.ts);
-  const h=l.slice(0,3).map(d=>`<i data-sk="${skDe(d)}"></i>`).join('')+(l.length>3?`<b>+${l.length-3}</b>`:''),o=PMK.get(id);
-  if(o&&o.h===h){keep.set(id,o);PMK.delete(id)}
-  else{const el=document.createElement('div');el.className='prs';el.setAttribute('aria-hidden','true');el.innerHTML=h;
-   keep.set(id,{h,m:new maplibregl.Marker({element:el,anchor:'bottom-left',offset:[8,-22]}).setLngLat([r.lon,r.lat]).addTo(map)})}
+  const sh=l.slice(0,6),h=sh.map(d=>`<i data-sk="${skDe(d)}" style="--d:${(skH(d.ts+'')%20)/10}s"></i>`).join('')+(l.length>6?`<b>+${l.length-6}</b>`:''),o=PMK.get(id),xy=prsXY(r,sh);
+  if(o&&o.h===h){prsPlace(o.m.getElement(),xy);keep.set(id,o);PMK.delete(id)}
+  else{const el=document.createElement('div');el.className='prs';el.setAttribute('aria-hidden','true');el.innerHTML=h;prsPlace(el,xy);
+   keep.set(id,{h,m:new maplibregl.Marker({element:el,anchor:'center',offset:[0,-16]}).setLngLat([r.lon,r.lat]).addTo(map)})}
   if(++n>=40)break}}
  for(const o of PMK.values())o.m.remove();PMK=keep}
 const persosLater=()=>{clearTimeout(PMT);PMT=setTimeout(()=>{persosMap();ordMap()},250)};
