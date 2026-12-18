@@ -54,11 +54,16 @@ const VNOM = {}, VPT = [], VID = {};
 const joli = n => (/[^\x00-\x7f]/.test(n) ? 2 : 0) + (n.includes('-') ? 1 : 0) + (n !== n.toUpperCase() ? 1 : 0);   // on préfère « Cesson-Sévigné » à « CESSON SEVIGNE »
 restos.forEach(o => { const n = villeN(o[6]), k = cleV(n); if (k && (!VNOM[k] || joli(n) > joli(VNOM[k]))) VNOM[k] = n; });
 restos.forEach(o => { const k = cleV(o[6]); if (!k) return; VID[o[0] + o[10]] = VNOM[k]; VPT.push([o[1], o[2], VNOM[k]]); });
+// Ligue des villes (choix de Romain, 18/12/2026) : les grandes villes avec leurs alentours. Chaque resto compte pour la grande ville
+// la plus proche à moins de 100 km (Cesson-Sévigné → Rennes). Au-delà (Corse, outre-mer, coins isolés) : pas de ville.
+const METRO = [["Paris", 48.8566, 2.3522], ["Marseille", 43.2965, 5.3698], ["Lyon", 45.764, 4.8357], ["Toulouse", 43.6047, 1.4442], ["Nice", 43.7102, 7.262], ["Nantes", 47.2184, -1.5536], ["Montpellier", 43.6108, 3.8767], ["Strasbourg", 48.5734, 7.7521], ["Bordeaux", 44.8378, -0.5792], ["Lille", 50.6292, 3.0573], ["Rennes", 48.1173, -1.6778], ["Reims", 49.2583, 4.0317], ["Toulon", 43.1242, 5.928], ["Saint-Étienne", 45.4397, 4.3872], ["Le Havre", 49.4944, 0.1079], ["Grenoble", 45.1885, 5.7245], ["Dijon", 47.322, 5.0415], ["Angers", 47.4784, -0.5632], ["Nîmes", 43.8367, 4.3601], ["Clermont-Ferrand", 45.7772, 3.087], ["Le Mans", 48.0061, 0.1996], ["Brest", 48.3904, -4.4861], ["Tours", 47.3941, 0.6848], ["Amiens", 49.8941, 2.2958], ["Limoges", 45.8336, 1.2611], ["Perpignan", 42.6887, 2.8948], ["Metz", 49.1193, 6.1757], ["Besançon", 47.2378, 6.0241], ["Orléans", 47.903, 1.9093], ["Rouen", 49.4432, 1.0993], ["Mulhouse", 47.7508, 7.3359], ["Caen", 49.1829, -0.3707], ["Nancy", 48.6921, 6.1844], ["Avignon", 43.9493, 4.8055], ["Poitiers", 46.5802, 0.3404], ["Pau", 43.2951, -0.3708], ["Bayonne", 43.4929, -1.4748], ["La Rochelle", 46.1603, -1.1511]];
+const RPOS = {}; restos.forEach(o => { RPOS[o[0] + o[10]] = [o[1], o[2]]; });
+const VMET = {};
 function villeDe(id) {
-  if (id in VID) return VID[id];
-  const p = IPOS[id]; let best = null, bd = 4;
-  if (p) for (const [la, lo, v] of VPT) { const dx = (lo - p[1]) * 111 * Math.cos(p[0] * Math.PI / 180), dy = (la - p[0]) * 111, d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = v; } }
-  return (VID[id] = best);
+  if (id in VMET) return VMET[id];
+  const p = RPOS[id] || IPOS[id]; let best = null, bd = 100;
+  if (p) for (const [v, la, lo] of METRO) { const d = Math.hypot((lo - p[1]) * 111 * Math.cos(p[0] * Math.PI / 180), (la - p[0]) * 111); if (d < bd) { bd = d; best = v; } }
+  return (VMET[id] = best);
 }
 
 const maintenant = Date.now(), jusque = maintenant - ATTENTE;
@@ -106,7 +111,7 @@ async function apprendre() {
   const semN = lundiDe(maintenant);
   if (!rang.sem || rang.sem.w !== semN || !rang.sem.pts) rang.sem = { w: semN, pts: {} };   // sans « r » : noms() la recalcule depuis la base
   // Ligue des villes lancée en cours de mois : on reprend les points déjà gagnés ce mois-ci, resto par resto
-  if (!rang.vil && rang.gp) { rang.vil = {}; rang.vp = {}; for (const [id, pp] of Object.entries(rang.gp)) { const v = villeDe(id); if (!v) continue; for (const [h, p] of Object.entries(pp)) { rang.vil[v] = (rang.vil[v] || 0) + p; const l = rang.vp[v] || (rang.vp[v] = []); if (!l.includes(h)) l.push(h); } } }
+  if ((!rang.vil || rang.vilv !== 2) && rang.gp) { rang.vil = {}; rang.vp = {}; rang.vilv = 2; for (const [id, pp] of Object.entries(rang.gp)) { const v = villeDe(id); if (!v) continue; for (const [h, p] of Object.entries(pp)) { rang.vil[v] = (rang.vil[v] || 0) + p; const l = rang.vp[v] || (rang.vp[v] = []); if (!l.includes(h)) l.push(h); } } }
   const dernier = {};                         // une seule info comptée par personne et par resto toutes les 30 minutes
   const parJour = {};                        // au plus PTS_JOUR infos comptées par personne et par jour au classement
   // fiabilité des chronos : combien de fois le temps d'une personne a été contredit par au moins 3 autres (remis à zéro chaque mois).
@@ -214,17 +219,21 @@ async function apprendre() {
 // Fin du mois : la Ligue des villes et le top 3 de France sont gardés dans data/ligue.json (empreintes du code du mois, rien de lisible).
 // m = [{ mois, top: [[ville, points, participants]…], g: ville gagnante, n: victoires d'affilée, part: participants de la ville gagnante, fr: top 3 de France }]
 // t = { ville: nombre de titres }
+const SAISON_MIN = 300, SAISON_TOP = 200;   // choix de Romain (18/12/2026) : badges de fin de mois dès 300 personnes actives, pour le top 200
 const moisAvant = m => { const [y, mo] = m.split('-').map(Number); return mo > 1 ? `${y}-${String(mo - 1).padStart(2, '0')}` : `${y - 1}-12`; };
 function ligueFin(r) {
   let lg; try { lg = lire('data/ligue.json'); } catch (e) { lg = {}; }
   if (!Array.isArray(lg.m)) lg.m = []; if (!lg.t) lg.t = {};
   if (lg.m.some(x => x.mois === r.mois)) return;
   const top = Object.entries(r.vil || {}).map(([v, p]) => [v, Math.round(p), (r.vp && r.vp[v] || []).length]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
-  const fr = Object.entries(r.pts || {}).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+  const tous = Object.entries(r.pts || {}).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), fr = tous.slice(0, 3).map(x => x[0]);
+  // badges de saison (comme le classement de fin de saison de Clash Royale) : seulement quand au moins SAISON_MIN personnes ont joué dans le mois.
+  // sa = les SAISON_TOP premiers, dans l'ordre : chacun reçoit un badge avec sa place.
+  const sa = tous.length >= SAISON_MIN ? tous.slice(0, SAISON_TOP).map(x => x[0]) : null;
   if (!top.length && !fr.length) return;
   const g = top.length ? top[0][0] : null, prev = lg.m[lg.m.length - 1];
   const n = g ? (prev && prev.g === g && prev.mois === moisAvant(r.mois) ? (prev.n || 1) + 1 : 1) : 0;
-  lg.m.push({ mois: r.mois, top: top.slice(0, 10), g, n, part: g ? (r.vp && r.vp[g]) || [] : [], fr });
+  lg.m.push({ mois: r.mois, top: top.slice(0, 10), g, n, part: g ? (r.vp && r.vp[g]) || [] : [], fr, np: tous.length, ...(sa ? { sa } : {}) });
   if (g) lg.t[g] = (lg.t[g] || 0) + 1;
   ecrire('data/ligue.json', lg);
   console.log(`Ligue des villes ${r.mois} : ${g || 'personne'}${n > 1 ? ` (${n} fois d'affilée)` : ''}.`);
@@ -294,7 +303,7 @@ async function noms() {
       if (hp !== hc && sem.pts[hp]) { sem.pts[hc] = (sem.pts[hc] || 0) + sem.pts[hp]; delete sem.pts[hp]; } } }
   // Ligue des villes lancée en cours de mois (aussi quand il n'y a pas de nouvelle info) : reprise des points du mois, resto par resto
   let vilNeuf = false;
-  if (!rang.vil && rang.gp) { vilNeuf = true; rang.vil = {}; rang.vp = {}; for (const [id, pp] of Object.entries(rang.gp)) { const v = villeDe(id); if (!v) continue; for (const [h, p] of Object.entries(pp)) { rang.vil[v] = (rang.vil[v] || 0) + p; const l = rang.vp[v] || (rang.vp[v] = []); if (!l.includes(h)) l.push(h); } } }
+  if ((!rang.vil || rang.vilv !== 2) && rang.gp) { vilNeuf = true; rang.vil = {}; rang.vp = {}; rang.vilv = 2; for (const [id, pp] of Object.entries(rang.gp)) { const v = villeDe(id); if (!v) continue; for (const [h, p] of Object.entries(pp)) { rang.vil[v] = (rang.vil[v] || 0) + p; const l = rang.vp[v] || (rang.vp[v] = []); if (!l.includes(h)) l.push(h); } } }
   // top 3 de France du mois dernier : une couronne à côté du pseudo pendant tout le mois suivant (comptes avec une fiche « profils »)
   const ch = {};
   try { const lg = lire('data/ligue.json'), der = (lg.m || []).slice(-1)[0];
