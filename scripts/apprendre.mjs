@@ -104,7 +104,7 @@ async function apprendre() {
   if (rang.mois !== moisDe(maintenant) || !rang.pts) { if (rang.mois && rang.pts) ligueFin(rang); rang = { mois: moisDe(maintenant), pts: {}, sem: rang.sem }; }
   // classement de la semaine (du lundi, heure de Paris) : remis à zéro chaque lundi, mêmes règles que le mois
   const semN = lundiDe(maintenant);
-  if (!rang.sem || rang.sem.w !== semN || !rang.sem.pts) rang.sem = { w: semN, pts: {} };
+  if (!rang.sem || rang.sem.w !== semN || !rang.sem.pts) rang.sem = { w: semN, pts: {} };   // sans « r » : noms() la recalcule depuis la base
   // Ligue des villes lancée en cours de mois : on reprend les points déjà gagnés ce mois-ci, resto par resto
   if (!rang.vil && rang.gp) { rang.vil = {}; rang.vp = {}; for (const [id, pp] of Object.entries(rang.gp)) { const v = villeDe(id); if (!v) continue; for (const [h, p] of Object.entries(pp)) { rang.vil[v] = (rang.vil[v] || 0) + p; const l = rang.vp[v] || (rang.vp[v] = []); if (!l.includes(h)) l.push(h); } } }
   const dernier = {};                         // une seule info comptée par personne et par resto toutes les 30 minutes
@@ -265,8 +265,30 @@ async function noms() {
   const tot = {};
   for (const [h, p] of Object.entries(rang.pts || {})) tot[h] = Math.round(p);
   for (const id of ids) { const v = Math.round(verifies(id)); if (v > 0) { const h = sha(codeMois(id)).slice(0, 10); tot[h] = Math.max(tot[h] || 0, v); } }
+  // classement de la semaine : une fois par semaine, on le recalcule depuis les infos de la base (lundi, heure de Paris),
+  // avec les mêmes règles que le mois (4 infos par personne et par jour, une par resto toutes les 30 min) ; sans les petits bonus de contexte
+  const semN = lundiDe(Date.now()); let semNeuf = false;
+  if (!rang.sem || rang.sem.w !== semN || !rang.sem.r) {
+    try {
+      const infos = []; let dep = Date.now() - 8 * 86400e3;
+      for (let tour = 0; tour < 20; tour++) { const lot = await chercher([['GREATER_THAN', dep], ['LESS_THAN_OR_EQUAL', Date.now()]], 1000); infos.push(...lot); if (lot.length < 1000) break; dep = lot[lot.length - 1].ts; }
+      const pts = {}, der30 = {}, jour = {};
+      for (const x of infos.sort((a, b) => a.ts - b.ts)) {
+        if (typeof x.ts !== 'number' || lundiDe(x.ts) !== semN || typeof x.u !== 'string' || x.u.length <= 5 || ![1, 2, 3].includes(x.l) || x.g === -1) continue;
+        if (!parId[x.r] && !INDE.has(x.r)) continue;
+        const cu = x.u + '|' + x.r, cj = x.u + '|' + new Date(x.ts).toDateString();
+        if ((der30[cu] && x.ts - der30[cu] < 30 * 60e3) || (jour[cj] || 0) >= PTS_JOUR) continue;
+        der30[cu] = x.ts; jour[cj] = (jour[cj] || 0) + 1;
+        const wOk = chronoOk(x), w = wOk && x.w >= 2 ? x.w : 0;
+        const ip = { l: x.l, tg: [], g: x.g, w, q: Number.isInteger(x.q) && x.q >= 1 && x.q <= 14 ? x.q : 0, c: 0, d: w || (x.w > 0) ? 0 : ([1, 2, 3, 4, 5].includes(x.d) ? x.d : 0), ts: x.ts };
+        const h = sha(x.u).slice(0, 10); pts[h] = (pts[h] || 0) + M.ptsOf(ip);
+      }
+      rang.sem = { w: semN, pts, r: 1 }; semNeuf = true;
+      console.log(`Classement de la semaine recalculé : ${Object.keys(pts).length} personne(s).`);
+    } catch (e) { console.log('Semaine non recalculée :', e.message); }
+  }
   // semaine à cheval sur deux mois : les points gagnés avec le code du mois d'avant passent sous le code du mois
-  const sem = rang.sem && rang.sem.pts ? { w: rang.sem.w, pts: { ...rang.sem.pts } } : null;
+  const sem = rang.sem && rang.sem.pts ? { w: rang.sem.w, pts: { ...rang.sem.pts }, ...(rang.sem.r ? { r: 1 } : {}) } : null;
   if (sem) { const d = new Date(), y = d.getUTCMonth() ? d.getUTCFullYear() : d.getUTCFullYear() - 1, m = d.getUTCMonth() || 12;
     for (const id of ids) { const hp = sha(sha(id + '|' + y + '-' + m)).slice(0, 10), hc = sha(codeMois(id)).slice(0, 10);
       if (hp !== hc && sem.pts[hp]) { sem.pts[hc] = (sem.pts[hc] || 0) + sem.pts[hp]; delete sem.pts[hp]; } } }
@@ -279,7 +301,7 @@ async function noms() {
     if (der && der.mois === moisAvant(rang.mois) && Array.isArray(der.fr)) { const [y, mo] = der.mois.split('-').map(Number);
       for (const id of ids) { const i = der.fr.indexOf(sha(sha(id + '|' + y + '-' + mo)).slice(0, 10)); if (i >= 0) ch[sha(codeMois(id)).slice(0, 10)] = i + 1; } } } catch (e) {}
   if (JSON.stringify(n) === JSON.stringify(rang.n || {}) && JSON.stringify(bo.h) === JSON.stringify(rang.bo || {}) && bo.nb === (rang.bon || 0)
-    && JSON.stringify(tot) === JSON.stringify(rang.tot || {}) && JSON.stringify(sem) === JSON.stringify(rang.sem || null) && JSON.stringify(ch) === JSON.stringify(rang.ch || {}) && !vilNeuf) return;
+    && JSON.stringify(tot) === JSON.stringify(rang.tot || {}) && JSON.stringify(sem) === JSON.stringify(rang.sem || null) && JSON.stringify(ch) === JSON.stringify(rang.ch || {}) && !vilNeuf && !semNeuf) return;
   rang.n = n; rang.bo = bo.h; rang.bon = bo.nb; rang.tot = tot; if (sem) rang.sem = sem; rang.ch = ch;
   ecrire('data/classement.json', rang);
   console.log(`${Object.keys(n).length} pseudo(s) choisi(s) dans la boutique.`);
