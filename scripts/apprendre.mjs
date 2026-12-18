@@ -44,8 +44,22 @@ restos.forEach((o, i) => { parId[o[0] + o[10]] = { f: feat[i] || Array(12).fill(
 // fast-foods indépendants et petites enseignes (data/ff/, OpenStreetMap) : leurs infos rapportent des points et comptent
 // dans les temps de commande, mais pas dans l'apprentissage (la carte ne fait pas d'estimation pour eux)
 // boulangeries (data/bo/, et celles rangées comme fast-foods) : file et attente comptées sur leur propre échelle, et jamais dans « les plus rapides à servir »
-const INDE = new Set(), BAKE = new Set();
-for (const d of ['ff', 'bo']) try { const dir = path.join(RACINE, 'data', d); for (const f of fs.readdirSync(dir)) if (f.endsWith('.json') && f !== 'index.json') for (const l of JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))) { INDE.add('z' + l[0]); if (l[4] === 'bo') BAKE.add('z' + l[0]); } } catch (e) {}
+const INDE = new Set(), BAKE = new Set(), IPOS = {};
+for (const d of ['ff', 'bo']) try { const dir = path.join(RACINE, 'data', d); for (const f of fs.readdirSync(dir)) if (f.endsWith('.json') && f !== 'index.json') for (const l of JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))) { INDE.add('z' + l[0]); IPOS['z' + l[0]] = [l[1], l[2]]; if (l[4] === 'bo') BAKE.add('z' + l[0]); } } catch (e) {}
+// Ligue des villes : la ville de chaque resto d'enseigne (« Paris 18 », « Lyon Cedex 03 » → Paris, Lyon).
+// Les indépendants n'ont souvent pas de ville : on prend celle du resto d'enseigne le plus proche, à moins de 4 km.
+const villeN = s => String(s || '').replace(/\s+cedex.*$/i, '').replace(/\s+\d{1,2}(e|er|ème)?(\s+arrondissement)?$/i, '').trim();
+const cleV = s => villeN(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const VNOM = {}, VPT = [], VID = {};
+const joli = n => (/[^\x00-\x7f]/.test(n) ? 2 : 0) + (n.includes('-') ? 1 : 0) + (n !== n.toUpperCase() ? 1 : 0);   // on préfère « Cesson-Sévigné » à « CESSON SEVIGNE »
+restos.forEach(o => { const n = villeN(o[6]), k = cleV(n); if (k && (!VNOM[k] || joli(n) > joli(VNOM[k]))) VNOM[k] = n; });
+restos.forEach(o => { const k = cleV(o[6]); if (!k) return; VID[o[0] + o[10]] = VNOM[k]; VPT.push([o[1], o[2], VNOM[k]]); });
+function villeDe(id) {
+  if (id in VID) return VID[id];
+  const p = IPOS[id]; let best = null, bd = 4;
+  if (p) for (const [la, lo, v] of VPT) { const dx = (lo - p[1]) * 111 * Math.cos(p[0] * Math.PI / 180), dy = (la - p[0]) * 111, d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = v; } }
+  return (VID[id] = best);
+}
 
 const maintenant = Date.now(), jusque = maintenant - ATTENTE;
 const PTS_JOUR = 4;                         // infos comptées au classement par personne et par jour (la base en accepte 40) : 4, comme sur le site
@@ -87,10 +101,12 @@ async function apprendre() {
   // classement du mois : remis à zéro quand le mois change
   const moisDe = ts => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
   let rang; try { rang = lire('data/classement.json'); } catch (e) { rang = {}; }
-  if (rang.mois !== moisDe(maintenant) || !rang.pts) rang = { mois: moisDe(maintenant), pts: {}, sem: rang.sem };
+  if (rang.mois !== moisDe(maintenant) || !rang.pts) { if (rang.mois && rang.pts) ligueFin(rang); rang = { mois: moisDe(maintenant), pts: {}, sem: rang.sem }; }
   // classement de la semaine (du lundi, heure de Paris) : remis à zéro chaque lundi, mêmes règles que le mois
   const semN = lundiDe(maintenant);
   if (!rang.sem || rang.sem.w !== semN || !rang.sem.pts) rang.sem = { w: semN, pts: {} };
+  // Ligue des villes lancée en cours de mois : on reprend les points déjà gagnés ce mois-ci, resto par resto
+  if (!rang.vil && rang.gp) { rang.vil = {}; rang.vp = {}; for (const [id, pp] of Object.entries(rang.gp)) { const v = villeDe(id); if (!v) continue; for (const [h, p] of Object.entries(pp)) { rang.vil[v] = (rang.vil[v] || 0) + p; const l = rang.vp[v] || (rang.vp[v] = []); if (!l.includes(h)) l.push(h); } } }
   const dernier = {};                         // une seule info comptée par personne et par resto toutes les 30 minutes
   const parJour = {};                        // au plus PTS_JOUR infos comptées par personne et par jour au classement
   // fiabilité des chronos : combien de fois le temps d'une personne a été contredit par au moins 3 autres (remis à zéro chaque mois).
@@ -168,6 +184,8 @@ async function apprendre() {
         rang.pts[h] = (rang.pts[h] || 0) + M.ptsOf(infoPts) + bonusCtx;
         if (lundiDe(x.ts) === rang.sem.w) rang.sem.pts[h] = (rang.sem.pts[h] || 0) + M.ptsOf(infoPts) + bonusCtx;
         if (typeof x.sk === 'string' && /^dotP[a-z]{1,10}$/.test(x.sk)) (rang.sk || (rang.sk = {}))[h] = x.sk;   // perso affiché sur le podium
+        const vil = villeDe(x.r);   // Ligue des villes : points du mois par ville, et qui a participé
+        if (vil) { const pv = rang.vil || (rang.vil = {}), lv = rang.vp || (rang.vp = {}); pv[vil] = (pv[vil] || 0) + M.ptsOf(infoPts) + bonusCtx; const l = lv[vil] || (lv[vil] = []); if (!l.includes(h)) l.push(h); }
         suiviNoter(suivi, x);
         if (info.g !== -1) { const gp = rang.gp || (rang.gp = {}), pr = gp[x.r] || (gp[x.r] = {}); pr[h] = (pr[h] || 0) + M.ptsOf(infoPts) + bonusCtx; }
       }
@@ -191,6 +209,25 @@ async function apprendre() {
   let arch; try { arch = lire('data/points.json'); } catch (e) { arch = {}; }
   arch[rang.mois] = rang.pts; ecrire('data/points.json', arch);
   console.log(`${prises} info(s) apprise(s), ${Object.keys(appris.r).length} resto(s) ajusté(s), ${Object.keys(hist.r).length} indépendant(s) avec historique, ${Object.keys(rang.pts).length} personne(s) au classement.`);
+}
+
+// Fin du mois : la Ligue des villes et le top 3 de France sont gardés dans data/ligue.json (empreintes du code du mois, rien de lisible).
+// m = [{ mois, top: [[ville, points, participants]…], g: ville gagnante, n: victoires d'affilée, part: participants de la ville gagnante, fr: top 3 de France }]
+// t = { ville: nombre de titres }
+const moisAvant = m => { const [y, mo] = m.split('-').map(Number); return mo > 1 ? `${y}-${String(mo - 1).padStart(2, '0')}` : `${y - 1}-12`; };
+function ligueFin(r) {
+  let lg; try { lg = lire('data/ligue.json'); } catch (e) { lg = {}; }
+  if (!Array.isArray(lg.m)) lg.m = []; if (!lg.t) lg.t = {};
+  if (lg.m.some(x => x.mois === r.mois)) return;
+  const top = Object.entries(r.vil || {}).map(([v, p]) => [v, Math.round(p), (r.vp && r.vp[v] || []).length]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  const fr = Object.entries(r.pts || {}).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+  if (!top.length && !fr.length) return;
+  const g = top.length ? top[0][0] : null, prev = lg.m[lg.m.length - 1];
+  const n = g ? (prev && prev.g === g && prev.mois === moisAvant(r.mois) ? (prev.n || 1) + 1 : 1) : 0;
+  lg.m.push({ mois: r.mois, top: top.slice(0, 10), g, n, part: g ? (r.vp && r.vp[g]) || [] : [], fr });
+  if (g) lg.t[g] = (lg.t[g] || 0) + 1;
+  ecrire('data/ligue.json', lg);
+  console.log(`Ligue des villes ${r.mois} : ${g || 'personne'}${n > 1 ? ` (${n} fois d'affilée)` : ''}.`);
 }
 
 // Gardien d'un resto : le plus de points fiables ce mois-ci, au moins 15 (une info sur place)
@@ -233,9 +270,17 @@ async function noms() {
   if (sem) { const d = new Date(), y = d.getUTCMonth() ? d.getUTCFullYear() : d.getUTCFullYear() - 1, m = d.getUTCMonth() || 12;
     for (const id of ids) { const hp = sha(sha(id + '|' + y + '-' + m)).slice(0, 10), hc = sha(codeMois(id)).slice(0, 10);
       if (hp !== hc && sem.pts[hp]) { sem.pts[hc] = (sem.pts[hc] || 0) + sem.pts[hp]; delete sem.pts[hp]; } } }
+  // Ligue des villes lancée en cours de mois (aussi quand il n'y a pas de nouvelle info) : reprise des points du mois, resto par resto
+  let vilNeuf = false;
+  if (!rang.vil && rang.gp) { vilNeuf = true; rang.vil = {}; rang.vp = {}; for (const [id, pp] of Object.entries(rang.gp)) { const v = villeDe(id); if (!v) continue; for (const [h, p] of Object.entries(pp)) { rang.vil[v] = (rang.vil[v] || 0) + p; const l = rang.vp[v] || (rang.vp[v] = []); if (!l.includes(h)) l.push(h); } } }
+  // top 3 de France du mois dernier : une couronne à côté du pseudo pendant tout le mois suivant (comptes avec une fiche « profils »)
+  const ch = {};
+  try { const lg = lire('data/ligue.json'), der = (lg.m || []).slice(-1)[0];
+    if (der && der.mois === moisAvant(rang.mois) && Array.isArray(der.fr)) { const [y, mo] = der.mois.split('-').map(Number);
+      for (const id of ids) { const i = der.fr.indexOf(sha(sha(id + '|' + y + '-' + mo)).slice(0, 10)); if (i >= 0) ch[sha(codeMois(id)).slice(0, 10)] = i + 1; } } } catch (e) {}
   if (JSON.stringify(n) === JSON.stringify(rang.n || {}) && JSON.stringify(bo.h) === JSON.stringify(rang.bo || {}) && bo.nb === (rang.bon || 0)
-    && JSON.stringify(tot) === JSON.stringify(rang.tot || {}) && JSON.stringify(sem) === JSON.stringify(rang.sem || null)) return;
-  rang.n = n; rang.bo = bo.h; rang.bon = bo.nb; rang.tot = tot; if (sem) rang.sem = sem;
+    && JSON.stringify(tot) === JSON.stringify(rang.tot || {}) && JSON.stringify(sem) === JSON.stringify(rang.sem || null) && JSON.stringify(ch) === JSON.stringify(rang.ch || {}) && !vilNeuf) return;
+  rang.n = n; rang.bo = bo.h; rang.bon = bo.nb; rang.tot = tot; if (sem) rang.sem = sem; rang.ch = ch;
   ecrire('data/classement.json', rang);
   console.log(`${Object.keys(n).length} pseudo(s) choisi(s) dans la boutique.`);
 }
