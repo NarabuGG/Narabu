@@ -646,6 +646,11 @@ details.more>summary::-webkit-details-marker{display:none}
 .vcrown{display:flex;align-items:center;gap:4px;padding:4px 10px 4px 6px;border-radius:999px;background:linear-gradient(135deg,#ffd54a,#f0a500);color:#3d2a00;font-weight:800;font-size:13px;box-shadow:0 3px 10px #0004;border:2px solid #fff;cursor:pointer}
 .vcrown i{font-style:normal;font-size:20px;line-height:1}
 .chm{margin-left:3px;font-size:.95em}
+.ssg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:4px 0 12px}
+.ssn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:16px;color:#fff;text-align:center;box-shadow:0 3px 10px #0002;text-shadow:0 1px 2px #0005}
+.ssn span{font-size:22px}.ssn b{font-size:22px;font-weight:900;line-height:1.1}.ssn small{font-size:11px;font-weight:700;opacity:.95}
+.ssn.t1{background:linear-gradient(160deg,#ffe066,#e09a00)}.ssn.t2{background:linear-gradient(160deg,#d9dee5,#8e98a5)}.ssn.t3{background:linear-gradient(160deg,#b98cff,#6a3fd1)}
+.ssn.t4{background:linear-gradient(160deg,#6fb6ff,#1f63d6)}.ssn.t5{background:linear-gradient(160deg,#5fd39a,#1e8a56)}
 .pgx{margin-left:auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;line-height:1;flex:none}
 .pin-in>.back:first-child{position:sticky;top:0;z-index:4;background:var(--bg);margin:-6px -18px 6px;padding:0 18px;width:calc(100% + 36px)}
 @media(max-width:820px){.pgh,.pin-in>.back:first-child{top:30px}#panel.big.tall{height:calc(100% - 4px)}}
@@ -2522,7 +2527,7 @@ function profRender(){const el=$('prof');if(!el)return;const i=NIVEAUX.findLastI
   <div class="mst"><div><b>${PTS.t}</b><small>points gagnés</small></div><div><b>${solde()}</b><small>à dépenser</small></div><div><b>${Object.keys(SHOP.b).length}</b><small>badges</small></div><div><b>${gs.length}</b><small>Gardien</small></div></div></div>`;
  const tabs=`<div class="ptabs">${[['perso','Personnaliser'],['shop','Boutique'],['badges','Badges'],['gard','Gardien']].map(([k,n])=>`<button data-ptab="${k}" aria-pressed="${PTAB===k}">${n}</button>`).join('')}</div>`;
  let body='';
- if(PTAB==='badges'){const m=bdgStats();body=boCard()+`<div class="bgrid">${BDG.filter(b=>!b[5]||SHOP.b[b[0]]).map(([id,e,n,d,f])=>{const ok=SHOP.b[id],[c,t]=f(m),p=Math.min(100,Math.round(Math.min(c,t)/t*100));
+ if(PTAB==='badges'){const m=bdgStats();body=boCard()+saisonBox()+`<h3 class="sh">Tous les badges</h3><div class="bgrid">${BDG.filter(b=>!b[5]||SHOP.b[b[0]]).map(([id,e,n,d,f])=>{const ok=SHOP.b[id],[c,t]=f(m),p=Math.min(100,Math.round(Math.min(c,t)/t*100));
    return`<div class="bdg${ok?' ok':''}"><div class="be">${ico(e)}</div><b>${n}</b><small>${ok?'Obtenu le '+new Date(ok).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):d}</small>${ok?'':`<div class="bp"><i style="width:${p}%"></i></div><small class="bn">${Math.min(c,t)}/${t}</small>`}</div>`}).join('')}</div><p class="mut pnote">Chaque badge rapporte 25 points. Tes badges sont enregistrés sur ce téléphone.</p>`}
  else if(PTAB==='shop'||PTAB==='perso'){const sec=(t,titre,sous)=>`<h3 class="sh">${titre}</h3>${sous?`<p class="mut pnote" style="margin-top:0">${sous}</p>`:''}<div class="sgrid">${ITEMS.filter(x=>x.t===t&&(!x.sec||SHOP.own.includes(x.id))&&(PTAB==='perso'?x.p===0||SHOP.own.includes(x.id):!/^dot[1-6]$/.test(x.id))).sort((a,b)=>PTAB==='perso'&&t==='dot'?dRk(a)-dRk(b):0).map(x=>{const own=SHOP.own.includes(x.id),eq=SHOP.eq[t]===x.id;
    return`<button class="sit${eq?' eq':''}${own?' own':''}" data-buy="${x.id}"><span class="sp ${t==='pos'?'dot':t}" ${t==='dot'||t==='pos'?`data-sk="${x.id}"`:''} ${t==='acc'?`data-a="${x.id}"`:''}>${t==='cad'?`<span class="nm cd${x.id.slice(3)}">${esc(nomDe(myH).split(' ')[0])}</span>`:t==='fx'?ico(x.id==='fx1'?'confetti':x.id==='fx2'?'spark':'none'):''}</span><b>${x.n}</b><small>${x.d}</small><span class="pr">${eq?'Utilisé':own||!x.p?'Utiliser':x.p+' points'}</span></button>`}).join('')}</div>`;
@@ -2755,7 +2760,11 @@ $('panel').addEventListener('click',e=>{const t=e.target;
 /* ===== mise à jour 4 : classement par ville, partage après une info ===== */
 /* classement de ta ville : la ville où tu donnes le plus d'infos ; points du mois par resto (classement.json, champ gp) */
 let RKV='fr';
-function rkCity(){const n={};for(const x of MOI){const r=x.t==='ff'&&byId[x.r];if(r&&r.city){const k=norm(r.city);n[k]=n[k]||{c:r.city,k:0};n[k].k++}}const b=Object.values(n).sort((a,b)=>b.k-a.k)[0];return b?b.c:null}
+/* grandes villes avec leurs alentours (même liste que le robot) : chaque resto compte pour la grande ville la plus proche à moins de 100 km */
+const METRO=[["Paris", 48.8566, 2.3522], ["Marseille", 43.2965, 5.3698], ["Lyon", 45.764, 4.8357], ["Toulouse", 43.6047, 1.4442], ["Nice", 43.7102, 7.262], ["Nantes", 47.2184, -1.5536], ["Montpellier", 43.6108, 3.8767], ["Strasbourg", 48.5734, 7.7521], ["Bordeaux", 44.8378, -0.5792], ["Lille", 50.6292, 3.0573], ["Rennes", 48.1173, -1.6778], ["Reims", 49.2583, 4.0317], ["Toulon", 43.1242, 5.928], ["Saint-Étienne", 45.4397, 4.3872], ["Le Havre", 49.4944, 0.1079], ["Grenoble", 45.1885, 5.7245], ["Dijon", 47.322, 5.0415], ["Angers", 47.4784, -0.5632], ["Nîmes", 43.8367, 4.3601], ["Clermont-Ferrand", 45.7772, 3.087], ["Le Mans", 48.0061, 0.1996], ["Brest", 48.3904, -4.4861], ["Tours", 47.3941, 0.6848], ["Amiens", 49.8941, 2.2958], ["Limoges", 45.8336, 1.2611], ["Perpignan", 42.6887, 2.8948], ["Metz", 49.1193, 6.1757], ["Besançon", 47.2378, 6.0241], ["Orléans", 47.903, 1.9093], ["Rouen", 49.4432, 1.0993], ["Mulhouse", 47.7508, 7.3359], ["Caen", 49.1829, -0.3707], ["Nancy", 48.6921, 6.1844], ["Avignon", 43.9493, 4.8055], ["Poitiers", 46.5802, 0.3404], ["Pau", 43.2951, -0.3708], ["Bayonne", 43.4929, -1.4748], ["La Rochelle", 46.1603, -1.1511]];
+const metroDe=(la,lo)=>{let b=null,bd=100;for(const [v,a,o] of METRO){const d=Math.hypot((lo-o)*111*Math.cos(la*Math.PI/180),(la-a)*111);if(d<bd){bd=d;b=v}}return b};
+const metroR=r=>r?(r._mt!==undefined?r._mt:(r._mt=metroDe(r.lat,r.lon))):null;
+function rkCity(){const n={};for(const x of MOI){const r=x.t==='ff'&&byId[x.r],c=r&&metroR(r);if(c)n[c]=(n[c]||0)+1}const b=Object.entries(n).sort((a,b)=>b[1]-a[1])[0];return b?b[0]:null}
 function rankBoxOld(){if(!(RANK&&RANK.pts&&RANK.mois===mois()))return'';const city=rkCity(),v=RKV==='v'&&city;let all;
  if(v){const k=norm(city),s={};for(const [id,pp] of Object.entries(RANK.gp||{})){const r=byId[id];if(!r||norm(r.city||'')!==k)continue;for(const [h,p] of Object.entries(pp))s[h]=(s[h]||0)+p}all=Object.entries(s)}else all=Object.entries(RANK.pts);
  all.sort((a,b)=>b[1]-a[1]);if(!all.length&&!city)return'';const me=myH?all.findIndex(x=>x[0]===myH):-1,lieu=v?`à ${esc(city)}`:'en France';
@@ -2768,7 +2777,7 @@ let RKT='m';
 const lundiP=()=>{const p=new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Paris'}));p.setDate(p.getDate()-(p.getDay()+6)%7);return`${p.getFullYear()}-${String(p.getMonth()+1).padStart(2,'0')}-${String(p.getDate()).padStart(2,'0')}`};
 const skOf=h=>h&&h===myH?SHOP.eq.dot:(RANK&&RANK.sk&&RANK.sk[h])||'dotPpastille';
 function rkData(t){const city=rkCity();if(!RANK)return{l:[],city};const ceMois=RANK.mois===mois();
- if(t==='v'){const s={};if(city&&ceMois){const k=norm(city);for(const [id,pp] of Object.entries(RANK.gp||{})){const r=byId[id];if(!r||norm(r.city||'')!==k)continue;for(const [h,p] of Object.entries(pp))s[h]=(s[h]||0)+p}}return{l:Object.entries(s),city}}
+ if(t==='v'){const s={};if(city&&ceMois){for(const [id,pp] of Object.entries(RANK.gp||{})){const r=byId[id];if(!r||metroR(r)!==city)continue;for(const [h,p] of Object.entries(pp))s[h]=(s[h]||0)+p}}return{l:Object.entries(s),city}}
  if(t==='s')return{l:RANK.sem&&RANK.sem.w===lundiP()?Object.entries(RANK.sem.pts||{}):[],city};
  if(t==='t')return{l:Object.entries(RANK.tot&&Object.keys(RANK.tot).length?RANK.tot:ceMois?RANK.pts||{}:{}),city};
  return{l:ceMois?Object.entries(RANK.pts||{}):[],city}}
@@ -2776,7 +2785,7 @@ const rkSort=l=>l.map(([h,p])=>[h,Math.round(p)]).filter(x=>x[1]>0).sort((a,b)=>
 function rankView(){if(RKT==='l')return rankViewL();let d=rkData(RKT);if(RKT==='v'&&!d.city){RKT='m';d=rkData('m')}const city=d.city,l=rkSort(d.l);
  const T=[['m','Ce mois'],...(city?[['v',city]]:[]),['l','🏙️ Ligue des villes'],['p','👥 Potes'],['s','Cette semaine'],['t','Depuis le début']];
  const mn=new Date().toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
- const sous={m:`${mn.charAt(0).toUpperCase()+mn.slice(1)}, toute la France. Repart de zéro le 1er du mois.`,v:`Les infos données sur les restos de ${esc(city||'')} ce mois-ci.`,p:'Toi et tes potes. Ajoute-les en leur envoyant ton lien.',s:'Depuis lundi. Repart de zéro chaque lundi.',t:'Tous les points vérifiés depuis le début.'}[RKT];
+ const sous={m:`${mn.charAt(0).toUpperCase()+mn.slice(1)}, toute la France. Repart de zéro le 1er du mois.`,v:`Les infos données ce mois-ci à ${esc(city||'')} et dans ses alentours.`,p:'Toi et tes potes. Ajoute-les en leur envoyant ton lien.',s:'Depuis lundi. Repart de zéro chaque lundi.',t:'Tous les points vérifiés depuis le début.'}[RKT];
  let h=pgHead('Classement')+`<div class="rkt2" role="tablist" aria-label="Choisir le classement">${T.map(([k,n])=>`<button class="chip${RKT===k?' on':''}" data-rkt="${k}" aria-pressed="${RKT===k}">${esc(n)}</button>`).join('')}</div><p class="mut rksub">${sous}</p>`;
  if(!RANK)return h+'<p class="note">Classement indisponible pour l\'instant. Vérifie ta connexion.</p>';
  if(RKT==='l')return ligueView(h);
@@ -2785,16 +2794,16 @@ function rankView(){if(RKT==='l')return rankViewL();let d=rkData(RKT);if(RKT==='
  h+=`<div class="podium">${[l[1],l[0],l[2]].map((x,i)=>{const r=[2,1,3][i];if(!x)return`<div class="pod p${r} vide"><div class="pst">${r}</div></div>`;const[k,p]=x;
   return`<div class="pod p${r}${k===myH?' mine':''}"><span class="pcr" aria-hidden="true">${r===1?'👑':r===2?'🥈':'🥉'}</span><span class="mnd big" data-sk="${skOf(k)}"></span><span class="pnm">${tagNom(k)}</span><span class="ppt">${p} pts</span><div class="pst">${r}</div></div>`}).join('')}</div>`;
  if(l.length>3)h+=`<ol class="rkl">${l.slice(3,50).map(([k,p],i)=>`<li${k===myH?' class="mine"':''}><span class="rkn">${i+4}</span><span class="mnd" data-sk="${skOf(k)}"></span><span class="rknm">${tagNom(k)}${k===myH?' <small class="mut">(toi)</small>':''}</span><b>${p}</b></li>`).join('')}</ol>`;
- return h+`<p class="mut rkft">${RKT==='m'?'🏅 Le top 3 à la fin du mois gagne le badge Champion du mois et une couronne à côté de son pseudo pendant tout le mois suivant. ':''}Mis à jour toutes les heures. Les 4 premières infos de chaque jour comptent. Pseudos tirés au hasard, ou choisis dans la boutique.</p>`+rkMe(l)}
+ return h+`<p class="mut rkft">${RKT==='m'?'🏅 Le top 3 à la fin du mois gagne le badge Champion du mois et une couronne à côté de son pseudo pendant tout le mois suivant. Dès que 300 personnes jouent dans le mois, le top 200 gagne aussi un badge de saison avec sa place. ':''}Mis à jour toutes les heures. Les 4 premières infos de chaque jour comptent. Pseudos tirés au hasard, ou choisis dans la boutique.</p>`+rkMe(l)}
 /* ===== Ligue des villes : la ville qui gagne le plus de points dans le mois ===== */
-let LIG=null,LGB={c:0,t:0,f:0},LGC=null;
+let LIG=null,LGB={c:0,t:0,f:0,s:[]},LGC=null;
 const villeN=s=>String(s||'').replace(/\s+cedex.*$/i,'').replace(/\s+\d{1,2}(e|er|ème)?(\s+arrondissement)?$/i,'').trim();
 const cleV=s=>villeN(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const moisNom=m=>{const [y,mo]=String(m).split('-').map(Number);return new Date(y,mo-1,15).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})};
 const moisPrec=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`};
 function rankViewL(){const mn=new Date().toLocaleDateString('fr-FR',{month:'long'}),city=rkCity();
  const T=[['m','Ce mois'],...(city?[['v',city]]:[]),['l','🏙️ Ligue des villes'],['p','👥 Potes'],['s','Cette semaine'],['t','Depuis le début']];
- const h=pgHead('Classement')+`<div class="rkt2" role="tablist" aria-label="Choisir le classement">${T.map(([k,n])=>`<button class="chip${RKT===k?' on':''}" data-rkt="${k}" aria-pressed="${RKT===k}">${esc(n)}</button>`).join('')}</div><p class="mut rksub">Les villes qui gagnent le plus de points en ${mn}. Chaque info compte pour la ville du resto.</p>`;
+ const h=pgHead('Classement')+`<div class="rkt2" role="tablist" aria-label="Choisir le classement">${T.map(([k,n])=>`<button class="chip${RKT===k?' on':''}" data-rkt="${k}" aria-pressed="${RKT===k}">${esc(n)}</button>`).join('')}</div><p class="mut rksub">Les grandes villes qui gagnent le plus de points en ${mn}. Chaque info compte pour la grande ville la plus proche du resto (Cesson-Sévigné compte pour Rennes).</p>`;
  if(!RANK)return h+'<p class="note">Classement indisponible pour l\'instant. Vérifie ta connexion.</p>';
  return ligueView(h)}
 function ligueView(h){const l=RANK.mois===mois()?Object.entries(RANK.vil||{}).map(([v,p])=>[v,Math.round(p),(RANK.vp&&RANK.vp[v]||[]).length]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]):[];
@@ -2808,9 +2817,9 @@ function ligueView(h){const l=RANK.mois===mois()?Object.entries(RANK.vil||{}).ma
  h+='<h3>Palmarès</h3>'+(der&&der.g?`<div class="vchamp"><i aria-hidden="true">👑</i><span><b>${esc(der.g)}</b> a gagné ${esc(moisNom(der.mois))}${der.n>1?`, ${der.n} fois d'affilée${der.n>=3?' 🔥':''}`:''}.</span></div>`:`<p class="mut" style="margin-top:0">Le premier titre sera donné le 1er du mois prochain : la ville avec le plus de points ce mois-ci gagne.</p>`)
   +(vit.length?`<div class="vitr">${vit.map(([v,n])=>`<span>${esc(v)} 🏆${n>1?'×'+n:''}</span>`).join('')}</div>`:'')
   +`<div class="note"><b>Les récompenses</b><br>🏆 <b>Champions</b> : un badge pour tous ceux qui ont donné une info dans la ville gagnante ce mois-là.<br>🔥 <b>Triplé</b> : un badge rare si la ville gagne 3 mois d'affilée.<br>👑 La ville championne a une couronne sur la carte pendant tout le mois suivant.</div>`
-  +`<p class="mut rkft">Mis à jour toutes les heures. Les fast-foods sans ville comptent pour la ville du resto d'enseigne le plus proche (moins de 4 km).</p>`;
+  +`<p class="mut rkft">Mis à jour toutes les heures. ${METRO.length} grandes villes de France, avec leurs alentours jusqu'à 100 km.</p>`;
  let m;if(!k)m='<b>Pas encore de ville</b><span>Donne une info sur un resto : elle comptera pour sa ville.</span>';
- else if(me<0)m=`<b>${esc(villeN(rkCity()))} n'a pas encore de points</b><span>Donne une info pour la faire entrer dans la Ligue.</span>`;
+ else if(me<0)m=`<b>${esc(rkCity())} n'a pas encore de points</b><span>Donne une info pour la faire entrer dans la Ligue.</span>`;
  else if(!me)m=`<b>${esc(l[0][0])} est 1re sur ${l.length} 👑</b><span>${l[1]?`${l[0][1]-l[1][1]} point${l[0][1]-l[1][1]>1?'s':''} d'avance sur ${esc(l[1][0])}.`:'Garde la tête !'}</span>`;
  else{const ec=l[me-1][1]-l[me][1]+1;m=`<b>${esc(l[me][0])} est ${me+1}e sur ${l.length}</b><span>Encore ${ec} point${ec>1?'s':''} pour passer devant ${esc(l[me-1][0])}.</span>`}
  return h+`<div class="rkme"><span class="vav" style="width:38px;height:38px;font-size:20px" aria-hidden="true">🏙️</span><div>${m}</div></div>`}
@@ -2818,14 +2827,19 @@ function ligueView(h){const l=RANK.mois===mois()?Object.entries(RANK.vil||{}).ma
 let LGBK='';
 async function lgMine(){try{if(!LIG||!uid||uid==='moi'||!crypto.subtle)return;const key=uid+LIG.m.length;if(LGBK===key)return;LGBK=key;const mine=[];
  for(const r of LIG.m){const [y,mo]=String(r.mois).split('-').map(Number);mine.push((await hex(await hex(uid+'|'+y+'-'+mo))).slice(0,10))}
- LIG.m.forEach((r,i)=>{const h=mine[i];if(r.part&&r.part.includes(h))LGB.c=1;if(r.fr&&r.fr.includes(h))LGB.f=1;
+ LGB.s=[];LIG.m.forEach((r,i)=>{const h=mine[i];if(r.part&&r.part.includes(h))LGB.c=1;if(r.fr&&r.fr.includes(h))LGB.f=1;if(Array.isArray(r.sa)){const k=r.sa.indexOf(h);if(k>=0)LGB.s.push({m:r.mois,r:k+1,n:r.np||r.sa.length})}
   if(r.g&&r.n>=3)for(let j=i;j>i-3&&j>=0;j--)if(LIG.m[j].g===r.g&&LIG.m[j].part&&LIG.m[j].part.includes(mine[j]))LGB.t=1});
- if(LGB.c||LGB.f||LGB.t)bdgCheck()}catch(e){}}
+ if(LGB.c||LGB.f||LGB.t)bdgCheck();if(LGB.s.length&&$('prof')&&PTAB==='badges')profRender()}catch(e){}}
+/* badges de saison : à la fin de chaque mois, le top 200 reçoit un badge avec sa place (dès que 300 personnes ont joué dans le mois) */
+const ssTier=r=>r===1?1:r<=3?2:r<=10?3:r<=50?4:5;
+function saisonBox(){const l=LGB.s.slice().sort((a,b)=>b.m.localeCompare(a.m));
+ return`<h3 class="sh">Badges de saison</h3>`+(l.length?`<div class="ssg">${l.map(s=>`<div class="ssn t${ssTier(s.r)}" title="${s.r}${s.r===1?'er':'e'} sur ${s.n} en ${esc(moisNom(s.m))}"><span>${s.r===1?'👑':s.r<=3?'🏅':'🏆'}</span><b>${s.r===1?'N°1':'#'+s.r}</b><small>${esc(moisNom(s.m))}</small></div>`).join('')}</div>`
+  :`<p class="mut pnote" style="margin-top:0">À la fin de chaque mois, le top 200 reçoit un badge avec sa place, comme une fin de saison. Ça démarre dès que 300 personnes jouent dans le mois.</p>`)}
 /* couronne sur la ville championne du mois dernier (vue de la France, zoom < 11) */
 function lgCrown(n){const der=LIG&&LIG.m.length?LIG.m[LIG.m.length-1]:null;if(!der||!der.g||der.mois!==moisPrec())return;
  if(!map||!R.length){if((n||0)<20)setTimeout(()=>lgCrown((n||0)+1),1500);return}if(LGC)return;
- const k=cleV(der.g),pts=R.filter(r=>r.city&&cleV(r.city)===k);if(!pts.length)return;
- const lat=pts.reduce((s,r)=>s+r.lat,0)/pts.length,lon=pts.reduce((s,r)=>s+r.lon,0)/pts.length;
+ const mt=METRO.find(x=>x[0]===der.g),k=cleV(der.g),pts=mt?[]:R.filter(r=>r.city&&cleV(r.city)===k);if(!mt&&!pts.length)return;
+ const lat=mt?mt[1]:pts.reduce((s,r)=>s+r.lat,0)/pts.length,lon=mt?mt[2]:pts.reduce((s,r)=>s+r.lon,0)/pts.length;
  const el=document.createElement('button');el.className='vcrown';el.setAttribute('aria-label',`${der.g}, ville championne de ${moisNom(der.mois)}`);el.innerHTML=`<i aria-hidden="true">👑</i>${esc(der.g)}`;
  el.addEventListener('click',ev=>{ev.stopPropagation();RKT='l';navGo('rank')});
  LGC=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([lon,lat]).addTo(map);
