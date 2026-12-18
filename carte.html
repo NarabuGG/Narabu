@@ -296,7 +296,8 @@ h3{font-size:15px;margin:20px 0 8px;font-weight:800}
 #near .nt b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #near .nx{width:28px;height:28px;border-radius:50%;background:var(--soft);font-size:16px;flex:none}
 #near .nb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:5px}
-#near .nb button{color:#fff;font-weight:800;border-radius:9px;min-height:36px;font-size:14px}
+#near .nb button{color:#fff;font-weight:800;border-radius:9px;min-height:40px;font-size:14px;line-height:1.15;padding:3px 2px}
+#near .nb button small{display:block;font-size:11px;font-weight:600;opacity:.95}
 .cf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .pts{font-size:15px}.pts b:first-child{font-size:22px;color:var(--red-t)}
 .rank{list-style:none;margin:0;padding:0;counter-reset:r}.rank li{counter-increment:r;display:flex;justify-content:space-between;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:14px}
@@ -865,6 +866,7 @@ const qOpts=(r,l)=>(r.bk?QLVB:QLV)[l]||(r.bk?[1,2,6,7,4,5]:[8,9,10,11,12,13,14])
 /* boulangeries : file « personne », « 1 à 3 », « 4 à 7 », « 8 à 12 », « plus de 12 » ; attente « moins de 2 », « 2 à 5 », « 5 à 10 », « plus de 10 min ».
    Le rush dure peu : une info compte 40 min (demi-vie 10 min) au lieu de 1 h 30. */
 const BQMID=[0,0,2,5.5,10,15,4.5,6.5],BDMID=[0,1,3.5,7.5,12],BKWIN=40*60e3,BKHALF=10*60e3,QCB=['personne','1 à 3','4 à 7','8 à 12','plus de 12','4 ou 5','6 ou 7'],DCB=['moins de 2 min','2 à 5 min','5 à 10 min','plus de 10 min'];
+const NBQ=[null,'0 à 2 pers.','3 à 12 pers.','13 pers. et +'],NBQB=[null,'0 à 3 pers.','4 à 7 pers.','8 pers. et +'];/* bandeau : la file, en personnes */
 const LVQB=[null,'0 à 3 personnes','4 à 7 personnes','8 personnes ou plus'];
 const qTxtB=q=>q<.5?'personne':q<3.5?'1 à 3 personnes':q<7.5?'4 à 7 personnes':q<12.5?'8 à 12 personnes':'plus de 12 personnes';
 const oTxtB=o=>o.m<2?'moins de 2 min':o.m<5?'2 à 5 min':o.m<10?'5 à 10 min':'plus de 10 min';
@@ -1286,7 +1288,7 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
   <div class="chips">${qOpts(r,mine.l).map(v=>`<button class="chip" data-q="${v}" aria-pressed="${mine.q===v}">${qLab(r,v)}</button>`).join('')}</div>
   ${mine.w>0?'':`<div style="font-weight:700">${r.bk?'⏱ T\'as attendu combien de temps ?':'⏱ Ta commande a été servie en combien de temps ?'}</div>
   <div class="chips">${(r.bk?DCB:DTX).map((t,i)=>`<button class="chip" data-d="${i+1}" aria-pressed="${mine.d===i+1}">${t}</button>`).join('')}</div>`}
-  ${r.bk?'':`<div style="font-weight:700">Combien de personnes à peu près dans le resto ?</div>
+  ${r.bk?'':`<div style="font-weight:700">🪑 Et dans tout le resto (tables comprises), combien de personnes à peu près ?</div>
   <div class="chips" style="margin-bottom:0">${PB.slice(1).map((p,i)=>`<button class="chip" data-pb="${i+1}" aria-pressed="${mine.p===i+1}">${p[0]}</button>`).join('')}</div>`}
   ${CFG.photo&&!ART&&!r.bk?`<div class="cf" style="margin:10px 0 0"><button class="chip" data-ph>Compter avec une photo</button>${mine.c?`<b>${mine.c} comptée${mine.c>1?'s':''}</b>`:''}<span class="mut" style="font-size:13px">L'IA compte dans ton téléphone : la photo n'est ni envoyée ni gardée.</span></div>`:''}<button class="btn" data-detok style="margin-top:14px;width:100%">Valider</button></div>`
   :mode==='ro'?'<p class="note">Tu es en lecture seule.</p>':mode==='local'?'<p class="note">Mode test local : ton info reste sur cet appareil.</p>':'';
@@ -1295,10 +1297,10 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
  <div class="mut">${esc(r.addr)}${r.addr?', ':''}${esc(r.cp)} ${esc(r.city)}${ME?` · <b style="color:var(--ink)">à ${dTxt(dOf(r))}</b>${walkTxt(dOf(r))?' ('+walkTxt(dOf(r))+')':''}`:''}</div>
  <div class="mut" style="margin-top:2px">${oh?`<b style="color:${oh.o?'var(--ok)':'var(--bad)'}">${oh.t}</b>`:'Horaires inconnus'}${r.dr?' · Drive':''}</div>
  <div class="st${st.est?' est':''}" style="--c:${col};background:${col}"><strong>${head[0]}</strong><small>${head[1]}</small>${head[2]?`<small style="display:block;margin-top:3px">${head[2]}</small>`:''}</div>${st.closed?'':slowBox(st,r)}${r.dr&&!st.closed?zoneBox(r):''}${ordAsk(r)}
- <h3>Tu y es ? 👥 Combien de monde dans la file ?</h3><p class="mut" style="margin:-4px 0 8px;font-size:14px">Compte les personnes devant toi. ${r.bk?'Ton temps d\'attente':'Le temps de ta commande'} (⏱ en minutes), tu pourras le donner juste après.</p>
+ <h3>Tu y es ? ${r.dr&&zone==='drive'?'🚗 Combien de voitures dans la file ?':'👥 Combien de monde dans la file ?'}</h3><p class="mut" style="margin:-4px 0 8px;font-size:14px">Compte les ${r.dr&&zone==='drive'?'voitures':'personnes'} devant toi. ${r.bk?'Ton temps d\'attente':'Le temps de ta commande'} (⏱ en minutes), tu pourras le donner juste après.</p>
  ${(cz=>cz&&can&&SRC!=='auto'?`<p class="note cf">Quelqu'un a dit « ${LV[lvOf(cz.b)].n} »${r.dr?(zone==='drive'?' au drive':' en salle'):''} ${ago(cz.last)}. Toujours vrai ? <button class="chip" data-l="${lvOf(cz.b)}">Oui, pareil</button><button class="chip" data-nope>Non, c'est différent</button></p>`:'')(r.dr?crowd(r.id,Date.now(),zone):c)}
  ${r.dr?`<div class="seg"><button data-z="salle" aria-pressed="${zone==='salle'}">En salle</button><button data-z="drive" aria-pressed="${zone==='drive'}">Au drive</button></div>`:''}
- ${can?gateNote(r.lat,r.lon):''}<div class="lvl">${LV.slice(1).map((l,i)=>`<button class="lv" data-l="${i+1}" style="color:${l.c}" ${can&&gateCan(r.lat,r.lon)?'':'disabled'}><span class="dot" style="background:${l.c};width:18px;height:18px"></span><span style="color:var(--ink)"><b>${l.n}</b><small>${(r.bk?LVQB:LVQ)[i+1]}</small></span></button>`).join('')}</div>
+ ${can?gateNote(r.lat,r.lon):''}<div class="lvl">${LV.slice(1).map((l,i)=>`<button class="lv" data-l="${i+1}" style="color:${l.c}" ${can&&gateCan(r.lat,r.lon)?'':'disabled'}><span class="dot" style="background:${l.c};width:18px;height:18px"></span><span style="color:var(--ink)"><b>${l.n}</b><small>${r.bk?LVQB[i+1]:r.dr&&zone==='drive'?LVQ[i+1].replace('personnes','voitures'):LVQ[i+1]}</small></span></button>`).join('')}</div>
  ${chrono}
  ${extras}
  ${prof.length?`<div>${prof.map(p=>`<span class="tagl">${p}</span>`).join('')}</div>`:''}
@@ -1433,7 +1435,7 @@ function nearest(){if(!meFresh())return null;let best=null,bd=1e9;for(const r of
 /* si tu es dans un resto, l'appli te pose la question : 1 clic et c'est envoyé */
 function nearPrompt(){const el=$('near'),r=nearest();
  if(!r||asked[r.id]||r.st.closed||mode==='ro'||reports.some(x=>x.r===r.id&&(x.u===(uid||'moi')||(myU&&x.u===myU))&&Date.now()-x.ts<20*60e3)){el.style.display='none';return hint()}
- el.innerHTML=`<div class="nt"><b title="Tu es au ${esc(nomR(r))} ?">📍 ${esc(nomR(r))} : la queue ?</b><button class="nx" data-nx="${r.id}" aria-label="Fermer">×</button></div><div class="nb">${LV.slice(1).map((l,i)=>`<button data-nl="${i+1}" data-nr="${r.id}" style="background:${l.c}">${l.n}</button>`).join('')}</div>`;
+ el.innerHTML=`<div class="nt"><b title="Tu es au ${esc(nomR(r))} ?">📍 ${esc(nomR(r))} : la queue ?</b><button class="nx" data-nx="${r.id}" aria-label="Fermer">×</button></div><div class="nb">${LV.slice(1).map((l,i)=>`<button data-nl="${i+1}" data-nr="${r.id}" style="background:${l.c}">${l.n}<small>${(r.bk?NBQB:NBQ)[i+1]}</small></button>`).join('')}</div>`;
  el.style.display='block';hint()}
 $('near').addEventListener('click',e=>{const x=e.target.closest('[data-nx]');if(e.target.closest('[data-chopen]'))return chOpen();if(e.target.closest('[data-chf]'))return chStop(true);if(e.target.closest('[data-chx]'))return chStop(false);
  if(x){asked[x.dataset.nx]=1;return banner()}
