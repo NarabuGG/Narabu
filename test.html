@@ -606,23 +606,25 @@ details.more>summary::-webkit-details-marker{display:none}
 .pgh{display:flex;align-items:center;gap:8px;margin:-6px -18px 8px;padding:2px 18px;position:sticky;top:0;z-index:4;background:var(--bg)}
 .rkt2{display:flex;gap:6px;overflow-x:auto;padding:2px 0;scrollbar-width:none}.rkt2::-webkit-scrollbar{display:none}.rkt2 .chip{flex:none;margin:0}
 .rksub{font-size:13px;margin:6px 0 2px}
-.podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:8px;margin:12px 0 12px}
+.podium{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);align-items:end;gap:8px;margin:10px 0 10px}
 .pod{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
 .pod .pcr{font-size:22px;line-height:1;margin-bottom:4px}.pod.p1 .pcr{font-size:30px}
 .pod .mnd{width:34px;height:34px}.pod.p1 .mnd{width:44px;height:44px}
-.pod .mnd[data-sk^=dotP]{width:48px;height:48px}.pod.p1 .mnd[data-sk^=dotP]{width:64px;height:64px}
-.pod .pnm{font-weight:800;font-size:13px;line-height:1.2;margin-top:6px;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.pod .mnd[data-sk^=dotP]{width:42px;height:42px}.pod.p1 .mnd[data-sk^=dotP]{width:56px;height:56px}
+.pod .pnm{font-weight:800;font-size:12.5px;line-height:1.25;margin-top:6px;max-width:100%;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pod .pnm .nm{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.pod .chm{display:none}
 .pod .pnm .bor{display:none}
 .pod .ppt{font-size:12px;color:var(--mut);font-weight:800;margin:3px 0 6px}
-.pod .pst{width:100%;border-radius:12px 12px 4px 4px;display:flex;justify-content:center;padding-top:8px;font-size:24px;font-weight:900;color:#fff;text-shadow:0 1px 2px #0005}
-.pod.p1 .pst{height:92px;background:linear-gradient(180deg,#ffd54a,#e09a00)}
-.pod.p2 .pst{height:66px;background:linear-gradient(180deg,#e6eaef,#9fa8b3)}
-.pod.p3 .pst{height:48px;background:linear-gradient(180deg,#f3b27a,#c0712f)}
+.pod .pst{width:100%;border-radius:12px 12px 4px 4px;display:flex;justify-content:center;padding-top:6px;font-size:20px;font-weight:900;color:#fff;text-shadow:0 1px 2px #0005}
+.pod.p1 .pst{height:68px;background:linear-gradient(180deg,#ffd54a,#e09a00)}
+.pod.p2 .pst{height:50px;background:linear-gradient(180deg,#e6eaef,#9fa8b3)}
+.pod.p3 .pst{height:38px;background:linear-gradient(180deg,#f3b27a,#c0712f)}
 .pod.vide .pst{opacity:.3}
-.pod.me .pst{box-shadow:0 0 0 3px var(--red) inset}
+.pod.mine .pst{box-shadow:0 0 0 3px var(--red) inset}
 .rkl{list-style:none;padding:0;margin:0 0 6px}
 .rkl li{display:flex;align-items:center;gap:10px;padding:9px 8px;border-bottom:1px solid var(--line)}
-.rkl li.me{background:var(--tint);border-radius:12px;border-color:transparent}
+.rkl li.mine{background:var(--tint);border-radius:12px;border-color:transparent}
 .rkn{width:26px;font-weight:800;color:var(--mut);text-align:right;flex:none;font-variant-numeric:tabular-nums}
 .rknm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rkl .mnd[data-sk^=dotP]{width:28px;height:28px}
@@ -646,7 +648,7 @@ details.more>summary::-webkit-details-marker{display:none}
 .chm{margin-left:3px;font-size:.95em}
 .pgx{margin-left:auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;line-height:1;flex:none}
 .pin-in>.back:first-child{position:sticky;top:0;z-index:4;background:var(--bg);margin:-6px -18px 6px;padding:0 18px;width:calc(100% + 36px)}
-@media(max-width:820px){.pgh,.pin-in>.back:first-child{top:30px}}
+@media(max-width:820px){.pgh,.pin-in>.back:first-child{top:30px}#panel.big.tall{height:calc(100% - 4px)}}
 #prof .pfbar{position:sticky;top:-14px;z-index:8;height:0}
 #prof .pfx{position:absolute;right:-4px;top:4px;width:38px;height:38px;border-radius:50%;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-size:22px;line-height:1;box-shadow:0 2px 10px #0003}
 #prof .grab{display:block;width:42px;height:5px;border-radius:3px;background:var(--line);margin:-4px auto 10px}
@@ -1317,7 +1319,7 @@ function glow(t){if(!sel||!map||!map.getLayer('selc')){glowOn=false;try{map&&map
  if(calme){glowOn=false;return}requestAnimationFrame(glow)}
 /* panneau du bas (téléphone) : réduit (on voit toute la carte), moyen ou grand. On le tire avec la poignée ou on tape dessus. */
 const PS=['mini','mid','big'];let dragged=false;
-function setPanel(st){const p=$('panel');p.classList.remove('drag');p.style.height='';p.classList.toggle('reduit',st==='mini');p.classList.toggle('big',st==='big');
+function setPanel(st){const p=$('panel');p.classList.remove('drag');p.style.height='';if(st!=='big')p.classList.remove('tall');p.classList.toggle('reduit',st==='mini');p.classList.toggle('big',st==='big');
  if(st==='mini')p.scrollTop=0;document.body.style.setProperty('--ph',st==='mini'?'66px':st==='big'?'64%':'var(--pm,40%)');try{map&&setTimeout(()=>map.resize(),220)}catch(e){}}
 (()=>{const h=$('handle'),p=$('panel');let y0=0,h0=0,on=false;
  h.addEventListener('pointerdown',e=>{if(innerWidth>820)return;on=true;dragged=false;y0=e.clientY;h0=p.getBoundingClientRect().height;p.classList.add('drag');try{h.setPointerCapture(e.pointerId)}catch(_){}});
@@ -1703,8 +1705,8 @@ const setHash=h=>{try{history.replaceState(null,'',h||location.pathname+location
 /* ===== barre du bas : Carte, Favoris, Nouveautés, Profil ===== */
 var NAV='carte',MORE=false;
 function navSet(k){NAV=k;document.querySelectorAll('#bnav [data-nav]').forEach(b=>b.setAttribute('aria-current',b.dataset.nav===k?'page':'false'))}
-function navGo(k){if(k==='carte'){hbDone('page');navSet('carte');if(TAB==='rs'){if(rsSel){document.body.classList.add('det');rsDetail()}else rsHome()}else if(sel){document.body.classList.add('det');renderDetail()}else renderHome();setPanel(sel||rsSel?'big':'mid');return}
- hbPush('page',()=>{if(NAV!=='carte')navGo('carte')});navSet(k);NAV=k;view=k;document.body.classList.remove('det');
+function navGo(k){if(k==='carte'){hbDone('page');$('panel').classList.remove('tall');navSet('carte');if(TAB==='rs'){if(rsSel){document.body.classList.add('det');rsDetail()}else rsHome()}else if(sel){document.body.classList.add('det');renderDetail()}else renderHome();setPanel(sel||rsSel?'big':'mid');return}
+ hbPush('page',()=>{if(NAV!=='carte')navGo('carte')});navSet(k);NAV=k;view=k;document.body.classList.remove('det');$('panel').classList.toggle('tall',k==='rank');
  $('pin').innerHTML=({rank:rankView,fav:favView,news:newsView,set:setView,aide:aideView,sig:sigView,avis:avisView,boite:boiteView,code:codeView}[k]||profView)();$('panel').scrollTop=0;setPanel('big');
  if(k==='news')newsSeen();window.NX&&NX('onglet',{t:k})}
 document.getElementById('bnav').addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(b)navGo(b.dataset.nav)});
@@ -1719,7 +1721,7 @@ function favToggle(k,r){if(isFav(k,r.id)){FAV=FAV.filter(f=>!(f.k===k&&f.id===r.
 const favBtn=(k,id)=>{const on=isFav(k,id);return `<button class="favb" data-fav="${k}" aria-pressed="${on}">${on?'★ Dans tes favoris':'☆ Ajouter aux favoris'}</button>`};
 const favFF=()=>FAV.filter(f=>f.k==='ff'&&byId[f.id]).map(f=>{const r=byId[f.id];r.st=state(r);return r});
 function favHome(){const l=favFF().slice(0,3);return l.length?'<h3>Tes favoris</h3>'+l.map(rowR).join(''):''}
-function favView(){const ff=favFF(),rs=FAV.filter(f=>f.k==='rs');let h='<h2>Tes favoris</h2>';
+function favView(){const ff=favFF(),rs=FAV.filter(f=>f.k==='rs');let h=pgHead('Tes favoris');
  if(!ff.length&&!rs.length)return h+'<p class="note">Aucun favori pour l\'instant. Ouvre un resto et appuie sur <b>☆ Ajouter aux favoris</b> : il sera ici, avec sa couleur en ce moment.</p>';
  if(ff.length)h+='<h3>Fast-foods</h3>'+ff.map(rowR).join('');
  if(rs.length)h+='<h3>Restaurants</h3>'+rs.map(f=>`<button class="row" data-favrs="${FAV.indexOf(f)}"><span class="mini" style="background:#b5651d;color:#fff;display:grid;place-items:center;font-weight:800">${esc((f.lab||'R')[0])}</span><span class="t"><b>${esc(f.n)}</b><small>${esc(f.lab)}${ME?' · '+dTxt(distM(ME.lat,ME.lon,f.lat,f.lon)):''}</small></span></button>`).join('');
@@ -1731,7 +1733,7 @@ $('panel').addEventListener('click',e=>{const t=e.target;
  if((NAV==='prof'||NAV==='set')&&t.closest('[data-s],[data-th]'))setTimeout(()=>{if(NAV==='prof')$('pin').innerHTML=profView();else if(NAV==='set')$('pin').innerHTML=setView()},120)});
 /* profil : points, classement, réglages, installer, sources */
 function profView(){
- let h='<h2>Profil</h2>'+accBox()+ptsBox()+`<div class="pmenu"><button class="chip" data-dg="perso">Personnaliser</button><button class="chip" data-dg="shop">Boutique</button><button class="chip" data-dg="set">Paramètres</button></div>`+weekBox()+histBox();
+ let h=pgHead('Profil')+accBox()+ptsBox()+`<div class="pmenu"><button class="chip" data-dg="perso">Personnaliser</button><button class="chip" data-dg="shop">Boutique</button><button class="chip" data-dg="set">Paramètres</button></div>`+weekBox()+histBox();
  if(!ART)h+=`<h3>Fais découvrir Narabu</h3><div class="shr"><button class="chip" data-shareapp>Partager le lien</button><button class="chip" data-qrapp>QR code de l'appli</button></div>`;
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
@@ -2779,10 +2781,10 @@ function rankView(){if(RKT==='l')return rankViewL();let d=rkData(RKT);if(RKT==='
  if(!RANK)return h+'<p class="note">Classement indisponible pour l\'instant. Vérifie ta connexion.</p>';
  if(RKT==='l')return ligueView(h);
  if(RKT==='p')return potesView(h);
- if(!l.length)return h+`<div class="rkempty"><i>🏆</i><b>Personne n'est encore classé ici.</b><span class="mut">Donne une info sur un resto : tu prends la 1re place !</span></div>`+rkMe(l);
+ if(!l.length)return h+`<div class="rkempty"><i>🏆</i><b>${RKT==='s'?'Personne n\'a encore de points cette semaine.':'Personne n\'est encore classé ici.'}</b><span class="mut">Donne une info sur un resto : tu prends la 1re place !</span></div>`+rkMe(l);
  h+=`<div class="podium">${[l[1],l[0],l[2]].map((x,i)=>{const r=[2,1,3][i];if(!x)return`<div class="pod p${r} vide"><div class="pst">${r}</div></div>`;const[k,p]=x;
-  return`<div class="pod p${r}${k===myH?' me':''}"><span class="pcr" aria-hidden="true">${r===1?'👑':r===2?'🥈':'🥉'}</span><span class="mnd big" data-sk="${skOf(k)}"></span><span class="pnm">${tagNom(k)}</span><span class="ppt">${p} pts</span><div class="pst">${r}</div></div>`}).join('')}</div>`;
- if(l.length>3)h+=`<ol class="rkl">${l.slice(3,50).map(([k,p],i)=>`<li${k===myH?' class="me"':''}><span class="rkn">${i+4}</span><span class="mnd" data-sk="${skOf(k)}"></span><span class="rknm">${tagNom(k)}${k===myH?' <small class="mut">(toi)</small>':''}</span><b>${p}</b></li>`).join('')}</ol>`;
+  return`<div class="pod p${r}${k===myH?' mine':''}"><span class="pcr" aria-hidden="true">${r===1?'👑':r===2?'🥈':'🥉'}</span><span class="mnd big" data-sk="${skOf(k)}"></span><span class="pnm">${tagNom(k)}</span><span class="ppt">${p} pts</span><div class="pst">${r}</div></div>`}).join('')}</div>`;
+ if(l.length>3)h+=`<ol class="rkl">${l.slice(3,50).map(([k,p],i)=>`<li${k===myH?' class="mine"':''}><span class="rkn">${i+4}</span><span class="mnd" data-sk="${skOf(k)}"></span><span class="rknm">${tagNom(k)}${k===myH?' <small class="mut">(toi)</small>':''}</span><b>${p}</b></li>`).join('')}</ol>`;
  return h+`<p class="mut rkft">${RKT==='m'?'🏅 Le top 3 à la fin du mois gagne le badge Champion du mois et une couronne à côté de son pseudo pendant tout le mois suivant. ':''}Mis à jour toutes les heures. Les 4 premières infos de chaque jour comptent. Pseudos tirés au hasard, ou choisis dans la boutique.</p>`+rkMe(l)}
 /* ===== Ligue des villes : la ville qui gagne le plus de points dans le mois ===== */
 let LIG=null,LGB={c:0,t:0,f:0},LGC=null;
@@ -2800,8 +2802,8 @@ function ligueView(h){const l=RANK.mois===mois()?Object.entries(RANK.vil||{}).ma
  const k=cleV(rkCity()||''),me=k?l.findIndex(x=>cleV(x[0])===k):-1;
  if(!l.length)h+=`<div class="rkempty"><i>🏙️</i><b>Aucune ville n'a encore de points ce mois-ci.</b><span class="mut">Donne une info : ta ville prend la tête !</span></div>`;
  else{h+=`<div class="podium">${[l[1],l[0],l[2]].map((x,i)=>{const r=[2,1,3][i];if(!x)return`<div class="pod p${r} vide"><div class="pst">${r}</div></div>`;const[v,p,n]=x;
-   return`<div class="pod p${r}${me>=0&&cleV(v)===k?' me':''}"><span class="pcr" aria-hidden="true">${r===1?'👑':r===2?'🥈':'🥉'}</span><span class="vav" aria-hidden="true">🏙️</span><span class="pnm">${esc(v)}${tr(v)}</span><span class="ppt">${p} pts · ${jo(n)}</span><div class="pst">${r}</div></div>`}).join('')}</div>`;
-  if(l.length>3)h+=`<ol class="rkl">${l.slice(3,30).map(([v,p,n],i)=>`<li${cleV(v)===k?' class="me"':''}><span class="rkn">${i+4}</span><span class="rknm">${esc(v)}${tr(v)} <small class="mut">${jo(n)}</small></span><b>${p}</b></li>`).join('')}</ol>`}
+   return`<div class="pod p${r}${me>=0&&cleV(v)===k?' mine':''}"><span class="pcr" aria-hidden="true">${r===1?'👑':r===2?'🥈':'🥉'}</span><span class="vav" aria-hidden="true">🏙️</span><span class="pnm">${esc(v)}${tr(v)}</span><span class="ppt">${p} pts · ${jo(n)}</span><div class="pst">${r}</div></div>`}).join('')}</div>`;
+  if(l.length>3)h+=`<ol class="rkl">${l.slice(3,30).map(([v,p,n],i)=>`<li${cleV(v)===k?' class="mine"':''}><span class="rkn">${i+4}</span><span class="rknm">${esc(v)}${tr(v)} <small class="mut">${jo(n)}</small></span><b>${p}</b></li>`).join('')}</ol>`}
  const der=LIG&&LIG.m.length?LIG.m[LIG.m.length-1]:null,vit=Object.entries(T).sort((a,b)=>b[1]-a[1]).slice(0,12);
  h+='<h3>Palmarès</h3>'+(der&&der.g?`<div class="vchamp"><i aria-hidden="true">👑</i><span><b>${esc(der.g)}</b> a gagné ${esc(moisNom(der.mois))}${der.n>1?`, ${der.n} fois d'affilée${der.n>=3?' 🔥':''}`:''}.</span></div>`:`<p class="mut" style="margin-top:0">Le premier titre sera donné le 1er du mois prochain : la ville avec le plus de points ce mois-ci gagne.</p>`)
   +(vit.length?`<div class="vitr">${vit.map(([v,n])=>`<span>${esc(v)} 🏆${n>1?'×'+n:''}</span>`).join('')}</div>`:'')
@@ -2851,8 +2853,8 @@ function potesView(h){const ok=uid&&uid!=='moi',m=moisU(),am=AMIS.filter(f=>f.u!
  const src=RKP==='s'?(RANK.sem&&RANK.sem.w===lundiP()?RANK.sem.pts:{}):RKP==='t'?(RANK.tot&&Object.keys(RANK.tot).length?RANK.tot:RANK.mois===mois()?RANK.pts:{}):(RANK.mois===mois()?RANK.pts:{});
  const l=[...(ok&&myH?[[myH,'']]:[]),...am.map(f=>[AMH[f.u+'|'+m],f.u]).filter(x=>x[0])].map(([k,u])=>[k,Math.round(Math.max((src||{})[k]||0,RKP==='t'&&RANK.mois===mois()&&RANK.pts?RANK.pts[k]||0:0)),u]).sort((a,b)=>b[1]-a[1]);
  h+=sub+`<div class="podium">${[l[1],l[0],l[2]].map((x,i)=>{const r=[2,1,3][i];if(!x)return`<div class="pod p${r} vide"><div class="pst">${r}</div></div>`;const[k,p]=x;
-  return`<div class="pod p${r}${k===myH?' me':''}"><span class="pcr" aria-hidden="true">${r===1?'👑':r===2?'🥈':'🥉'}</span><span class="mnd big" data-sk="${skOf(k)}"></span><span class="pnm">${tagNom(k)}</span><span class="ppt">${p} pts</span><div class="pst">${r}</div></div>`}).join('')}</div>`;
- h+=`<ol class="rkl">${l.map(([k,p,u],i)=>`<li${k===myH?' class="me"':''}><span class="rkn">${i+1}</span><span class="mnd" data-sk="${skOf(k)}"></span><span class="rknm">${tagNom(k)}${k===myH?' <small class="mut">(toi)</small>':''}</span><b>${p}</b>${u?`<button class="rkx" data-amix="${u}" aria-label="Retirer ce pote">×</button>`:''}</li>`).join('')}</ol>`;
+  return`<div class="pod p${r}${k===myH?' mine':''}"><span class="pcr" aria-hidden="true">${r===1?'👑':r===2?'🥈':'🥉'}</span><span class="mnd big" data-sk="${skOf(k)}"></span><span class="pnm">${tagNom(k)}</span><span class="ppt">${p} pts</span><div class="pst">${r}</div></div>`}).join('')}</div>`;
+ h+=`<ol class="rkl">${l.map(([k,p,u],i)=>`<li${k===myH?' class="mine"':''}><span class="rkn">${i+1}</span><span class="mnd" data-sk="${skOf(k)}"></span><span class="rknm">${tagNom(k)}${k===myH?' <small class="mut">(toi)</small>':''}</span><b>${p}</b>${u?`<button class="rkx" data-amix="${u}" aria-label="Retirer ce pote">×</button>`:''}</li>`).join('')}</ol>`;
  return h+inv+`<p class="mut rkft">Tes potes sont gardés sur ce téléphone. Mis à jour toutes les heures.</p>`+rkMe(l)}
 $('panel').addEventListener('click',e=>{const t=e.target;
  const k=t.closest('[data-rkp]');if(k){RKP=k.dataset.rkp;if(view==='rank')$('pin').innerHTML=rankView();return}
