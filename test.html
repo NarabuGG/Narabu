@@ -698,7 +698,7 @@ details.faq p{margin:0 0 12px;color:var(--mut);font-size:14px}
 .avc{text-align:right;font-size:12px;color:var(--mut);margin-top:2px}
 h3 small{font-weight:400;color:var(--mut)}
 .btn[disabled]{opacity:.6}
-.bxc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.fvl{font-size:13px;margin:14px 0 0}.bxc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
 .bxh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .bxh span{margin-left:auto;font-size:12px;color:var(--mut)}
 .bxt{white-space:pre-wrap;margin:6px 0;font-size:15px;overflow-wrap:anywhere}
@@ -1385,6 +1385,7 @@ $('panel').addEventListener('click',e=>{const t=e.target;
  const th=t.closest('[data-th]');if(th)return setTheme(th.dataset.th);
  if(t.closest('[data-share]')){e.preventDefault();return share(sel)}
  const pk=t.closest('[data-pk]');if(pk)return sendProb(+pk.dataset.pk);
+ if(t.closest('[data-fvo]')&&sel){const r=sel;return fvVote(r,0).then(()=>{toast('Merci, c\'est noté.');if(sel===r)renderDetail()})}
  if(t.closest('[data-geo]'))return geoOn();
  if(t.closest('[data-nogeo]'))return geoToggle();
  if(t.closest('[data-gx]')){store.set('narabu-geo-x','1');return renderHome()}
@@ -1758,6 +1759,7 @@ function profView(){
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2026-12-21',t:'Restos fermés',p:'Un fast-food a fermé mais il est toujours sur la carte ? Ouvre sa fiche, tout en bas dans « Plus d\'infos » : Signaler un problème, puis Fermé définitivement. Quand 3 personnes l\'ont signalé (2 s\'il y a déjà des signes de fermeture), il disparaît de la carte. Il est toujours ouvert ? Dis-le au même endroit.'},
  {d:'2026-12-21',t:'Les fast-foods des youtubeurs',p:'Pepe Chicken, Mealy, Starsmash, Burgouzz et La Kazdalerie sont maintenant reconnus sur la carte avec leur nom, comme les grandes enseignes. Tu es devant ? Dis s\'il y a du monde.'},
  {d:'2026-12-21',t:'Les notifications',p:'Dans Paramètres > Notifications : un rappel vers 11 h 45 en semaine pour voir où c\'est calme avant d\'y aller, et une alerte quand tu deviens Gardien d\'un resto ou quand quelqu\'un te prend ta place. Sur iPhone, installe d\'abord Narabu sur ton écran d\'accueil.'},
  {d:'2026-12-18.3',t:'Classement entre potes',p:'Dans Classement, onglet Potes : envoie ton lien à tes potes, et comparez vos points du mois, de la semaine et depuis le début.'},
@@ -1820,6 +1822,8 @@ $('panel').addEventListener('click',e=>{const t=e.target;
  if(t.closest('[data-avgo]'))return avisSend();
  if(t.closest('[data-avnew]')){AV.ok=false;return avRe()}
  if(t.closest('[data-bxr]'))return boiteLoad();
+ const fx=t.closest('[data-fvx],[data-fvr]');if(fx&&!fx.disabled){const r=fx.dataset.fvx||fx.dataset.fvr,v=fx.dataset.fvx?2:3;fx.disabled=true;
+  return fvSend(r,v).then(()=>{fx.textContent=v===2?'Retiré (dans l\'heure)':'Remis (dans l\'heure)';toast(v===2?'Il disparaît de la carte dans l\'heure.':'Il revient sur la carte dans l\'heure.')}).catch(()=>{fx.disabled=false;toast('Refusé, réessaie.')})}
  const bxd=t.closest('[data-bxd]');if(bxd){if(!bxd.dataset.ok){bxd.dataset.ok='1';bxd.textContent='Confirmer la suppression';return}const[c,id]=bxd.dataset.bxd.split('/'),k=c==='avis'?'av':'pb';
   return db.collection(c).doc(id).delete().then(()=>{if(BX&&BX[k])BX[k]=BX[k].filter(x=>x.id!==id);boiteRe();toast('Supprimé.')}).catch(()=>toast('Suppression impossible, réessaie.'))}
  if(t.closest('[data-sigr]')){probOpen=true;MORE=true;navGo('carte');return setTimeout(()=>{const d=document.querySelector('#pin [data-pk]');d&&d.scrollIntoView({block:'center',behavior:'smooth'})},250)}});
@@ -1941,7 +1945,9 @@ function boiteView(){const h=pgHead('Messages reçus');if(!isMoi())return h+`<p 
  return h+`<p class="mut" style="margin:0 0 6px">Visible seulement avec ton compte ${esc(MAIL)}. <button class="lnk" data-bxr>Actualiser</button></p>`
   +`<h3>Avis (${BX.av.length})</h3>`+(BX.av.length?BX.av.map(a=>`<div class="bxc"><div class="bxh"><b>${a.n?'⭐'.repeat(a.n):'Sans note'}${a.s&&AVL[a.s]?' · '+AVL[a.s]:''}</b><span>${dFr(a.ts)}</span></div><p class="bxt">${esc(a.t||'')}</p>${a.m?`<p style="margin:0 0 6px"><a href="mailto:${esc(a.m)}?subject=${encodeURIComponent('Ton avis sur Narabu')}">Répondre à ${esc(a.m)}</a></p>`:''}<button class="chip" data-bxd="avis/${a.id}">Supprimer</button></div>`).join(''):'<p class="mut">Aucun avis pour l\'instant.</p>')
   +`<h3>Problèmes signalés (${BX.pb.length})</h3>`+(BX.pb.length?BX.pb.map(p=>{const r=p.r==='site'?null:byId[p.r],ou=p.r==='site'?'🌐 Le site':r?`🏪 ${esc(nomR(r))}${r.city?' ('+esc(r.city)+')':''}`:'🏪 '+esc(p.r),ty=(p.r==='site'?SIGS:PROBS)[p.k]||'Autre';
-   return `<div class="bxc"><div class="bxh"><b>${ou}</b><span>${dFr(p.ts)}</span></div><p class="bxt">${esc(ty)}</p><button class="chip" data-bxd="problemes/${p.id}">Supprimer</button></div>`}).join(''):'<p class="mut">Aucun problème signalé.</p>')}
+   const c=FV.n[p.r];return `<div class="bxc"><div class="bxh"><b>${ou}</b><span>${dFr(p.ts)}</span></div><p class="bxt">${esc(ty)}${p.k===1&&c?` · ${c[0]} fermé, ${c[1]} ouvert`:''}</p>${p.k===1&&p.r!=='site'&&!FV.x.has(p.r)?`<button class="chip" data-fvx="${esc(p.r)}">Retirer de la carte</button> `:''}<button class="chip" data-bxd="problemes/${p.id}">Supprimer</button></div>`}).join(''):'<p class="mut">Aucun problème signalé.</p>')
+  +`<h3>Retirés de la carte (${FV.l.length})</h3>`+(FV.l.length?FV.l.map(x=>`<div class="bxc"><div class="bxh"><b>🚪 ${esc(x[1]||x[0])}${x[2]?' ('+esc(x[2])+')':''}</b><span>${x[3]==='romain'?'par toi':'par les votes'}</span></div><button class="chip" data-fvr="${esc(x[0])}">Remettre sur la carte</button></div>`).join(''):'<p class="mut">Aucun resto retiré par les votes.</p>')
+  +'<p class="mut" style="font-size:13px">Retirer ou remettre prend effet à la prochaine mise à jour (dans l\'heure).</p>'}
 async function sendSig(k){if(!SIGS[k])return;try{if(mode==='db')await dbAdd('problemes',{r:'site',k,ts:Date.now(),u:uid||'moi'},'p')}catch(e){}
  let done={};try{done=JSON.parse(store.get('foodloc-pb')||'{}')}catch(e){}done.site=Date.now();store.set('foodloc-pb',JSON.stringify(done));toast('Merci, c\'est noté.');if(NAV==='sig')$('pin').innerHTML=sigView()}
 $('panel').addEventListener('input',e=>{if(e.target.id==='faqq')faqShow(e.target.value);if(e.target.id==='avtx'){AV.t=e.target.value;const c=$('avn');if(c)c.textContent=AV.t.length+'/500'}if(e.target.id==='avml')AV.m=e.target.value});
@@ -1972,15 +1978,28 @@ function ptsBox(){const i=NIVEAUX.findLastIndex(n=>PTS.t>=n[0]),nx=NIVEAUX[i+1];
  let h=profBtn()+`<h3>Tes points</h3><div class="pts"><b data-eggs>${PTS.t}</b> point${PTS.t>1?'s':''} · niveau <b>${NIVEAUX[i][1]}</b></div>${SHOP.x&&SHOP.x.eg2?'<span class="chefT">👨‍🍳 Chef secret</span>':''}<p class="mut" style="margin:2px 0 0;font-size:13px">${nx?`Encore ${nx[0]-PTS.t} points pour passer ${nx[1]}.`:'Niveau maximum.'} Une info = 10 points, plus si tu es sur place, avec les détails, aux heures de rush ou sur un resto oublié.</p>`;
  h+=rankBox();
  return h}
+/* ===== restos fermés : vote en bas de la fiche (data/fermes-votes.json, écrit chaque heure par le robot) =====
+   Un vote par personne et par resto. Le robot retire le resto de la carte à 3 « fermé » de plus que de « Il est ouvert ». */
+var FV={n:{},x:new Set(),l:[],s:3,i:new Set()};
+function fvSet(o){if(!o||typeof o!=='object')return;const l=Array.isArray(o.x)?o.x.filter(x=>Array.isArray(x)&&typeof x[0]==='string'):[];FV={n:o.n&&typeof o.n==='object'?o.n:{},x:new Set(l.map(x=>x[0])),l,s:o.seuil||3,i:new Set(Array.isArray(o.i)?o.i:[])}}
+const FVK='narabu-fv',fvMine=()=>{try{return JSON.parse(store.get(FVK)||'{}')||{}}catch(e){return{}}};
+async function fvSend(r,v){if(mode!=='db'||!uid||uid==='moi'||!crypto.subtle)return;const e=await hex(uid+'|fermes');await db.collection('fermes').doc(r+'_'+e).set({r,v,ts:Date.now()})}
+async function fvVote(r,v){if(!r)return;const m=fvMine();m[r.id]=v;store.set(FVK,JSON.stringify(m));try{await fvSend(r.id,v)}catch(e){}}
+const fvNeed=r=>FV.s-(FV.i.has(r.id)?1:0);
+function fvLine(r){const c=FV.n[r.id]||[0,0],f=c[0]||0,m=fvMine()[r.id],s=f>1?'s':'';
+ if(m===1)return `<p class="mut fvl">🚪 Tu l'as signalé fermé. Il disparaît de la carte quand ${fvNeed(r)} personnes l'ont signalé.${f?` Déjà ${f} signalement${s} (mis à jour chaque heure).`:''}</p>`;
+ if(!f)return '';
+ if(m===0)return `<p class="mut fvl">🚪 Signalé fermé par ${f} personne${s}. Tu as dit qu'il est ouvert, merci.</p>`;
+ return `<p class="mut fvl">🚪 Signalé fermé par ${f} personne${s}. <button class="lnk" data-fvo>Il est ouvert</button></p>`}
 /* ===== signaler un problème sur un resto ===== */
 const PROBS=[null,'Fermé définitivement','Mal placé sur la carte','Horaires faux','Info fausse ou blague','Autre problème'];let probOpen=false;
-function probBox(r){let done={};try{done=JSON.parse(store.get('foodloc-pb')||'{}')}catch(e){}
- if(done[r.id]&&Date.now()-done[r.id]<86400e3)return '<p class="mut" style="font-size:13px;margin-top:14px">Problème signalé, merci.</p>';
- return probOpen?`<div class="note" style="margin-top:14px"><b>C'est quoi le problème ?</b><div class="chips" style="margin-bottom:0">${PROBS.slice(1).map((t,i)=>`<button class="chip" data-pk="${i+1}">${t}</button>`).join('')}</div></div>`
-  :`<p style="margin:14px 0 0"><button class="lnk" data-pk="0">Signaler un problème sur ce resto</button></p>`}
+function probBox(r){let done={};try{done=JSON.parse(store.get('foodloc-pb')||'{}')}catch(e){}const fl=fvLine(r);
+ if(done[r.id]&&Date.now()-done[r.id]<86400e3)return (fl||'')+(fvMine()[r.id]===1?'':'<p class="mut" style="font-size:13px;margin-top:14px">Problème signalé, merci.</p>');
+ return fl+(probOpen?`<div class="note" style="margin-top:14px"><b>C'est quoi le problème ?</b><div class="chips" style="margin-bottom:0">${PROBS.slice(1).map((t,i)=>`<button class="chip" data-pk="${i+1}">${t}</button>`).join('')}</div></div>`
+  :`<p style="margin:14px 0 0"><button class="lnk" data-pk="0">Signaler un problème sur ce resto</button></p>`)}
 async function sendProb(k){const r=sel;if(!r)return;if(!k){probOpen=true;return renderDetail()}probOpen=false;
- try{if(mode==='db')await dbAdd('problemes',{r:r.id,k,ts:Date.now(),u:uid||'moi'},'p')}catch(e){}
- let done={};try{done=JSON.parse(store.get('foodloc-pb')||'{}')}catch(e){}done[r.id]=Date.now();store.set('foodloc-pb',JSON.stringify(done));toast('Merci, c\'est noté.');renderDetail()}
+ try{if(mode==='db')await dbAdd('problemes',{r:r.id,k,ts:Date.now(),u:uid||'moi'},'p')}catch(e){}if(k===1)await fvVote(r,1);
+ let done={};try{done=JSON.parse(store.get('foodloc-pb')||'{}')}catch(e){}done[r.id]=Date.now();store.set('foodloc-pb',JSON.stringify(done));toast(k===1?`Merci ! Il disparaît de la carte quand ${fvNeed(r)} personnes l'ont signalé fermé.`:'Merci, c\'est noté.');renderDetail()}
 /* ===== appli installable ===== */
 let deferred=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(view==='home')renderHome()});
 if(!ART&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -2080,7 +2099,7 @@ let FFI=null,BOI=null,ffBusy=0;const ffTiles=new Map(),ZK='narabu-zc';let ZC={};
 function zMake(a,tile){const [ref,lat,lon,name,c,addr,cp,city,d,oh,dr]=a,b='z'+(ZCAT[c]?c:'au'),ct=CATS[BR[b].cat];
  const r={id:'z'+ref,b,lat,lon,name,addr,cp,city,d,oh,dr,cur:0,f:[0,0,0,0,0,0,0,0,0,0,0,0],z:ZONE[d]||null,cat:BR[b].cat,st:{cur:0,src:'none'},ind:1,bk:c==='bo'?1:0,tile,row:a};
  r._oh=rsParseOH(oh)||null;r.key=' '+norm([ct.n,...ct.al,name,city,cp,c==='bo'?'boulangerie':'independant'].join(' '))+' ';return r}
-function zAdd(rows,tile){let n=0;if(!Array.isArray(rows))return 0;for(const a of rows){if(!Array.isArray(a)||typeof a[0]!=='string'||!Number.isFinite(a[1])||!Number.isFinite(a[2]))continue;const id='z'+a[0];if(byId[id])continue;const r=zMake(a,tile);byId[id]=r;R.push(r);n++}return n}
+function zAdd(rows,tile){let n=0;if(!Array.isArray(rows))return 0;for(const a of rows){if(!Array.isArray(a)||typeof a[0]!=='string'||!Number.isFinite(a[1])||!Number.isFinite(a[2]))continue;const id='z'+a[0];if(byId[id]||FV.x.has(id))continue;const r=zMake(a,tile);byId[id]=r;R.push(r);n++}return n}
 function zKeep(r){if(!r||!r.ind||!r.row)return;ZC[r.id]=[r.row,r.tile,Date.now()];const fav=new Set(FAV.map(f=>f.id));for(const k of Object.keys(ZC).sort((a,b)=>ZC[b][2]-ZC[a][2]).slice(60))if(!fav.has(k))delete ZC[k];store.set(ZK,JSON.stringify(ZC))}
 function ffGet(k){if(!ffTiles.has(k))ffTiles.set(k,fetch(k[0]==='b'?`data/bo/${k.slice(1)}.json`:`data/ff/${k}.json`).then(x=>{if(!x.ok)throw 0;return x.json()}).then(a=>zAdd(a,k)).catch(()=>0));return ffTiles.get(k)}
 async function ffLoad(){if(TAB==='rs'||!map||!(FFI||BOI)||map.getZoom()<12)return;const b=map.getBounds(),w=b.getWest()-.02,e=b.getEast()+.02,s=b.getSouth()-.02,n=b.getNorth()+.02,keys=[];
@@ -2586,10 +2605,10 @@ if(!store.get('foodloc-onboard'))modal(true);
 
 /* chargement */
 const styleP=pickStyle();
-Promise.all([load('restos.json'),load('deps-noms.json'),load('feat.json'),load('calendrier.json',1),load('appris.json',1),load('classement.json',1)]).then(async([rs,dp,ft,cal,ap,rk])=>{
- setCalendar(cal);LEARNED=ap;RANK=rk;setTimeout(bdgCheck,1500);load('ligue.json',1).then(l=>{LIG=l&&Array.isArray(l.m)?l:null;lgMine();lgCrown()});
+Promise.all([load('restos.json'),load('deps-noms.json'),load('feat.json'),load('calendrier.json',1),load('appris.json',1),load('classement.json',1),load('fermes-votes.json',1)]).then(async([rs,dp,ft,cal,ap,rk,fv])=>{
+ fvSet(fv);setCalendar(cal);LEARNED=ap;RANK=rk;setTimeout(bdgCheck,1500);load('ligue.json',1).then(l=>{LIG=l&&Array.isArray(l.m)?l:null;lgMine();lgCrown()});
  for(const [c,n] of Object.entries(dp))DEP[c]={n};
- R=rs.map(([b,lat,lon,name,addr,cp,city,d,oh,dr,ref],i)=>({id:b+ref,b,lat,lon,name,addr,cp,city,d,oh,dr,cur:0,f:ft[i]||[0,0,0,0,0,0,0,0,0,0,0,0],z:ZONE[d]||null,cat:BR[b]?BR[b].cat:null,st:{cur:0,src:'none'}})).filter(r=>BR[r.b]);
+ R=rs.map(([b,lat,lon,name,addr,cp,city,d,oh,dr,ref],i)=>({id:b+ref,b,lat,lon,name,addr,cp,city,d,oh,dr,cur:0,f:ft[i]||[0,0,0,0,0,0,0,0,0,0,0,0],z:ZONE[d]||null,cat:BR[b]?BR[b].cat:null,st:{cur:0,src:'none'}})).filter(r=>BR[r.b]&&!FV.x.has(r.id));
  const tw={},dc={};
  for(const r of R){byId[r.id]=r;const c0=dc[r.d]||(dc[r.d]=[0,0,0]);c0[0]+=r.lat;c0[1]+=r.lon;c0[2]++;r.key=' '+norm([BR[r.b].n,...BR[r.b].al,...CATS[BR[r.b].cat].al,r.name,r.city,r.cp].join(' '))+' ';
   const k=norm(r.city)+'|'+r.d;if(r.city){const t=tw[k]||(tw[k]={n:r.city,key:norm(r.city),d:r.d,la:0,lo:0,k:0,cp:new Set()});t.la+=r.lat;t.lo+=r.lon;t.k++;if(r.cp)t.cp.add(r.cp)}}
