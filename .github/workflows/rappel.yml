@@ -1,0 +1,37 @@
+# Rappel du midi : une notification vers 11 h 45, du lundi au vendredi (sauf jours fériés), pour les personnes qui l'ont activé.
+# Deux horaires car GitHub compte en heure UTC : le script ne garde que celui qui tombe entre 11 h 25 et 12 h 25 à Paris (hiver comme été).
+# Bouton « Run workflow » avec « test » coché : envoie tout de suite une notification de test aux abonnements activés depuis moins de 3 h.
+name: Rappel du midi
+on:
+  schedule:
+    - cron: '28 9 * * 1-5'
+    - cron: '28 10 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: 'Test : envoyer tout de suite aux abonnements activés depuis moins de 3 h'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: rappel
+  cancel-in-progress: false
+jobs:
+  rappel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Envoyer le rappel
+        env:
+          NARABU_PUSH: ${{ secrets.NARABU_PUSH }}
+          TEST: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test || 'false' }}
+          WEBPUSH_DIR: /tmp/wp
+        run: |
+          if [ -z "$NARABU_PUSH" ]; then echo "Pas de secret NARABU_PUSH : rien à envoyer."; exit 0; fi
+          npm install --prefix /tmp/wp --no-audit --no-fund --silent web-push@3.6.7
+          node scripts/rappel.mjs midi

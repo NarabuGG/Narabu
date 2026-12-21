@@ -54,6 +54,15 @@ jobs:
       - name: Apprendre des infos des gens, classement, ménage
         run: |
           if node scripts/apprendre.mjs; then echo ok > /tmp/apprendre; else echo echec > /tmp/apprendre; echo "Apprentissage sauté (voir le message au-dessus)"; fi
+      # alertes Gardien (« Tu es Gardien », « On t'a pris ta place ») pour les personnes qui les ont activées ; rien la nuit
+      - name: Alertes Gardien
+        env:
+          NARABU_PUSH: ${{ secrets.NARABU_PUSH }}
+          WEBPUSH_DIR: /tmp/wp
+        run: |
+          if [ -n "$NARABU_PUSH" ]; then
+            (npm install --prefix /tmp/wp --no-audit --no-fund --silent web-push@3.6.7 && node scripts/rappel.mjs gardiens) || echo "Alertes Gardien sautées"
+          fi
       - name: Calendrier officiel (la nuit, ou lancement à la main)
         if: github.event_name != 'push'
         run: |
