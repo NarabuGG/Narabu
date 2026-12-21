@@ -8,6 +8,9 @@ service cloud.firestore {
     function codeMois() {
       return hashing.sha256(request.auth.uid + '|' + string(request.time.year()) + '-' + string(request.time.month())).toHexString().lower();
     }
+    function empFermes() {
+      return hashing.sha256(request.auth.uid + '|fermes').toHexString().lower();
+    }
     function jour() {
       return string(request.time.year()) + '-' + string(request.time.month()) + '-' + string(request.time.day());
     }
@@ -101,6 +104,24 @@ service cloud.firestore {
       // Romain peut supprimer un problème traité ; le robot de ménage, ceux de plus de 60 jours
       allow delete: if estMoi() || (request.auth != null
         && resource.data.ts < request.time.toMillis() - 5184000000);
+    }
+    // votes « fermé définitivement » (en bas de la fiche d'un resto) : un document par compte et par resto,
+    // id = resto + '_' + empreinte du compte (SHA-256 de « compte|fermes », jamais le compte lui-même, impossible à relier au classement).
+    // Le robot les lit chaque heure et retire de la carte un resto signalé fermé par 3 personnes de plus que « Il est ouvert ».
+    // v : 1 fermé, 0 ouvert ; 2 (retirer) et 3 (remettre) réservés à Romain. Le ménage supprime ceux de plus de 60 jours.
+    match /fermes/{id} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && id == request.resource.data.r + '_' + empFermes()
+        && request.resource.data.keys().hasOnly(['r', 'v', 'ts'])
+        && request.resource.data.r is string && request.resource.data.r.size() > 0 && request.resource.data.r.size() < 40
+        && (request.resource.data.v in [0, 1] || (request.resource.data.v in [2, 3] && estMoi()))
+        && request.resource.data.ts is number
+        && request.resource.data.ts > request.time.toMillis() - 300000
+        && request.resource.data.ts < request.time.toMillis() + 300000;
+      allow delete: if request.auth != null
+        && (id == resource.data.r + '_' + empFermes()
+            || resource.data.ts < request.time.toMillis() - 5184000000);
     }
     // avis (menu ☰ > Donner mon avis) : note 0 à 5, sujet, message, e-mail facultatif. Personne ne peut les lire depuis le site,
     // sauf Romain (estMoi) ; le robot de ménage supprime ceux de plus de 60 jours
