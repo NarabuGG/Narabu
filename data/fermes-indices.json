@@ -1,0 +1,4 @@
+{
+ "_": "Indices de fermeture trouvés ailleurs (Uber Eats, article, rumeur sérieuse). Chaque indice compte comme un signalement « fermé » : le resto disparaît alors de la carte dès 2 personnes au lieu de 3. Il ne disparaît jamais sur un indice seul. Ajouter une ligne : \"<id du resto>\": {\"source\": \"...\", \"depuis\": \"AAAA-MM-JJ\"}.",
+ "ids": {}
+}
