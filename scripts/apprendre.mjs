@@ -402,8 +402,8 @@ async function menage() {
   if (!r.ok) { console.log('Ménage sauté : connexion anonyme refusée.'); return; }
   const jeton = (await r.json()).idToken;
   let n = 0;
-  // infos fast-food, infos de l'onglet Restaurants, problèmes signalés, avis
-  for (const col of ['reports', 'rreports', 'problemes', 'avis']) {
+  // infos fast-food, infos de l'onglet Restaurants, problèmes signalés, avis, votes « fermé »
+  for (const col of ['reports', 'rreports', 'problemes', 'avis', 'fermes']) {
     let vieilles = [];
     try { vieilles = await chercher([['LESS_THAN', maintenant - GARDE]], 300, jeton, col); } catch (e) { console.log(`Ménage ${col} : ${e.message}`); continue; }
     for (const v of vieilles) { const d = await fetch(`${BASE}/v1/${v._nom}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + jeton } }); if (d.ok) n++; }
