@@ -315,3 +315,31 @@ test('notifications : abonnement chiffré, propriétaire seulement, ménage apr�
   await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'push/vieux'), ab({ ts: Date.now() - 91 * 86400e3 })); });
   await assertSucceeds(deleteDoc(doc(anonyme('robot'), 'push/vieux')));
 });
+
+// votes « fermé » : un par compte et par resto (id = resto + '_' + empreinte du compte), lisibles par tous, v 2 et 3 réservés à Romain
+const emp = uid => crypto.createHash('sha256').update(uid + '|fermes').digest('hex');
+test('votes fermé : un document par compte et par resto, sans le compte en clair, Romain seul peut retirer ou remettre', async () => {
+  const vote = (r, v, x = {}) => ({ r, v, ts: Date.now(), ...x });
+  const id = (r, u) => 'fermes/' + r + '_' + emp(u);
+  await assertSucceeds(setDoc(doc(anonyme('f1'), id('oloc_A', 'f1')), vote('oloc_A', 1)));
+  await assertSucceeds(setDoc(doc(anonyme('f1'), id('oloc_A', 'f1')), vote('oloc_A', 0)));
+  await assertSucceeds(setDoc(doc(anonyme('f2'), id('zn123', 'f2')), vote('zn123', 1)));
+  await assertFails(setDoc(doc(anonyme('f1'), 'fermes/oloc_A_f1'), vote('oloc_A', 1)));
+  await assertFails(setDoc(doc(anonyme('f2'), id('oloc_A', 'f1')), vote('oloc_A', 1)));
+  await assertFails(setDoc(doc(anonyme('f2'), id('oloc_B', 'f2')), vote('oloc_A', 1)));
+  await assertFails(setDoc(doc(personne(), id('oloc_A', 'x')), vote('oloc_A', 1)));
+  await assertFails(setDoc(doc(anonyme('f3'), id('oloc_A', 'f3')), vote('oloc_A', 2)));
+  await assertFails(setDoc(doc(anonyme('f3'), id('oloc_A', 'f3')), vote('oloc_A', 3)));
+  await assertFails(setDoc(doc(anonyme('f3'), id('oloc_A', 'f3')), vote('oloc_A', 5)));
+  await assertFails(setDoc(doc(anonyme('f3'), id('oloc_A', 'f3')), vote('oloc_A', 1, { ts: Date.now() - 3600e3 })));
+  await assertFails(setDoc(doc(anonyme('f3'), id('oloc_A', 'f3')), vote('oloc_A', 1, { u: 'x' })));
+  await assertFails(setDoc(doc(anonyme('f3'), id('a'.repeat(40), 'f3')), vote('a'.repeat(40), 1)));
+  await assertSucceeds(setDoc(doc(romain(), id('oloc_A', 'romain')), vote('oloc_A', 2)));
+  await assertSucceeds(setDoc(doc(romain(), id('oloc_A', 'romain')), vote('oloc_A', 3)));
+  await assertFails(setDoc(doc(romain(false), id('oloc_A', 'romain-nv')), vote('oloc_A', 2)));
+  await assertSucceeds(getDocs(collection(personne(), 'fermes')));
+  await assertFails(deleteDoc(doc(anonyme('f2'), id('oloc_A', 'f1'))));
+  await assertSucceeds(deleteDoc(doc(anonyme('f1'), id('oloc_A', 'f1'))));
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'fermes/zvieux_x'), vote('zvieux', 1, { ts: Date.now() - 61 * 86400e3 })); });
+  await assertSucceeds(deleteDoc(doc(anonyme('robot'), 'fermes/zvieux_x')));
+});
