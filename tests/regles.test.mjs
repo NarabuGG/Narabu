@@ -297,3 +297,21 @@ test('comptes : le choix de localisation (geo) accepte 0 ou 1, rien d\'autre', a
   await assertFails(setDoc(doc(compte('g1'), 'users/g1'), { ...base, geo: 5 }));
   await assertFails(setDoc(doc(compte('g2'), 'users/g1'), { ...base, geo: 1 }));
 });
+
+// notifications : abonnement chiffré, écrit et supprimé par son propriétaire, supprimable par le robot après 90 jours sans mise à jour
+test('notifications : abonnement chiffré, propriétaire seulement, ménage après 90 jours', async () => {
+  const ab = (x = {}) => ({ c: '1.AbC_d-e.f.g', ts: Date.now(), ...x });
+  await assertSucceeds(setDoc(doc(anonyme('p1'), 'push/p1'), ab()));
+  await assertFails(setDoc(doc(anonyme('p2'), 'push/p1'), ab()));
+  await assertFails(setDoc(doc(personne(), 'push/p1'), ab()));
+  await assertFails(setDoc(doc(anonyme('p1'), 'push/p1'), ab({ e: 'https://exemple.fr' })));
+  await assertFails(setDoc(doc(anonyme('p1'), 'push/p1'), ab({ c: '{"endpoint":"https://exemple.fr"}' })));
+  await assertFails(setDoc(doc(anonyme('p1'), 'push/p1'), ab({ c: '1.' + 'a'.repeat(4000) })));
+  await assertSucceeds(getDoc(doc(anonyme('robot'), 'push/p1')));
+  await assertSucceeds(getDocs(collection(anonyme('robot'), 'push')));
+  await assertFails(getDoc(doc(personne(), 'push/p1')));
+  await assertFails(deleteDoc(doc(anonyme('robot'), 'push/p1')));
+  await assertSucceeds(deleteDoc(doc(anonyme('p1'), 'push/p1')));
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'push/vieux'), ab({ ts: Date.now() - 91 * 86400e3 })); });
+  await assertSucceeds(deleteDoc(doc(anonyme('robot'), 'push/vieux')));
+});
