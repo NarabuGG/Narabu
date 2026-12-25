@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Pages par ville pour Google : villes/<ville>.html (villes d'au moins 3 fast-foods), villes/index.html et sitemap.xml.
 Lancé chaque semaine après scripts/restos.py (voir .github/workflows/restos.yml). Ne lit que data/restos.json et data/deps-noms.json.
-Chaque page : la liste des fast-foods de la ville avec leur adresse, un lien direct vers chacun sur la carte,
-un lien vers la carte centrée sur la ville (#c-lat,lon,zoom), les autres villes du département,
-et des données structurées (FastFoodRestaurant, fil d'Ariane). Aucune note ni avis inventé.
+Chaque page : quand il y a le moins de monde (estimation du modèle de la carte, scripts/heures.mjs), les fast-foods de la ville
+avec adresse et horaires, un lien direct vers chacun sur la carte, un lien vers la carte centrée sur la ville (#c-lat,lon,zoom),
+ceux qui ferment tard ou ont un drive, les villes proches, et des données structurées. Aucune note ni avis inventé.
+sitemap.xml : la date (lastmod) d'une page ne change que si son contenu a changé.
 """
-import json, os, re, unicodedata, html, collections, math
+import json, os, re, unicodedata, html, collections, math, subprocess, datetime
 
 RAC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://narabu.fr/'
@@ -25,6 +26,121 @@ def slug(s):
     s = unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode().lower()
     return re.sub(r'[^a-z0-9]+', '-', s).strip('-') or 'ville'
 
+# nom court, comme les gens l'écrivent dans Google
+COURT = {'m': 'McDo'}
+court = lambda b: COURT.get(b, BR[b])
+JN = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
+JF = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim']
+
+def horaires(oh):
+    """« Mo-We,Su 09:30-23:30; Th-Sa 09:30-24:00 » -> [(jours, [(début, fin) en minutes])], ou None si ce n'est pas sûr."""
+    oh = (oh or '').strip()
+    if oh == '24/7': return [(list(range(7)), [(0, 1440)])]
+    out, vus = [], set()
+    for bloc in [x.strip() for x in oh.split(';') if x.strip()]:
+        m = re.fullmatch(r'([A-Za-z,\- ]+?) (\d\d:\d\d-\d\d:\d\d(?:, ?\d\d:\d\d-\d\d:\d\d)*|off|closed)', bloc)
+        if not m: return None
+        js = []
+        for x in m[1].replace(' ', '').split(','):
+            ab = x.split('-')
+            if len(ab) > 2 or any(a not in JN for a in ab): return None
+            i, k = JN.index(ab[0]), JN.index(ab[-1])
+            js += list(range(i, k + 1)) if i <= k else list(range(i, 7)) + list(range(0, k + 1))
+        if vus & set(js): return None
+        vus |= set(js)
+        if m[2] in ('off', 'closed'): continue
+        pl = []
+        for x in re.split(r', ?', m[2]):
+            a, b = [int(v[:2]) * 60 + int(v[3:]) for v in x.split('-')]
+            if b <= a: b += 1440
+            pl.append((a, b))
+        out.append((sorted(set(js)), pl))
+    if not out: return None
+    # par jour, puis la fin de nuit (« 0h à 2h » le samedi) rattachée au soir d'avant (« vendredi 8h à 2h »)
+    sem = {j: [(0, 1440)] if any(a <= 1 and b >= 1439 for a, b in pl) else list(pl) for js, pl in out for j in js}
+    for j in list(sem):
+        v = (j - 1) % 7
+        nuit = [x for x in sem[j] if x[0] <= 1 and x[1] <= 420]
+        if not nuit or v not in sem or sem[v] == [(0, 1440)] : continue
+        k = next((i for i, (a, b) in enumerate(sem[v]) if b in (1439, 1440)), None)
+        if k is None: continue
+        sem[v][k] = (sem[v][k][0], 1440 + nuit[0][1]); sem[j].remove(nuit[0])
+    grp = {}
+    for j in sorted(sem):
+        if sem[j]: grp.setdefault(tuple(sorted(sem[j])), []).append(j)
+    return [(js, list(pl)) for pl, js in sorted(grp.items(), key=lambda x: x[1][0])]
+
+def hm(m):
+    m %= 1440
+    return f"{m // 60}h{m % 60:02d}" if m % 60 else f"{m // 60}h"
+
+def jours_fr(js):
+    if len(js) == 7: return 'tous les jours'
+    grp, i = [], 0
+    while i < len(js):
+        k = i
+        while k + 1 < len(js) and js[k + 1] == js[k] + 1: k += 1
+        grp.append(JF[js[i]] if k == i else f"{JF[js[i]]} et {JF[js[k]]}" if k == i + 1 else f"{JF[js[i]]} à {JF[js[k]]}")
+        i = k + 1
+    return ', '.join(grp)
+
+def horaires_fr(h):
+    if not h: return ''
+    if h == [(list(range(7)), [(0, 1440)])]: return '24h/24, 7j/7'
+    return ' ; '.join(f"{jours_fr(js)} " + ('24h/24' if pl == [(0, 1440)] else ' et '.join(f"{hm(a)} à {hm(b)}" for a, b in pl)) for js, pl in h)
+
+def ouvert(h, j, minute):
+    """ouvert ce jour-là à cette minute ? (horaires inconnus : on compte le resto)"""
+    if not h: return True
+    return any(j in js and any(a <= minute < b for a, b in pl) for js, pl in h)
+
+def tard(h):
+    """dernière fermeture de la semaine après minuit ou plus tard, ou ouvert jour et nuit"""
+    if not h: return None
+    f = max(b for _, pl in h for _, b in pl)
+    if any(a == 0 and b == 1440 for _, pl in h for a, b in pl): return 9999
+    return f if f >= 1440 else None
+
+def a_(v):
+    """« à Rennes », « au Mans », « aux Ulis »"""
+    return 'au ' + v[3:] if v.startswith('Le ') else 'aux ' + v[4:] if v.startswith('Les ') else 'à ' + v
+def de_(v):
+    if v.startswith('Le '): return 'du ' + v[3:]
+    if v.startswith('Les '): return 'des ' + v[4:]
+    return ("d'" if slug(v)[0] in 'aeiou' else 'de ') + v
+
+def adresse(r):
+    """évite « 35000 Rennes, 35000 Rennes » quand l'adresse contient déjà le code postal"""
+    if r['adr'] and r['cp'] and r['cp'] in r['adr']: return r['adr']
+    return (r['adr'] + ', ' if r['adr'] else '') + f"{r['cp']} {r['ville']}".strip()
+
+def liste(l): return l[0] if len(l) == 1 else ', '.join(l[:-1]) + ' et ' + l[-1]
+
+def km(a, b):
+    x = math.radians(b[1] - a[1]) * math.cos(math.radians((a[0] + b[0]) / 2)); y = math.radians(b[0] - a[0])
+    return 6371 * math.hypot(x, y)
+
+def heures():
+    """affluence estimée par resto (scripts/heures.mjs). Si Node manque, les pages sortent sans ce tableau."""
+    try: return json.loads(subprocess.run(['node', os.path.join(RAC, 'scripts/heures.mjs')], capture_output=True, check=True, timeout=120).stdout)
+    except Exception as x: print('Heures estimées sautées :', x); return None
+
+JOURS4 = [('Mardi', 1), ('Vendredi', 4), ('Samedi', 5), ('Dimanche', 6)]
+NIV = [('c1', 'Calme'), ('c2', 'Du monde'), ('c3', 'Blindé')]
+niv = lambda v: 0 if v < .42 else 1 if v < .82 else 2      # mêmes seuils que la carte (lvOf)
+
+def tableau(l, H):
+    """moyenne des restos ouverts de la ville, 4 jours x 12 heures (None si moins de la moitié des restos sont ouverts)"""
+    if not H: return None
+    t = []
+    for k, (_, j) in enumerate(JOURS4):
+        ligne = []
+        for h in range(12):
+            v = [H[r['i']][k][h] for r in l if ouvert(r['h'], j, (11 + h) * 60 + 30)]
+            ligne.append(sum(v) / len(v) if len(v) * 2 >= len(l) and v else None)
+        t.append(ligne)
+    return t
+
 def pluriel(n, mot): return f"{n} {mot}{'s' if n > 1 else ''}"
 
 def lire():
@@ -32,16 +148,25 @@ def lire():
     deps = json.load(open(os.path.join(RAC, 'data/deps-noms.json'), encoding='utf-8'))
     # même ville écrite de plusieurs façons (« Nimes » / « Nîmes », « Clermont Ferrand » / « Clermont-Ferrand ») : une seule page
     vus, grp, ortho = set(), collections.defaultdict(list), collections.defaultdict(collections.Counter)
-    for b, lat, lon, nom, adr, cp, ville, d, oh, dr, ref in rs:
+    try: fermes = set(json.load(open(os.path.join(RAC, 'data/fermes-votes.json'), encoding='utf-8')).get('x', []))
+    except Exception: fermes = set()
+    for i, (b, lat, lon, nom, adr, cp, ville, d, oh, dr, ref) in enumerate(rs):
         rid = b + ref
-        if rid in vus or b not in BR or not (ville or '').strip(): continue
+        if rid in vus or b not in BR or not (ville or '').strip() or rid in fermes or '(fermé' in nom.lower(): continue
         vus.add(rid); ville = ville.strip()
         ortho[(slug(ville), d)][ville] += 1
-        grp[(slug(ville), d)].append({'id': rid, 'b': b, 'lat': lat, 'lon': lon, 'nom': nom, 'adr': adr or '', 'cp': cp or '', 'd': d})
+        grp[(slug(ville), d)].append({'id': rid, 'b': b, 'lat': lat, 'lon': lon, 'nom': nom, 'adr': adr or '', 'cp': cp or '', 'd': d, 'i': i, 'dr': dr, 'oh': oh or '', 'h': horaires(oh)})
+    # même ville rangée dans deux départements voisins par erreur (Vélizy en 78 et 92) : on réunit si c'est à moins de 12 km
+    mil = lambda l: (sum(r['lat'] for r in l) / len(l), sum(r['lon'] for r in l) / len(l))
+    for k in sorted(grp, key=lambda k: len(grp[k])):
+        for g in sorted((g for g in grp if g[0] == k[0] and g != k and len(grp[g]) >= len(grp[k])), key=lambda g: -len(grp[g])):
+            if km(mil(grp[k]), mil(grp[g])) < 12:
+                grp[g] += grp.pop(k); ortho[g].update(ortho[k]); break
     villes = {}
     for k, l in grp.items():
         # on garde l'orthographe avec accents et tirets, sinon la plus fréquente
         nom = max(ortho[k], key=lambda v: (sum(ord(ch) > 127 for ch in v) + v.count('-'), ortho[k][v]))
+        nom = re.sub(r"-(En|De|Du|Des|La|Le|Les|Sur|Sous|Lès|Et|Aux|Au)(?=-)", lambda m: m[0].lower(), nom)
         for r in l: r['ville'] = nom
         villes[(nom, k[1])] = l
     return villes, deps
@@ -60,8 +185,16 @@ h1{font-size:clamp(30px,7vw,44px);font-weight:900;letter-spacing:-.8px;line-heig
 h2{font-size:22px;font-weight:800;margin:34px 0 10px}
 ul.l{list-style:none;padding:0;margin:0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
 ul.l li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid var(--line);background:var(--card)}ul.l li:first-child{border-top:0}
-ul.l b{display:block}ul.l small{color:var(--mut);font-size:14px}
-ul.l a{flex:none;font-weight:700;color:var(--o2);min-height:44px;display:flex;align-items:center}
+ul.l b{display:block}ul.l small{display:block;color:var(--mut);font-size:14px}
+ul.l a{flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;text-decoration:none}
+ul.l a:hover b{text-decoration:underline}ul.l .go{flex:none;font-weight:700;color:var(--o2)}
+.qd{position:relative;margin:0 0 8px;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:10px}
+.qd table{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed;font-size:13px;text-align:center}.qd th:first-child{width:72px}
+@media (max-width:560px){.qd{padding:8px 6px}.qd table{border-spacing:2px;font-size:11px}.qd th{padding:2px 0}.qd th:first-child{width:56px}.qd th[scope=row]{font-size:12px}}
+.qd th{font-weight:700;color:var(--mut);padding:2px}.qd th[scope=row]{text-align:left;color:var(--ink);padding-right:6px}
+.qd td{height:30px;border-radius:7px;color:#fff;font-weight:800;font-size:12px}.c1{background:#1e9e5a}.c2{background:#ef8a17}.c3{background:#d93025}.c0{background:var(--line)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pt{color:var(--mut);font-size:14px;margin:6px 0 0}h3{font-size:18px;font-weight:800;margin:20px 0 4px}h3+p{margin:0}
 .villes{display:flex;flex-wrap:wrap;gap:8px}.villes a{border:1px solid var(--line);border-radius:18px;padding:8px 14px;text-decoration:none;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
 footer{margin-top:48px;border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);font-size:14px}footer span{display:block;margin:4px 0}
 a:focus-visible{outline:3px solid var(--o);outline-offset:2px}"""
@@ -98,69 +231,137 @@ def page(titre, desc, canon, corps, ld, racine='../'):
 </html>
 """
 
+def plage(l):
+    """[14, 15, 16] -> « entre 14h et 17h »"""
+    return f"entre {l[0]}h et {l[-1] + 1}h"
+
+# les sandwicheries et sushis marqués « 24/7 » sont souvent des erreurs de la source : pas dans la liste « ferment tard »
+TARD = {'bu', 'po', 'ta', 'kb'}
+
+def reponses(ville, l, T):
+    o = {'calme': '', 'tard': '', 'drive': ''}
+    if T:
+        # creux de l'après-midi en semaine : les heures les plus calmes entre 13h et 18h, autour du minimum
+        def creux(li):
+            v = [(li[h - 11], h) for h in range(13, 19) if li[h - 11] is not None]
+            if not v: return None
+            m, h0 = min(v); g = d = h0; d0 = dict((h, x) for x, h in v)
+            while g - 1 in d0 and d0[g - 1] <= m + .1: g -= 1
+            while d + 1 in d0 and d0[d + 1] <= m + .1: d += 1
+            return list(range(g, d + 1))
+        cs, cw = creux(T[0]), creux(T[2])
+        pic = [(v, k, 11 + h) for k in range(4) for h, v in enumerate(T[k]) if v is not None]
+        if cs and pic:
+            o['calme'] = f"En semaine, c'est le plus calme {plage(cs)}."
+            if cw: o['calme'] += f" Le samedi, vise plutôt {plage(cw)}." if cw != cs else " Le samedi aussi."
+            v, k, h = max(pic)
+            pire = ['le mardi', 'le vendredi', 'le samedi', 'le dimanche'][k]
+            o['calme'] += f" Le moment le plus chargé est en général {pire} {'midi' if h in (11, 12, 13) else 'soir' if h >= 18 else 'après-midi'}, vers {h}h30."
+    ft = sorted(((tard(r['h']), r) for r in l if CAT.get(r['b']) in TARD and tard(r['h'])), key=lambda x: (-x[0], ORDRE.index(x[1]['b']), x[1]['nom']))
+    if ft:
+        o['tard'] = 'D\'après leurs horaires : ' + liste([f"{court(r['b'])} {r['nom']} ({'ouvert 24h/24 certains jours' if f == 9999 and horaires_fr(r['h']) != '24h/24, 7j/7' else 'ouvert 24h/24' if f == 9999 else 'jusqu’à minuit' if f == 1440 else 'jusqu’à ' + hm(f)})" for f, r in ft[:5]]) + '.'
+        if any(len(r['h']) > 1 for _, r in ft[:5]): o['tard'] += ' Pour certains, seulement quelques soirs : vérifie le jour dans la liste au-dessus.'
+    dr = [r for r in l if r['dr']]
+    if dr:
+        o['drive'] = f"{pluriel(len(dr), 'fast-food')} avec drive : " + liste([f"{court(r['b'])} {r['nom']}" for r in dr[:8]]) + ('.' if len(dr) <= 8 else f", et {len(dr) - 8} autres.")
+        if len(dr) > 8: o['drive'] = f"{len(dr)} fast-foods avec drive, dont " + liste([f"{court(r['b'])} {r['nom']}" for r in dr[:8]]) + '.'
+    return o
+
+def ecrire(f, txt):
+    """écrit la page ; renvoie True si son contenu a changé"""
+    try: avant = open(f, encoding='utf-8').read()
+    except FileNotFoundError: avant = None
+    if avant == txt: return False
+    open(f, 'w', encoding='utf-8').write(txt); return True
+
 def main():
     villes, deps = lire()
+    H = heures()
     gardees = {k: v for k, v in villes.items() if len(v) >= MIN}
+    centre = {k: (sum(r['lat'] for r in v) / len(v), sum(r['lon'] for r in v) / len(v)) for k, v in gardees.items()}
+    try: dates = dict(re.findall(r'<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>', open(os.path.join(RAC, 'sitemap.xml'), encoding='utf-8').read()))
+    except FileNotFoundError: dates = {}
+    jour = datetime.date.today().isoformat()
     nsl = collections.Counter(slug(k[0]) for k in gardees)
     sl = {k: slug(k[0]) + ('-' + k[1].lower() if nsl[slug(k[0])] > 1 else '') for k in gardees}
     pardep = collections.defaultdict(list)
     for k in gardees: pardep[k[1]].append(k)
     os.makedirs(os.path.join(RAC, 'villes'), exist_ok=True)
+    garder = {x + '.html' for x in sl.values()} | {'index.html'}
     for f in os.listdir(os.path.join(RAC, 'villes')):
-        if f.endswith('.html'): os.remove(os.path.join(RAC, 'villes', f))
+        if f.endswith('.html') and f not in garder: os.remove(os.path.join(RAC, 'villes', f))
     for k, l in gardees.items():
         ville, d = k
         dn = deps.get(d, d)
         l.sort(key=lambda r: (ORDRE.index(r['b']), r['nom']))
         c = collections.Counter(r['b'] for r in l)
-        compte = ', '.join(f"{c[b]} {BR[b]}" for b in sorted(c, key=lambda b: (-c[b], ORDRE.index(b))))
+        co = [f"{c[b]} {BR[b]}" for b in sorted(c, key=lambda b: (-c[b], ORDRE.index(b)))]
+        compte = ', '.join(co) if len(co) <= 8 else ', '.join(co[:7]) + f" et {len(co) - 7} autres enseignes"
         lat = sum(r['lat'] for r in l) / len(l); lon = sum(r['lon'] for r in l) / len(l)
         eten = max(max(abs(r['lat'] - lat) for r in l), max(abs(r['lon'] - lon) for r in l) * .7)
         z = 14 if eten < .01 else 13 if eten < .03 else 12 if eten < .07 else 11
         url = f"{SITE}villes/{sl[k]}.html"
-        titre = f"Fast-food à {ville} : y a la queue ? McDo, KFC, Burger King… · Narabu" if len(l) > 1 else f"Fast-food à {ville} · Narabu"
-        marques = ', '.join(BR[b] for b in sorted(c, key=lambda b: -c[b])[:3])
-        desc = f"Y a du monde au fast-food à {ville} ({dn}) ? {pluriel(len(l), 'resto')} ({marques}…) : regarde l'affluence avant d'y aller, avec les infos des gens sur place."
-        corps = [f'<nav class="fil" aria-label="Fil d\'Ariane"><a href="../">Narabu</a> › <a href="./">Villes</a> › {e(ville)}</nav>',
-                 f'<h1>Fast-foods à {e(ville)}</h1>',
-                 f'<p class="chapo">{pluriel(len(l), "fast-food")} à {e(ville)} ({e(dn)}) : {e(compte)}. Avant d\'y aller, regarde sur la carte s\'il y a du monde. Les couleurs viennent des infos données par les gens sur place ces 90 dernières minutes, sinon d\'une estimation selon l\'heure et le jour.</p>',
-                 '<p class="leg"><span><i style="background:#1e9e5a"></i>Calme</span><span><i style="background:#e07b0a"></i>Du monde</span><span><i style="background:#d93025"></i>Blindé</span></p>',
-                 f'<p><a class="cta" href="../carte.html#c-{lat:.5f},{lon:.5f},{z}">Voir l\'affluence à {e(ville)}</a></p>']
+        mq = sorted(c, key=lambda b: (-c[b], ORDRE.index(b)))
+        titre = f"Fast-food {a_(ville)} : affluence {', '.join(court(b) for b in mq[:3])}"
+        if len(titre) > 60: titre = f"Fast-food {a_(ville)} : affluence {', '.join(court(b) for b in mq[:2])}"
+        if len(titre) <= 51: titre += ' | Narabu'
+        T = tableau(l, H)
+        rep = reponses(ville, l, T)
+        desc = f"Y a la queue au fast-food {a_(ville)} ? {pluriel(len(l), 'resto')} ({', '.join(court(b) for b in mq[:3])}) : heures calmes, horaires et affluence avant d'y aller. Gratuit."
+        corps = [f'<nav class="fil" aria-label="Fil d\'Ariane"><a href="../">Narabu</a> › <a href="./">Fast-foods par ville</a> › {e(ville)}</nav>',
+                 f'<h1>Fast-food {e(a_(ville))} : y a la queue ?</h1>',
+                 f'<p class="chapo">{pluriel(len(l), "fast-food")} {e(a_(ville))}{"" if dn == ville else f" ({e(dn)})"} : {e(compte)}. Regarde sur la carte s\'il y a du monde avant d\'y aller.</p>',
+                 f'<p><a class="cta" href="../carte.html#c-{lat:.5f},{lon:.5f},{z}">Voir l\'affluence {e(a_(ville))}</a></p>']
+        if T:
+            corps.append(f'<h2>Quand y a-t-il le moins de monde au fast-food {e(a_(ville))} ?</h2><p>{e(rep["calme"])}</p>')
+            corps.append('<div class="qd"><table aria-label="Affluence estimée par jour et par heure"><tr><th scope="col"><span class="sr">Jour</span></th>' + ''.join(f'<th scope="col">{11 + h}h</th>' for h in range(12)) + '</tr>'
+                + ''.join(f'<tr><th scope="row">{j}</th>' + ''.join('<td class="c0"><span class="sr">Souvent fermé</span></td>' if v is None else f'<td class="{NIV[niv(v)][0]}"><span class="sr">{NIV[niv(v)][1]}</span></td>' for v in T[k]) + '</tr>' for k, (j, _) in enumerate(JOURS4)) + '</table></div>')
+            corps.append('<p class="leg"><span><i class="c1"></i>Calme</span><span><i class="c2"></i>Du monde</span><span><i class="c3"></i>Blindé</span></p>')
+            corps.append('<p class="pt">C\'est une estimation pour une semaine normale, hors vacances, selon l\'heure, le jour et le quartier. Sur la carte, elle est corrigée par les infos des gens sur place.</p>')
+        corps.append(f'<h2>Tous les fast-foods {e(a_(ville))}</h2>')
         for b in ORDRE:
             lb = [r for r in l if r['b'] == b]
             if not lb: continue
-            corps.append(f'<h2>{e(BR[b])} ({len(lb)})</h2><ul class="l">')
+            corps.append(f'<h3>{e(BR[b])} {e(a_(ville))} ({len(lb)})</h3><ul class="l">')
             for r in lb:
-                corps.append(f'<li><span><b>{e(BR[b])} {e(r["nom"])}</b><small>{e(r["adr"])}{", " if r["adr"] else ""}{e(r["cp"])} {e(r["ville"])}</small></span><a href="../carte.html#r-{e(r["id"])}" aria-label="Voir l\'affluence au {e(BR[b])} {e(r["nom"])}">Affluence</a></li>')
+                hf = horaires_fr(r['h'])
+                corps.append(f'<li><a href="../carte.html#r-{e(r["id"])}"><span><b>{e(BR[b])} {e(r["nom"])}</b><small>{e(adresse(r))}</small>'
+                             + (f'<small>{e(hf[0].upper() + hf[1:])}</small>' if hf else '') + '</span><span class="go">Affluence</span></a></li>')
             corps.append('</ul>')
-        autres = sorted((x for x in pardep[d] if x != k), key=lambda x: -len(gardees[x]))[:16]
-        if autres:
-            corps.append(f'<h2>Autres villes : {e(dn)}</h2><p class="villes">' + ''.join(f'<a href="{sl[x]}.html">{e(x[0])}</a>' for x in sorted(autres)) + '</p>')
+        if rep['tard']: corps.append(f'<h2>Quels fast-foods ferment tard {e(a_(ville))} ?</h2><p>{e(rep["tard"])}</p>')
+        if rep['drive']: corps.append(f'<h2>Quels fast-foods ont un drive {e(a_(ville))} ?</h2><p>{e(rep["drive"])}</p>')
+        corps.append(f'<h2>Comment savoir s\'il y a la queue maintenant ?</h2><p>Ouvre la <a href="../carte.html#c-{lat:.5f},{lon:.5f},{z}">carte de l\'affluence {e(a_(ville))}</a> : vert, c\'est calme ; orange, il y a du monde ; rouge, c\'est blindé. Une épingle pleine veut dire que quelqu\'un sur place vient de donner l\'info, il y a moins de 90 minutes. Une épingle pâle est une estimation.</p>')
+        # les villes les plus proches, dans tous les départements
+        proches = sorted((x for x in gardees if x != k), key=lambda x: km(centre[k], centre[x]))[:12]
+        proches = [x for x in proches if km(centre[k], centre[x]) <= 90]
+        if proches:
+            corps.append(f'<h2>Fast-foods près {e(de_(ville))}</h2><p class="villes">' + ''.join(f'<a href="{sl[x]}.html">Fast-food {e(a_(x[0]))}</a>' for x in proches) + '</p>')
         ld = {'@context': 'https://schema.org', '@graph': [
             {'@type': 'BreadcrumbList', 'itemListElement': [
                 {'@type': 'ListItem', 'position': 1, 'name': 'Narabu', 'item': SITE},
                 {'@type': 'ListItem', 'position': 2, 'name': 'Villes', 'item': SITE + 'villes/'},
                 {'@type': 'ListItem', 'position': 3, 'name': ville, 'item': url}]},
-            {'@type': 'ItemList', 'name': f'Fast-foods à {ville}', 'numberOfItems': len(l), 'itemListElement': [
+            {'@type': 'ItemList', 'name': f'Fast-foods {a_(ville)}', 'numberOfItems': len(l), 'itemListElement': [
                 {'@type': 'ListItem', 'position': i + 1, 'item': {
                     '@type': SCHEMA.get(CAT.get(r['b']), 'FastFoodRestaurant'), 'name': f"{BR[r['b']]} {r['nom']}", 'brand': {'@type': 'Brand', 'name': BR[r['b']]},
                     'address': {'@type': 'PostalAddress', 'streetAddress': r['adr'], 'postalCode': r['cp'], 'addressLocality': r['ville'], 'addressCountry': 'FR'},
                     'geo': {'@type': 'GeoCoordinates', 'latitude': r['lat'], 'longitude': r['lon']},
+                    **({'openingHours': [x.strip() for x in r['oh'].split(';') if x.strip()]} if r['h'] and r['oh'] != '24/7' else {}),
                     'url': f"{SITE}carte.html#r-{r['id']}"}} for i, r in enumerate(l)]}]}
-        open(os.path.join(RAC, 'villes', sl[k] + '.html'), 'w', encoding='utf-8').write(page(titre, desc, url, '\n'.join(corps), ld))
+        if ecrire(os.path.join(RAC, 'villes', sl[k] + '.html'), page(titre, desc, url, '\n'.join(corps), ld)) or url not in dates: dates[url] = jour
     # page des villes, par département
-    corps = ['<nav class="fil" aria-label="Fil d\'Ariane"><a href="../">Narabu</a> › Villes</nav>', '<h1>Fast-foods par ville</h1>',
+    corps = ['<nav class="fil" aria-label="Fil d\'Ariane"><a href="../">Narabu</a> › Villes</nav>', '<h1>Affluence des fast-foods par ville</h1>',
              f'<p class="chapo">Les {len(gardees)} villes de France qui ont au moins {MIN} fast-foods suivis par Narabu. Choisis la tienne pour voir s\'il y a du monde avant d\'y aller.</p>']
     for d in sorted(pardep, key=lambda d: deps.get(d, d)):
         corps.append(f'<h2>{e(deps.get(d, d))}</h2><p class="villes">' + ''.join(f'<a href="{sl[x]}.html">{e(x[0])}</a>' for x in sorted(pardep[d])) + '</p>')
     ld = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
         {'@type': 'ListItem', 'position': 1, 'name': 'Narabu', 'item': SITE}, {'@type': 'ListItem', 'position': 2, 'name': 'Villes', 'item': SITE + 'villes/'}]}
-    open(os.path.join(RAC, 'villes', 'index.html'), 'w', encoding='utf-8').write(
-        page('Fast-foods par ville : y a la queue ? · Narabu', f"Affluence dans les fast-foods de {len(gardees)} villes de France : McDo, KFC, Burger King, O'Tacos… Choisis ta ville.", SITE + 'villes/', '\n'.join(corps), ld))
+    if ecrire(os.path.join(RAC, 'villes', 'index.html'),
+        page('Affluence des fast-foods par ville : McDo, KFC… | Narabu', f"Affluence dans les fast-foods de {len(gardees)} villes de France : McDo, KFC, Burger King, O'Tacos… Choisis ta ville et vois s'il y a la queue.", SITE + 'villes/', '\n'.join(corps), ld)) or SITE + 'villes/' not in dates: dates[SITE + 'villes/'] = jour
     # plan du site
     urls = [SITE, SITE + 'carte.html', SITE + 'villes/'] + [f"{SITE}villes/{sl[k]}.html" for k in sorted(gardees, key=lambda k: sl[k])] + [SITE + 'mentions.html']
     open(os.path.join(RAC, 'sitemap.xml'), 'w', encoding='utf-8').write(
-        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc>' + (f'<lastmod>{dates[u]}</lastmod>' if u in dates else '') + '</url>\n' for u in urls) + '</urlset>\n')
     print(f'{len(gardees)} pages de villes, sitemap de {len(urls)} adresses.')
 
 main()
