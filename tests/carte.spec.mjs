@@ -74,6 +74,10 @@ test('l\'accueil s\'ouvre et mène à la carte', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('h1')).toContainText('Y a la queue');
   await expect(page.locator('a.btn.big[href="carte.html"]')).toBeVisible();
+  // les liens vers les villes doivent tous exister (Google les suit)
+  const liens = await page.locator('#villes .vil a').evaluateAll(l => l.map(a => a.href));
+  expect(liens.length).toBeGreaterThan(20);
+  for (const u of liens) expect((await page.request.get(u)).status(), u).toBe(200);
   expect(err).toEqual([]);
 });
 
