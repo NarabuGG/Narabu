@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Narabu · Y a la queue ou pas ?</title>
-<meta name="description" content="Narabu montre s'il y a du monde dans les fast-foods de France (McDo, Burger King, KFC, Quick, O'Tacos…) et tes chances d'avoir une table au restaurant sans réserver, avant que tu y ailles. Gratuit.">
+<title>Narabu : y a la queue au fast-food ? McDo, Burger King, KFC</title>
+<meta name="description" content="Regarde s'il y a la queue au McDo, Burger King, KFC, Quick ou O'Tacos avant d'y aller : la carte de l'affluence des fast-foods en France. Gratuit, sans pub.">
 <meta name="theme-color" content="#fd8b03">
 <meta property="og:title" content="Narabu · Y a la queue ou pas ?">
 <meta property="og:description" content="Regarde s'il y a du monde au fast-food avant d'y aller.">
@@ -270,6 +270,13 @@ figure{margin:0}
 @media (max-width:860px){.inst{grid-template-columns:1fr 1fr}.ecran{grid-column:1/-1}}
 @media (max-width:600px){.inst{grid-template-columns:1fr}}
 
+/* villes */
+#villes{padding-top:0}
+.vil{display:flex;flex-wrap:wrap;gap:8px}
+.vil a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:16px;text-decoration:none}
+.vil a:hover{border-color:#f07c0c}
+.vil a.tt{background:var(--red);border-color:var(--red);color:#fff}
+
 /* fin */
 .fin{background:var(--yel);color:#4a0a00;overflow:hidden}
 .fin .in{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:20px}
@@ -290,7 +297,7 @@ footer a{color:var(--mut)}
 <link rel="stylesheet" href="anim.css">
 <link rel="canonical" href="https://narabu.fr/">
 <meta property="og:url" content="https://narabu.fr/">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Narabu","url":"https://narabu.fr/","inLanguage":"fr"},{"@type":"WebApplication","name":"Narabu","url":"https://narabu.fr/carte.html","applicationCategory":"LifestyleApplication","operatingSystem":"Web","inLanguage":"fr","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"description":"Carte de l'affluence dans les fast-foods de France (McDo, Burger King, KFC, Quick, O'Tacos…), avec les infos des gens sur place."}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Narabu","alternateName":"narabu.fr","url":"https://narabu.fr/","inLanguage":"fr"},{"@type":"Organization","name":"Narabu","url":"https://narabu.fr/","logo":"https://narabu.fr/icons/icon-512.png"},{"@type":"WebApplication","name":"Narabu","url":"https://narabu.fr/carte.html","applicationCategory":"LifestyleApplication","operatingSystem":"Web","inLanguage":"fr","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"description":"Carte de l'affluence dans les fast-foods de France (McDo, Burger King, KFC, Quick, O'Tacos…), avec les infos des gens sur place."}]}</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -416,7 +423,7 @@ footer a{color:var(--mut)}
  <p class="sous rv">Garde-les, partage-les, fais tourner.</p>
  <p class="swipe">Fais glisser pour voir les autres →</p>
  <div class="aff">
-  <figure class="af img rv"><img src="img/epingle_chrono.webp" alt="" loading="lazy"><figcaption>Regarde avant d'y aller.<small>Narabu, la carte de la queue.</small></figcaption></figure>
+  <figure class="af img rv"><img src="img/epingle_chrono.webp" alt="Un burger dans une épingle de carte, avec un chronomètre : la queue au fast-food sur une carte" loading="lazy"><figcaption>Regarde avant d'y aller.<small>Narabu, la carte de la queue.</small></figcaption></figure>
 
   <figure class="af typo t1 rv">
    <div class="mq">Nara<span>bu</span></div>
@@ -429,7 +436,7 @@ footer a{color:var(--mut)}
    <small>La carte te montre le plus calme autour.</small>
   </figure>
 
-  <figure class="af img rv"><img src="img/burger_chrono.webp" alt="" loading="lazy"><figcaption>Ton burger, sans la queue.<small>Choisis le resto le plus calme.</small></figcaption></figure>
+  <figure class="af img rv"><img src="img/burger_chrono.webp" alt="Un burger devant un chronomètre : moins d'attente au fast-food" loading="lazy"><figcaption>Ton burger, sans la queue.<small>Choisis le resto le plus calme.</small></figcaption></figure>
 
   <figure class="af typo t2 rv">
    <div class="mq">Narabu</div>
@@ -438,7 +445,7 @@ footer a{color:var(--mut)}
    <small>Moins de 5 min d'attente, c'est vert.</small>
   </figure>
 
-  <figure class="af img rv"><img src="img/gars_telephone.webp" alt="" loading="lazy" style="object-position:center top"><figcaption>Un clic, +10 points.<small>Et tu aides tout le monde.</small></figcaption></figure>
+  <figure class="af img rv"><img src="img/gars_telephone.webp" alt="Un garçon qui regarde l'affluence des fast-foods sur son téléphone" loading="lazy" style="object-position:center top"><figcaption>Un clic, +10 points.<small>Et tu aides tout le monde.</small></figcaption></figure>
 
   <figure class="af typo t3 rv">
    <div class="mq">Nara<span>bu</span></div>
@@ -461,6 +468,12 @@ footer a{color:var(--mut)}
   <div class="box rv"><h3>Android (Chrome)</h3><ol><li>Touche le menu <b>⋮</b> en haut à droite</li><li>Choisis <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b></li><li>C'est fait</li></ol></div>
   <div class="box rv"><h3>iPhone (Safari)</h3><ol><li>Touche le bouton <b>Partager</b> en bas</li><li>Choisis <b>Sur l'écran d'accueil</b></li><li>Touche <b>Ajouter</b></li></ol></div>
  </div>
+</div></section>
+
+<section id="villes"><div class="in">
+ <h2 class="rv">Y a la queue <em>dans ta ville</em> ?</h2>
+ <p class="sous rv">Heures calmes, horaires et affluence des fast-foods, ville par ville.</p>
+ <div class="vil rv"><a href="villes/paris.html">Paris</a><a href="villes/marseille.html">Marseille</a><a href="villes/lyon.html">Lyon</a><a href="villes/toulouse.html">Toulouse</a><a href="villes/nice.html">Nice</a><a href="villes/nantes.html">Nantes</a><a href="villes/montpellier.html">Montpellier</a><a href="villes/strasbourg.html">Strasbourg</a><a href="villes/bordeaux.html">Bordeaux</a><a href="villes/lille.html">Lille</a><a href="villes/rennes.html">Rennes</a><a href="villes/reims.html">Reims</a><a href="villes/toulon.html">Toulon</a><a href="villes/saint-etienne.html">Saint-Étienne</a><a href="villes/le-havre.html">Le Havre</a><a href="villes/grenoble.html">Grenoble</a><a href="villes/dijon.html">Dijon</a><a href="villes/angers.html">Angers</a><a href="villes/nimes.html">Nîmes</a><a href="villes/clermont-ferrand.html">Clermont-Ferrand</a><a href="villes/le-mans.html">Le Mans</a><a href="villes/brest.html">Brest</a><a href="villes/tours.html">Tours</a><a href="villes/amiens.html">Amiens</a><a href="villes/limoges.html">Limoges</a><a href="villes/metz.html">Metz</a><a href="villes/rouen.html">Rouen</a><a href="villes/caen.html">Caen</a><a class="tt" href="villes/">Toutes les villes</a></div>
 </div></section>
 
 <div class="fin"><div class="in">

@@ -2,7 +2,7 @@
   "id": "./carte.html",
   "name": "Narabu",
   "short_name": "Narabu",
-  "description": "Y a la queue ou pas ? L'affluence en direct dans les fast-foods.",
+  "description": "Y a la queue ou pas ? La carte de l'affluence dans les fast-foods.",
   "lang": "fr",
   "start_url": "./carte.html",
   "scope": "./",
