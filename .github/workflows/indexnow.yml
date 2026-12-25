@@ -1,0 +1,15 @@
+# Le lundi matin, après la mise à jour des pages par ville : prévient Bing des pages modifiées (IndexNow, gratuit, sans compte).
+name: Prévenir Bing
+on:
+  schedule:
+    - cron: '23 9 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  indexnow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/indexnow.py
