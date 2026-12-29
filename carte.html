@@ -813,7 +813,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[-']/g,' ').replace(/\s+/g,' ').trim();
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let R=[],byId={},TOWNS=[],BIG=[],DEP={},reports=[],uid=null,db=null,mode='wait',sel=null,zone='salle',view='home';
+let R=[],byId=Object.create(null),TOWNS=[],BIG=[],DEP={},reports=[],uid=null,db=null,mode='wait',sel=null,zone='salle',view='home';
 const F={sel:null,open:false,noz:store.get('narabu-noz')==='1'};
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2800)};
 const ago=ts=>{const m=Math.round((Date.now()-ts)/60e3);return m<1?'à l\'instant':m<60?`il y a ${m} min`:`il y a ${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`};
