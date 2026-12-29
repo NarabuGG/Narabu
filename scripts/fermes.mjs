@@ -75,14 +75,21 @@ const nomDe = id => {
   }
   return ['', ''];
 };
+// Sécurité (29/12/2026) : au plus 10 restos retirés par jour par les votes. Au-delà (attaque avec de faux comptes), les suivants
+// attendent le lendemain et scripts/alerte.mjs prévient Romain. Ses propres décisions (v 2 et 3) passent toujours.
+const MAX_JOUR = 10, jour = new Date(maintenant).toISOString().slice(0, 10);
+let vu = {}; try { vu = JSON.parse(fs.readFileSync(SORTIE, 'utf8')); } catch (e) {}
+const dejaRetires = new Set((vu.x || []).map(l => l[0])), fait = vu.j && vu.j[0] === jour ? vu.j[1] : 0;
+let neufs = 0; const attente = [];
 const x = [];
-for (const id of new Set([...Object.keys(n), ...Object.keys(romain)]).values()) {
+for (const id of [...new Set([...Object.keys(n), ...Object.keys(romain)])].sort()) {
   const c = n[id] || [0, 0], m = romain[id];
   const pourquoi = m ? (m.v === 2 ? 'romain' : null) : (c[0] > 0 && c[0] + indice(id) - c[1] >= SEUIL ? 'votes' : null);
+  if (pourquoi === 'votes' && !dejaRetires.has(id)) { if (fait + neufs >= MAX_JOUR) { attente.push(id); continue; } neufs++; }
   if (pourquoi) { const [nom, ville] = nomDe(id); x.push([id, nom || '', ville || '', pourquoi]); }
 }
 x.sort((a, b) => a[0] < b[0] ? -1 : 1);
-const sortie = { seuil: SEUIL, n: Object.fromEntries(Object.entries(n).sort()), i: [...new Set([...Object.keys(IND), ...SOUP])].filter(id => id && id.length < 40).sort(), x };
+const sortie = { seuil: SEUIL, n: Object.fromEntries(Object.entries(n).sort()), i: [...new Set([...Object.keys(IND), ...SOUP])].filter(id => id && id.length < 40).sort(), x, ...(neufs || fait ? { j: [jour, fait + neufs] } : vu.j ? { j: vu.j } : {}), ...(attente.length ? { attente: attente.slice(0, 200) } : {}) };
 
 // on n'écrit que si quelque chose a changé (pas de mise à jour inutile chaque heure)
 const texte = JSON.stringify(sortie);

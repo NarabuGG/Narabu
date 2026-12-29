@@ -255,8 +255,9 @@ async function noms() {
   // achats visibles par tous (pseudo choisi, fond du pseudo) : affichés seulement si le compte a gagné assez de points vérifiés
   let arch; try { arch = lire('data/points.json'); } catch (e) { arch = {}; }
   const verifies = id => Object.entries(arch).reduce((t, [m, pts]) => { const [y, mo] = m.split('-'); const c = crypto.createHash('sha256').update(id + '|' + y + '-' + Number(mo)).digest('hex'); return t + (pts[crypto.createHash('sha256').update(c).digest('hex').slice(0, 10)] || 0); }, 0);
+  const acces = ROBOT ? await connexion() : null;
   do {
-    const r = await fetch(`${DOCS}/profils?pageSize=300${apiKey ? '&key=' + apiKey : ''}${jeton ? '&pageToken=' + encodeURIComponent(jeton) : ''}`);
+    const r = await fetch(`${DOCS}/profils?pageSize=300${apiKey ? '&key=' + apiKey : ''}${jeton ? '&pageToken=' + encodeURIComponent(jeton) : ''}`, acces ? { headers: { authorization: 'Bearer ' + acces } } : {});
     if (!r.ok) { console.log(`Pseudos sautés : Firebase a répondu ${r.status}.`); return; }
     const j = await r.json();
     for (const d of j.documents || []) {
@@ -395,12 +396,22 @@ const createur = id => crypto.createHash('sha256').update(id).digest('hex').star
 // code du mois d'un compte, comme carte.html et firestore.rules : SHA-256 de « compte|année-mois » (UTC)
 function codeMois(id) { const d = new Date(); return crypto.createHash('sha256').update(id + '|' + d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1)).digest('hex'); }
 
+// Connexion du robot : son propre compte si Romain l'a créé (secrets GitHub ROBOT_MAIL et ROBOT_PASS), sinon un compte anonyme jetable.
+const ROBOT = !!(process.env.ROBOT_MAIL && process.env.ROBOT_PASS);
+let jetonRobot = null;
+async function connexion() {
+  if (ROBOT && jetonRobot) return jetonRobot;
+  const r = await fetch(`${AUTH}/v1/accounts:${ROBOT ? 'signInWithPassword' : 'signUp'}?key=${apiKey}`, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ returnSecureToken: true, ...(ROBOT ? { email: process.env.ROBOT_MAIL, password: process.env.ROBOT_PASS } : {}) }) });
+  if (!r.ok) { console.log(`Connexion ${ROBOT ? 'du robot' : 'anonyme'} refusée (${r.status}).`); return null; }
+  return (jetonRobot = (await r.json()).idToken);
+}
+
 // suppression des infos de plus de 60 jours (la base n'accepte les suppressions que d'un visiteur connecté, même anonyme)
 async function menage() {
   if (!apiKey) return;
-  const r = await fetch(`${AUTH}/v1/accounts:signUp?key=${apiKey}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) });
-  if (!r.ok) { console.log('Ménage sauté : connexion anonyme refusée.'); return; }
-  const jeton = (await r.json()).idToken;
+  const jeton = await connexion();
+  if (!jeton) { console.log('Ménage sauté.'); return; }
   let n = 0;
   const effacer = nom => fetch(`${BASE}/v1/${nom}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + jeton } });
   let ok = true;
@@ -420,7 +431,7 @@ async function menage() {
   if (ok) ecrire('data/menage.json', { maj: maintenant });
   console.log(`Ménage : ${n} info(s) de plus de 60 jours supprimée(s).`);
   // le compte anonyme du robot ne sert qu'au ménage : on le supprime aussitôt (pas de comptes qui s'accumulent)
-  try { await fetch(`${AUTH}/v1/accounts:delete?key=${apiKey}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: jeton }) }); } catch (e) {}
+  if (!ROBOT) try { await fetch(`${AUTH}/v1/accounts:delete?key=${apiKey}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: jeton }) }); } catch (e) {}
 }
 
 await apprendre();
