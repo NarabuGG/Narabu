@@ -30,6 +30,10 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.get('email', '') == 'narabu.fr@gmail.com'
         && request.auth.token.get('email_verified', false) == true;
     }
+    // détails possibles sur une info (voir TAGS dans carte.html) : rien d'autre ne passe, pas de texte caché
+    function tagsOk(t) { return t is list && t.size() <= 6 && t.hasOnly(['dr', 'bo', 'pl', 'le', 'pe', 'gr']); }
+    // numéro de resto : lettres, chiffres et : _ . - seulement (jamais de code ni d'adresse web)
+    function restoOk(r) { return r is string && r.size() < 40 && r.matches('^[A-Za-z0-9:_.-]+$'); }
     function lim(k) {
       return getAfter(/databases/$(database)/documents/lim/$(request.auth.uid + k)).data;
     }
@@ -39,13 +43,14 @@ service cloud.firestore {
       allow create: if request.auth != null && idAuto(id)
         && request.resource.data.keys().hasOnly(['v','r','l','z','ts','u','tg','p','g','w','q','c','d','dp','st','sk'])
         && request.resource.data.u == codeMois()
-        && request.resource.data.r is string && request.resource.data.r.size() < 40
+        && restoOk(request.resource.data.r)
+        && request.resource.data.get('v', 0) is int && request.resource.data.get('v', 0) >= 0 && request.resource.data.get('v', 0) < 100
         && request.resource.data.l in [1, 2, 3]
         && request.resource.data.z in ['salle', 'drive']
         && request.resource.data.ts is number
         && request.resource.data.ts > request.time.toMillis() - 300000
         && request.resource.data.ts < request.time.toMillis() + 300000
-        && request.resource.data.tg is list && request.resource.data.tg.size() <= 6
+        && tagsOk(request.resource.data.tg)
         && request.resource.data.p in [0, 1, 2, 3, 4, 5]
         && request.resource.data.g in [-1, 0, 1]
         // mesures facultatives : attente chronométrée (minutes), file d'attente, personnes comptées
@@ -56,7 +61,7 @@ service cloud.firestore {
         // temps pour avoir sa commande, donné après coup : 1 moins de 3 min ... 5 plus de 15 min
         && request.resource.data.get('d', 0) in [0, 1, 2, 3, 4, 5]
         // département du resto (sert à n'écouter que la zone regardée), facultatif
-        && request.resource.data.get('dp', '') is string && request.resource.data.get('dp', '').size() <= 3
+        && request.resource.data.get('dp', '') is string && request.resource.data.get('dp', '').matches('^[0-9A-Z]{0,3}$')
         // perso choisi dans la boutique (facultatif), affiché à côté du resto : juste un nom d'objet comme « dotPramen »
         && (!('sk' in request.resource.data) || (request.resource.data.sk is string && request.resource.data.sk.matches('^dotP[a-z]{1,10}$')))
         // heure du serveur au moment de l'info (facultatif) : c'est elle qui démarre le chrono « Ma commande est prête »
@@ -79,7 +84,7 @@ service cloud.firestore {
                 && request.resource.data.w is int && request.resource.data.w >= 1 && request.resource.data.w <= 90
                 && request.resource.data.wv == request.time
                 && request.time >= resource.data.st + duration.value(request.resource.data.w * 60 - 30, 's')))
-        && request.resource.data.tg is list && request.resource.data.tg.size() <= 6
+        && tagsOk(request.resource.data.tg)
         && request.resource.data.p in [0, 1, 2, 3, 4, 5]
         && request.resource.data.get('q', 0) in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
         && request.resource.data.get('c', 0) is int && request.resource.data.get('c', 0) >= 0 && request.resource.data.get('c', 0) <= 300
@@ -95,7 +100,7 @@ service cloud.firestore {
       allow create: if request.auth != null && idAuto(id)
         && request.resource.data.keys().hasOnly(['r', 'k', 'ts', 'u'])
         && request.resource.data.u == request.auth.uid
-        && request.resource.data.r is string && request.resource.data.r.size() < 40
+        && restoOk(request.resource.data.r)
         && request.resource.data.k in [1, 2, 3, 4, 5]
         && request.resource.data.ts is number
         && request.resource.data.ts > request.time.toMillis() - 300000
@@ -116,7 +121,7 @@ service cloud.firestore {
       allow create, update: if request.auth != null
         && id == request.resource.data.r + '_' + empFermes()
         && request.resource.data.keys().hasOnly(['r', 'v', 'ts'])
-        && request.resource.data.r is string && request.resource.data.r.size() > 0 && request.resource.data.r.size() < 40
+        && restoOk(request.resource.data.r)
         && (request.resource.data.v in [0, 1] || (request.resource.data.v in [2, 3] && estMoi()))
         && request.resource.data.ts is number
         && request.resource.data.ts > request.time.toMillis() - 300000
@@ -162,8 +167,9 @@ service cloud.firestore {
       allow create: if request.auth != null && idAuto(id)
         && request.resource.data.keys().hasOnly(['v', 'r', 't', 'k', 's', 'm', 'via', 'sv', 'ts', 'u'])
         && request.resource.data.u == codeMois()
-        && request.resource.data.r is string && request.resource.data.r.size() < 40
-        && request.resource.data.t is string && request.resource.data.t.size() < 20
+        && restoOk(request.resource.data.r)
+        && request.resource.data.get('v', 0) is int && request.resource.data.get('v', 0) >= 0 && request.resource.data.get('v', 0) < 100
+        && request.resource.data.t is string && request.resource.data.t.matches('^[A-Za-z0-9_-]{0,19}$')
         && request.resource.data.k in ['svc', 'tab']
         && request.resource.data.s in ['', 'direct', 'attente', 'complet']
         && request.resource.data.m is int && request.resource.data.m >= 0 && request.resource.data.m <= 180
@@ -250,7 +256,9 @@ service cloud.firestore {
     // et la date de la dernière mise à jour (ts). Personne d'autre que le robot ne peut le lire en clair.
     // Écrit et supprimé seulement par son propriétaire ; le robot peut supprimer ceux qui n'ont pas été mis à jour depuis 90 jours.
     match /push/{uid} {
-      allow read: if request.auth != null;
+      // la liste montrait le numéro interne de chaque compte : chacun ne voit plus que le sien (29/12/2026).
+      // Le robot aura besoin de son propre compte pour envoyer les notifications (voir ROBOT_MAIL dans scripts/apprendre.mjs)
+      allow read: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['c', 'ts'])
         && request.resource.data.c is string && request.resource.data.c.size() <= 4000 && request.resource.data.c.matches('^1[.][A-Za-z0-9_.-]+$')
