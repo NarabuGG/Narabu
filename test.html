@@ -734,7 +734,15 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--i
 .drme{color:var(--on-red)!important}</style>
 <style>
 @media (max-width:600px){:root{--pm:31%}}
-@media (max-width:440px){.f .fl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.f:has(.fl){padding:0 10px;min-width:40px;justify-content:center}}
+#q::-webkit-search-cancel-button{display:none}#res .corr{padding:11px 14px;font-size:14px;color:var(--mut);border-bottom:1px solid var(--line)}#res .corr b{color:var(--ink)}
+:root[data-theme=dark] .brand{filter:brightness(1.75)}
+@media (max-width:374px){.tabs button{font-size:13px!important;padding:0 8px!important}.f{padding:0 11px}}
+.fhd{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}.fhd>span{display:flex;gap:8px;align-items:center}.fhd>button{margin:0}
+.dis{position:sticky;bottom:0;z-index:3;margin:12px -18px -12px;padding:16px 18px 12px;background:linear-gradient(transparent,var(--bg) 14px);transition:opacity .15s}.dis .btn{margin:0;box-shadow:0 4px 14px #0003}.dis.off{opacity:0;visibility:hidden;pointer-events:none}
+.vuh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.vus{display:flex;gap:8px;overflow-x:auto;margin:0 -18px;padding:2px 18px 6px;scrollbar-width:none}.vus::-webkit-scrollbar{display:none}
+.vus button{flex:0 0 auto;max-width:210px;display:flex;align-items:center;gap:8px;text-align:left;border:1px solid var(--line);border-radius:14px;padding:8px 12px 8px 8px;min-height:52px;background:var(--bg)}.vus span:last-child{min-width:0}.vus b,.vus small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vus b{font-size:14px}.vus small{font-size:12.5px;color:var(--mut)}
+@media (max-width:440px){.f.me-f{flex-direction:column;justify-content:center;gap:1px;padding:0 9px;font-size:10.5px;line-height:1.1;font-weight:700}.f.me-f svg{width:15px;height:15px}.filters{gap:6px;padding-left:10px;padding-right:10px}.tabs button{padding:0 10px}}
+@media (max-width:440px){.f:not(.me-f) .fl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.f:not(.me-f):has(.fl){padding:0 10px;min-width:40px;justify-content:center}}
 .maplibregl-ctrl-attrib.maplibregl-compact-show{font-size:10.5px;line-height:1.5;padding:1px 26px 1px 8px;min-height:20px}
 .maplibregl-ctrl-attrib-inner{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
@@ -810,6 +818,8 @@ const LVQ=[null,'0 à 2 personnes','3 à 12 personnes','13 personnes ou plus'];/
 const NONE='#8d959e',HALF=20*60e3,WIN=90*60e3,COOL=5*60e3;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* « st malo » = « saint malo » */
+const stx=s=>s.replace(/(^| )st\.? (?=\S)/g,'$1saint ').replace(/(^| )ste\.? (?=\S)/g,'$1sainte ');
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[-']/g,' ').replace(/\s+/g,' ').trim();
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let R=[],byId=Object.create(null),TOWNS=[],BIG=[],DEP={},reports=[],uid=null,db=null,mode='wait',sel=null,zone='salle',view='home';
@@ -1071,6 +1081,34 @@ const setName=x=>x.cat?CATS[x.cat].n:BR[x.set[0]].n;
 const setIcon=x=>x.set.length===1?badge(x.set[0],0):`<span class="grp">${x.set.slice(0,3).map(k=>badge(k,0)).join('')}</span>`;
 const cntOf=set=>R.filter(r=>set.includes(r.b)).length;
 function townsOf(q){return q.length<2?[]:TOWNS.filter(t=>t.key.startsWith(q)||t.cp.some(c=>c.startsWith(q))).sort((a,b)=>b.k-a.k)}
+/* une ville = une seule clé : « St Nazaire » = « Saint-Nazaire », « Toulouse Cedex 4 » = « Toulouse » */
+const vkey=c=>stx(norm(c)).replace(/ cedex( \d+)?$/,'');
+/* recherche qui pardonne (29/12/2026) : si on ne trouve rien, chaque mot inconnu est remplacé par le mot connu le plus proche (villes, enseignes, noms) */
+let VOC=null;
+function voc(){const n=R.length+TOWNS.length;if(VOC&&VOC.n===n)return VOC;const m=new Map(),add=(w,k)=>{if(w.length>2&&!/\d/.test(w))m.set(w,(m.get(w)||0)+k)};
+ for(const r of R)for(const w of new Set(r.key.trim().split(' ')))add(w,1);
+ for(const t of TOWNS)for(const w of t.key.split(' '))add(w,3);   /* un mot vu 1 ou 2 fois, hors villes, est souvent lui-même mal écrit */
+ for(const [a] of ALIAS)for(const w of a.split(' '))add(w,20);
+ if(RS_ON)for(const l of Object.values(RTA))for(const a of l)for(const w of a.split(' '))add(w,5);
+ return VOC={n,m,l:[...m]}}
+/* nombre de fautes entre deux mots : lettre en trop, oubliée, changée ou deux lettres inversées */
+function fautes(a,b,max){if(Math.abs(a.length-b.length)>max)return 9;let p2=null,p=Array.from({length:b.length+1},(_,i)=>i);
+ for(let i=1;i<=a.length;i++){const c=[i];let min=i;for(let j=1;j<=b.length;j++){let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(p2&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,p2[j-2]+1);c[j]=v;if(v<min)min=v}
+  if(min>max)return 9;p2=p;p=c}
+ return p[b.length]}
+/* propositions, de la plus sûre à la moins sûre */
+function corrige(q){const col=q.replace(/ /g,'');
+ if(col.length>4){const t=TOWNS.filter(t=>t.key!==q&&t.key.replace(/ /g,'')===col).sort((a,b)=>b.k-a.k)[0];if(t)return[t.key]}
+ const V=voc();let ch=false;const out=q.split(' ').map(w=>{if(w.length<4||/\d/.test(w)||V.l.some(([x,n])=>x===w||(n>2&&x.startsWith(w))))return w;
+  const max=w.length>8?2:1;let bw=null,bs=9,bn=0;
+  for(const [x,n] of V.l){if(x.length<3)continue;let d=fautes(w,x,max);if(d>max&&w.length>4&&x.length>w.length){d=fautes(w,x.slice(0,w.length),1);if(d<=1)d+=.6;else continue}
+   if(d>max+.6)continue;const sc=d+(x[0]===w[0]?0:.5)+(n<3?1.2:0);if(sc<bs||(sc===bs&&n>bn)){bs=sc;bn=n;bw=x}}
+  if(!bw)return w;ch=true;return bw});
+ const l=ch?[out.join(' ')]:[],P=parseQ(q),r=P.set?P.rest:q,mx=r.length>9?2:1;
+ if(r.length>4){let b=null,bs=9,bk=0;for(const [k,n] of [...TOWNS.map(t=>[t.key,t.k]),...Object.values(DEP).map(d=>[norm(d.n),0])]){const d=fautes(r,k,mx);if(d<=mx&&(d<bs||(d===bs&&n>bk))){bs=d;bk=n;b=k}}
+  if(b&&b!==r)l.push(P.set?q.replace(r,b):b)}
+ return l}
+const corrTxt=c=>`<div class="corr">Tu voulais dire <b>${esc(c)}</b> ?</div>`;
 /* ===== aide de la barre de recherche : raccourcis, dernières recherches, types, villes, astuces ===== */
 const RTA={fr:['francais','brasserie','bistrot','bistro','traditionnel','gastronomique','grill','fruits de mer','poisson'],it:['pizza','pizzeria','italien','pates'],cr:['crepe','crepes','creperie','galette','galettes'],as:['asiatique','japonais','chinois','sushi','sushis','thai','vietnamien','coreen','ramen','wok'],mo:['monde','indien','libanais','marocain','couscous','turc','grec','mexicain','kebab','tapas','espagnol','portugais','africain','antillais']};
 const rtHits=q=>!RS_ON||q.length<2?[]:RTF.filter(k=>norm(RT[k]).startsWith(q)||RTA[k].some(a=>a.startsWith(q)));
@@ -1104,7 +1142,7 @@ function helpBox(){let i=0,h='';hits=[];const add=x=>{hits.push(x);return i++};
  const cities=QUICK.map(n=>bestTown(n)).filter(Boolean);
  if(cities.length)h+='<div class="h">Villes</div><div class="rc">'+cities.map(t=>`<button data-i="${add({t:'town',v:t})}">${esc(t.n)}</button>`).join('')+'</div>';
  return h+`<div class="tip"><b>Astuce :</b> ${ff?'tape une enseigne et une ville ensemble (« kfc rennes »), un code postal (35000) ou un département.':'tape un plat (« pizza », « sushi », « crêpe ») ou une ville. Une fois sur place, tape le nom du resto.'}</div>`}
-function search(force){const q=norm($('q').value),box=$('res');$('clr').style.display=q?'block':'none';
+function search(force){const q=stx(norm($('q').value)),box=$('res');$('clr').style.display=q?'block':'none';
  if(q.length<2&&!(force===true||(!q&&document.activeElement===$('q')&&force!==false))){box.style.display='none';return}
  let i=0,h='';hits=[];
  if(!q&&force!==true){const rh=recentBox();box.innerHTML=rh;box.style.display=rh?'block':'none';return}
@@ -1113,13 +1151,16 @@ function search(force){const q=norm($('q').value),box=$('res');$('clr').style.di
   h='<div class="h">Choisis une enseigne</div>'+(F.sel?`<button data-i="-1"><span class="mini" style="background:#5f6670">✓</span><span><b>Toutes les enseignes</b></span></button>`:'')
    +hits.map(x=>`<button data-i="${i++}">${setIcon(x)}<span><b>${esc(setName(x))}</b><br><small class="mut">${cntOf(x.set)} restos</small></span>${F.sel&&F.sel.join()===x.set.join()?'<span class="act">Affichée</span>':''}</button>`).join('');
   box.innerHTML=h;box.style.display='block';return}
- const P=parseQ(q),toks=q.split(' ');
+ let x=resHtml(q);h=x.h;
+ if(x.weak){const av=hits;let ok=false;for(const c of corrige(q)){const y=resHtml(c);if(y.h&&!y.weak){h=corrTxt(c)+y.h;ok=true;break}}if(!ok)hits=av}
+ box.innerHTML=h||`<div class="h" style="padding:14px">Rien trouvé pour « ${esc($('q').value.trim())} ». Essaie une ville (Rennes), un code postal (35000) ou une enseigne (KFC, O'Tacos…).</div>`;box.style.display='block'}
+function resHtml(q){let i=0,h='';hits=[];const P=parseQ(q),toks=q.split(' ');
  const bh=P.set?[{set:P.set,cat:P.cat}]:brandHits(q);
  const tq=P.set?P.rest:q,towns=townsOf(tq).slice(0,P.set?3:5);
  const deps=tq.length<2?[]:Object.entries(DEP).filter(([c,d])=>norm(d.n).startsWith(tq)||c.toLowerCase()===tq).slice(0,3);
  const rs=R.filter(r=>toks.every(w=>r.key.includes(' '+w))).slice(0,25);
  if(bh.length){h+='<div class="h">Enseignes</div>';
-  if(P.set&&towns.length)for(const t of towns){hits.push({t:'br',set:P.set,cat:P.cat,town:t});const n=R.filter(r=>P.set.includes(r.b)&&norm(r.city)===t.key&&r.d===t.d).length;
+  if(P.set&&towns.length)for(const t of towns){hits.push({t:'br',set:P.set,cat:P.cat,town:t});const n=R.filter(r=>P.set.includes(r.b)&&vkey(r.city)===t.key&&r.d===t.d).length;
    h+=`<button data-i="${i++}">${setIcon(bh[0])}<span><b>${esc(setName(bh[0]))} à ${esc(t.n)}</b><br><small class="mut">${n} resto${n>1?'s':''}</small></span><span class="act">Afficher</span></button>`}
   for(const x of bh){hits.push({t:'br',set:x.set,cat:x.cat});
    h+=`<button data-i="${i++}">${setIcon(x)}<span><b>${esc(setName(x))}</b><br><small class="mut">${x.cat?brOf(x.cat).filter(k=>!BR[k].ind).map(k=>BR[k].n).join(', ')+(brOf(x.cat).some(k=>BR[k].ind)?(brOf(x.cat).some(k=>!BR[k].ind)?' et les indépendants':'Indépendants'):'')+' · ':''}${cntOf(x.set)} restos en France</small></span><span class="act">Afficher</span></button>`}}
@@ -1128,7 +1169,7 @@ function search(force){const q=norm($('q').value),box=$('res');$('clr').style.di
  if(rs.length&&(!P.set||P.rest))h+='<div class="h">Restos</div>'+rs.map(r=>{hits.push({t:'r',v:r});return `<button data-i="${i++}">${stBadge(r)}<span><b>${esc(nomR(r))}</b><br><small class="mut">${esc(r.cp)} ${esc(r.city)}</small></span></button>`}).join('');
  const rth=P.set?[]:rtHits(tq);
  if(rth.length)h+='<div class="h">Restaurants assis</div>'+rth.map(k=>{hits.push({t:'act',a:'rst',v:k});return `<button data-i="${i++}"><span class="mini" style="background:#b5651d">${esc(RT[k][0])}</span><span><b>${esc(RT[k])}</b><br><small class="mut">Voir dans l'onglet Restaurants</small></span></button>`}).join('');
- box.innerHTML=h||`<div class="h" style="padding:14px">Rien trouvé pour « ${esc($('q').value.trim())} ». Essaie une ville (Rennes), un code postal (35000) ou une enseigne (KFC, O'Tacos…).</div>`;box.style.display='block'}
+ return{h,weak:!towns.length&&!deps.length&&!rs.length&&!rth.length&&(P.set?!!P.rest:!bh.length)}}
 function pick(x){$('res').style.display='none';$('q').value='';$('clr').style.display='none';$('q').blur();
  if(x&&x.t==='act'){const a=x.a;
   if(['me','open','rs-pause','rs-ok'].includes(a)){const b=document.querySelector(`#filters [data-f="${a}"]`);if(b)b.click();return}
@@ -1139,10 +1180,10 @@ function pick(x){$('res').style.display='none';$('q').value='';$('clr').style.di
  if(x&&x.t==='rst'){RF.ty=x.v;filters();rsBuild();return rsHome()}
  if(!x){return setSelB(null,true)}
  if(x.t==='r')return openR(x.v,true);
- $('panel').scrollTop=0;
+ HSC=$('panel').scrollTop=0;
  if(x.t==='br'){setSelB(x.set,!x.town);if(!x.town)return back();toast(`${setName(x)} à ${x.town.n}`)}
  const tw=x.town||(x.t==='town'?x.v:null);
- let pts=tw?R.filter(r=>norm(r.city)===tw.key&&r.d===tw.d):R.filter(r=>r.d===x.v);
+ let pts=tw?R.filter(r=>vkey(r.city)===tw.key&&r.d===tw.d):R.filter(r=>r.d===x.v);
  if(x.town){const f=pts.filter(visible);if(f.length)pts=f}
  if(pts.length===1)map.flyTo({center:[pts[0].lon,pts[0].lat],zoom:15});else{const bb=new maplibregl.LngLatBounds();for(const r of pts)bb.extend([r.lon,r.lat]);map.fitBounds(bb,{padding:pad(),maxZoom:14.5})}back()}
 const PMF=()=>innerWidth<=600?.31:.4;
@@ -1237,8 +1278,8 @@ function renderHome(){if(TAB==='rs')return rsHome();view='home';navSet('carte');
  if(z>=10.5){const b=map.getBounds(),ctr=map.getCenter(),dist=r=>ctr.distanceTo(new maplibregl.LngLat(r.lon,r.lat)),conf=r=>r.st.cur&&!r.st.est?1:0;const list=R.filter(r=>visible(r)&&b.contains([r.lon,r.lat]));
   list.sort((a,b)=>(conf(b)-conf(a))||dist(a)-dist(b));
   const prs=ME&&distM(ME.lat,ME.lon,ctr.lat,ctr.lng)<2500;
-  h+=`<div class="hrow"><h2>${prs?'Autour de toi':list.length+' resto'+(list.length>1?'s':'')+' ici'}</h2></div>${actToday()}${prs?`<p class="mut" style="margin:0">${list.length} resto${list.length>1?'s':''} sur la carte</p>`:''}${rushBox()}${faimBox()}${instCard()}${pushCard()}${favHome()}${geoCard()}${calmBox()}${fastBox()}${nearBox()}${ME||calmBox()?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
- else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div>${actToday()}<p class="mut" style="margin:0">Tape ta ville en haut, ou touche ⌖ Près de moi.</p>${rushBox()}${faimBox()}${instCard()}${pushCard()}${favHome()}${geoCard()}${calmBox()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
+  h+=`<div class="hrow"><h2>${prs?'Autour de toi':list.length+' resto'+(list.length>1?'s':'')+' ici'}</h2></div>${actToday()}${prs?`<p class="mut" style="margin:0">${list.length} resto${list.length>1?'s':''} sur la carte</p>`:''}${rushBox()}${faimBox()}${instCard()}${pushCard()}${favHome()}${vuHome()}${geoCard()}${calmBox()}${fastBox()}${nearBox()}${ME||calmBox()?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
+ else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div>${actToday()}<p class="mut" style="margin:0">Tape ta ville en haut, ou touche ⌖ Près de moi.</p>${rushBox()}${faimBox()}${instCard()}${pushCard()}${favHome()}${vuHome()}${geoCard()}${calmBox()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
  const now=Date.now(),hot=[...new Set(reports.filter(x=>now-x.ts<WIN&&byId[x.r]).sort((a,b)=>b.ts-a.ts).map(x=>x.r))].slice(0,3);
  const ab=actBox();h+=`<h3>En direct, par les gens</h3>${ab}`+(hot.length?hot.map(id=>rowLive(byId[id])).join(''):ab.includes('act0')?'':'<p class="note">Rien ces 90 dernières minutes. Tu es dans un fast-food ? Clique dessus et dis-le.</p>');
  $('pin').innerHTML=(view==='home'?newsBan():'')+h;hint()}
@@ -1277,6 +1318,13 @@ function slowBox(st,r){const c=st.c;if(!c)return'';const all=[];if(c.o)all.push(
  if(!l.length)return '';/* le temps de commande normal est déjà dans le bloc coloré */
  const a=(repBy.get(r.id)||[]).filter(x=>Date.now()-x.ts<WIN),few=a.length&&a.reduce((s,x)=>s+x.l,0)/a.length<1.5;
  return `<p class="slow"><b>⏱ ${few?'Peu de monde, mais service lent':'Service lent'}</b> : ${txt(l)}.</p>`}
+/* fiche : bouton orange toujours visible en bas tant que les choix Calme / Du monde / Blindé sont plus bas. Rien si on est trop loin pour donner une info. */
+const disBtn=(r,t)=>gateOf(r.lat,r.lon).far?'':`<div class="dis" id="dis"><button class="btn" data-dis>${t}</button></div>`;
+function disMaj(){const d=$('dis'),l=d&&document.querySelector('#pin .lvl');if(l)d.classList.toggle('off',l.getBoundingClientRect().top<$('panel').getBoundingClientRect().bottom-70)}
+function disGo(){const p=$('panel'),l=document.querySelector('#pin .lvl');if(!l)return;if(innerWidth<=820){setPanel('big');p.classList.add('tall')}
+ let h=l;while(h&&h.tagName!=='H3')h=h.previousElementSibling;const go=b=>p.scrollTo({top:p.scrollTop+(h||l).getBoundingClientRect().top-p.getBoundingClientRect().top-(innerWidth<=820?74:50),behavior:b});
+ setTimeout(()=>go(calme?'auto':'smooth'),230);const f=l.querySelector('button:not([disabled])');if(f)setTimeout(()=>f.focus({preventScroll:true}),700)}
+$('panel').addEventListener('scroll',disMaj,{passive:true});if(window.ResizeObserver)new ResizeObserver(disMaj).observe($('panel'));
 function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');const st=r.st=state(r),c=crowd(r.id),oh=openNow(r),mine=mineOf(r),can=mode!=='ro'&&!mine,s=n=>n>1?'s':'';
  if(zone==='drive'&&!r.dr)zone='salle';const bkH=r.bk&&!st.closed;
  const onsite=c&&c.v?` (dont ${c.v} confirmée${s(c.v)} sur place)`:'';
@@ -1300,10 +1348,10 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
   ${CFG.photo&&!ART&&!r.bk?`<div class="cf" style="margin:10px 0 0"><button class="chip" data-ph>Compter avec une photo</button>${mine.c?`<b>${mine.c} comptée${mine.c>1?'s':''}</b>`:''}<span class="mut" style="font-size:13px">L'IA compte dans ton téléphone : la photo n'est ni envoyée ni gardée.</span></div>`:''}<button class="btn" data-detok style="margin-top:14px;width:100%">Valider</button></div>`
   :mode==='ro'?'<p class="note">Tu es en lecture seule.</p>':mode==='local'?'<p class="note">Mode test local : ton info reste sur cet appareil.</p>':'';
  $('pin').innerHTML=`<button class="back" id="backBtn">← Retour</button>
- <div style="display:flex;gap:8px;align-items:center">${badge(r.b,0,'s')}<span class="brand" style="color:${BR[r.b].t}">${BR[r.b].n}</span></div><h2>${esc(r.name)}</h2>${favBtn('ff',r.id)}
- <div class="mut">${esc(r.addr)}${r.addr?', ':''}${esc(r.cp)} ${esc(r.city)}${ME?` · <b style="color:var(--ink)">à ${dTxt(dOf(r))}</b>${walkTxt(dOf(r))?' ('+walkTxt(dOf(r))+')':''}`:''}</div>
+ <div class="fhd"><span>${badge(r.b,0,'s')}<span class="brand" style="color:${BR[r.b].t}">${BR[r.b].n}</span></span>${favBtn('ff',r.id)}</div><h2>${esc(r.name)}</h2>
  <div class="mut" style="margin-top:2px">${oh?`<b style="color:${oh.o?'var(--ok)':'var(--bad)'}">${oh.t}</b>`:'Horaires inconnus'}${r.dr?' · Drive':''}</div>
- <div class="st${st.est?' est':''}" style="--c:${col};background:${col}"><strong>${head[0]}</strong><small>${head[1]}</small>${head[2]?`<small style="display:block;margin-top:3px">${head[2]}</small>`:''}</div>${st.closed?'':slowBox(st,r)}${r.dr&&!st.closed?zoneBox(r):''}${ordAsk(r)}
+ <div class="st${st.est?' est':''}" style="--c:${col};background:${col}"><strong>${head[0]}</strong><small>${head[1]}</small>${head[2]?`<small style="display:block;margin-top:3px">${head[2]}</small>`:''}</div>${st.closed?'':slowBox(st,r)}${r.dr&&!st.closed?zoneBox(r):''}
+ <div class="mut" style="margin-top:8px">${esc(r.addr)}${r.addr?', ':''}${esc(r.cp)} ${esc(r.city)}${ME?` · <b style="color:var(--ink)">à ${dTxt(dOf(r))}</b>${walkTxt(dOf(r))?' ('+walkTxt(dOf(r))+')':''}`:''}</div>${ordAsk(r)}
  <h3>Tu y es ? ${r.dr&&zone==='drive'?'🚗 Combien de voitures dans la file ?':'👥 Combien de monde dans la file ?'}</h3><p class="mut" style="margin:-4px 0 8px;font-size:14px">Compte les ${r.dr&&zone==='drive'?'voitures':'personnes'} devant toi. ${r.bk?'Ton temps d\'attente':'Le temps de ta commande'} (⏱ en minutes), tu pourras le donner juste après.</p>
  ${(cz=>cz&&can&&SRC!=='auto'?`<p class="note cf">Quelqu'un a dit « ${LV[lvOf(cz.b)].n} »${r.dr?(zone==='drive'?' au drive':' en salle'):''} ${ago(cz.last)}. Toujours vrai ? <button class="chip" data-l="${lvOf(cz.b)}">Oui, pareil</button><button class="chip" data-nope>Non, c'est différent</button></p>`:'')(r.dr?crowd(r.id,Date.now(),zone):c)}
  ${r.dr?`<div class="seg"><button data-z="salle" aria-pressed="${zone==='salle'}">En salle</button><button data-z="drive" aria-pressed="${zone==='drive'}">Au drive</button></div>`:''}
@@ -1317,9 +1365,9 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
  ${tp?`<p class="tip">${tp} <span class="mut" style="font-weight:400">(estimation)</span></p>`:''}
  ${r.bk?'<p class="srcl">Boulangerie (OpenStreetMap). Pas d\'estimation ici : seulement ce que disent les gens sur place, ces 40 dernières minutes.</p>':r.ind?'<p class="srcl">Fast-food indépendant ou petite enseigne (OpenStreetMap). Pas d\'estimation ici : seulement ce que disent les gens sur place.</p>':matchLine(r)}
  <div class="go"><a href="https://waze.com/ul?ll=${r.lat},${r.lon}&navigate=yes" target="_blank" rel="noopener">Y aller avec Waze</a><a href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}" target="_blank" rel="noopener">Google Maps</a>${ART?'':'<a href="#" data-share role="button">Partager</a>'}</div>
- <details class="more"${MORE?' open':''}><summary>Plus d'infos</summary>${reasons.length?`<p class="srcl">Pourquoi : ${reasons.join(' · ')}.</p>`:''}${SRC!=='man'&&!r.ind?`<h3>Aujourd'hui, heure par heure <span class="mut" style="font-weight:400">(estimation)</span></h3>${dayChart(r)}`:''}${attBox(r)}${gardBox(r)}${ART?'':'<p style="margin:14px 0 0"><button class="lnk" data-qr>QR code de ce resto (à imprimer ou envoyer)</button></p>'}${mode==='ro'?'':probBox(r)}</details>`;
- hint()}
-const bestTown=n=>TOWNS.filter(t=>t.key===norm(n)).sort((a,b)=>b.k-a.k)[0];
+ <details class="more"${MORE?' open':''}><summary>Plus d'infos</summary>${reasons.length?`<p class="srcl">Pourquoi : ${reasons.join(' · ')}.</p>`:''}${SRC!=='man'&&!r.ind?`<h3>Aujourd'hui, heure par heure <span class="mut" style="font-weight:400">(estimation)</span></h3>${dayChart(r)}`:''}${attBox(r)}${gardBox(r)}${ART?'':'<p style="margin:14px 0 0"><button class="lnk" data-qr>QR code de ce resto (à imprimer ou envoyer)</button></p>'}${mode==='ro'?'':probBox(r)}</details>${can&&!st.closed?disBtn(r,'Tu y es ? Dis s\'il y a du monde'):''}`;
+ disMaj();hint()}
+const bestTown=n=>TOWNS.filter(t=>t.key===vkey(n)).sort((a,b)=>b.k-a.k)[0];
 function setSel(r){sel=r;const id=r?r.id:'';if(!map||!map.getLayer('selc'))return;map.setFilter('selc',['==',['get','id'],id]);
  if(map.getLayer('selz')){map.setFilter('selz',['==',['get','id'],id]);map.setFilter('zsel',['==',['get','id'],id]);map.setLayoutProperty('zpins','icon-size',ZSZ(id));if(map.getLayer('bpins'))map.setLayoutProperty('bpins','icon-size',ZSZ(id))}
  map.setLayoutProperty('pins','icon-size',['case',['==',['get','id'],id],1.22,1]);map.setLayoutProperty('pins','symbol-sort-key',['case',['==',['get','id'],id],99,['get','cur']]);
@@ -1359,13 +1407,16 @@ function swDown(s,close){let y0=null,x0=0,t0=0,dy=0,on=false;
   if(!on){if(d<0||Math.abs(dx)>Math.abs(d)){if(d<-4||Math.abs(dx)>10)y0=null;return}if(d<8)return;on=true;s.style.transition='none'}
   dy=Math.max(0,d);s.style.transform=`translateY(${dy}px)`;if(e.cancelable)e.preventDefault()},{passive:false});
  s.addEventListener('touchend',fin);s.addEventListener('touchcancel',fin)}
-function openR(r,fly){if(sel!==r)probOpen=false;hbPush('det',()=>{if(document.body.classList.contains('det'))back()});setSel(r);setHash(rHash(r));zKeep(r);zone='salle';document.body.classList.add('det');renderDetail();$('panel').scrollTop=0;setPanel('big');
+let HSC=0;   /* place dans la liste, retrouvée au retour */
+function openR(r,fly){if(view==='home')HSC=$('panel').scrollTop;if(sel!==r){probOpen=false;$('panel').classList.remove('tall')}vuAdd(r);hbPush('det',()=>{if(document.body.classList.contains('det'))back()});setSel(r);setHash(rHash(r));zKeep(r);zone='salle';document.body.classList.add('det');renderDetail();$('panel').scrollTop=0;setPanel('big');
  const mob=innerWidth<=820;if(fly||mob)map.flyTo({center:[r.lon,r.lat],zoom:fly?Math.max(map.getZoom(),15):map.getZoom(),offset:[0,mob?-map.getContainer().clientHeight*.3:0],duration:700});window.NX&&NX('fiche')}
-function back(){if(TAB==='rs')return rsBack();hbDone('det');setSel(null);setHash('');setPanel('mid');document.body.classList.remove('det');renderHome();window.NX&&NX('liste')}
+function back(){if(TAB==='rs')return rsBack();hbDone('det');setSel(null);setHash('');setPanel('mid');document.body.classList.remove('det');renderHome();$('panel').scrollTop=HSC;window.NX&&NX('liste')}
 $('panel').addEventListener('click',e=>{const t=e.target;
  if(t.closest('#handle')){if(!dragged)setPanel(PS[($('panel').classList.contains('reduit')?0:$('panel').classList.contains('big')?2:1)+1]||'mini');dragged=false;return}
  if($('panel').classList.contains('reduit'))return setPanel('mid');
  if(t.closest('[data-prof]'))return profOpen();
+ if(t.closest('[data-dis]'))return disGo();
+ if(t.closest('[data-vuclr]')){VUS=[];store.set('narabu-vus','[]');return renderHome()}
  if(TAB==='rs'&&rsClick(t))return;
  if(t.closest('#backBtn'))return back();
  const sb=t.closest('[data-s]');if(sb){SRC=sb.dataset.s;store.set('foodloc-src',SRC);return refresh()}
@@ -1741,6 +1792,11 @@ function favToggle(k,r){if(isFav(k,r.id)){FAV=FAV.filter(f=>!(f.k===k&&f.id===r.
  FAV=FAV.slice(0,30);store.set('narabu-fav',JSON.stringify(FAV));cloudPush();pushLater()}
 const favBtn=(k,id)=>{const on=isFav(k,id);return `<button class="favb" data-fav="${k}" aria-pressed="${on}">${on?'★ Dans tes favoris':'☆ Ajouter aux favoris'}</button>`};
 const favFF=()=>FAV.filter(f=>f.k==='ff'&&byId[f.id]).map(f=>{const r=byId[f.id];r.st=state(r);return r});
+/* « Vus récemment » : les 3 derniers restos ouverts (gardés dans ton téléphone, 30 jours), sans ceux déjà affichés en favoris */
+let VUS=[];try{VUS=JSON.parse(store.get('narabu-vus')||'[]');if(!Array.isArray(VUS))VUS=[]}catch(e){VUS=[]}
+function vuAdd(r){if(!r||!r.id)return;VUS=[{i:r.id,t:Date.now()},...VUS.filter(v=>v&&v.i!==r.id)].slice(0,8);store.set('narabu-vus',JSON.stringify(VUS))}
+function vuHome(){const fv=new Set(favFF().slice(0,3).map(r=>r.id)),l=VUS.filter(v=>v&&byId[v.i]&&!fv.has(v.i)&&Date.now()-v.t<30*864e5).slice(0,3).map(v=>{const r=byId[v.i];r.st=state(r);return r});
+ return l.length?`<div class="vuh"><h3>Vus récemment</h3><button class="lnk" data-vuclr>Effacer</button></div><div class="vus">${l.map(r=>`<button data-r="${r.id}" aria-label="${esc(nomR(r))}">${stBadge(r)}<span><b>${esc(r.name)}</b><small>${stTxt(r.st)}</small></span></button>`).join('')}</div>`:''}
 function favHome(){const l=favFF().slice(0,3);return l.length?'<h3>Tes favoris</h3>'+l.map(rowR).join(''):''}
 function favView(){const ff=favFF(),rs=FAV.filter(f=>f.k==='rs');let h=pgHead('Tes favoris');
  if(!ff.length&&!rs.length)return h+'<p class="note">Aucun favori pour l\'instant. Ouvre un resto et appuie sur <b>☆ Ajouter aux favoris</b> : il sera ici, avec sa couleur en ce moment.</p>';
@@ -1759,6 +1815,7 @@ function profView(){
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2026-12-29',t:'Une recherche qui pardonne',p:'Tu tapes « renes », « macdonald » ou « st malo » ? Narabu comprend et te montre Rennes, McDonald\'s ou Saint-Malo. Tu retrouves aussi tes 3 derniers restos vus sur la carte, et un bouton en bas de chaque fiche pour dire tout de suite s\'il y a du monde.'},
  {d:'2026-12-21',t:'23 nouvelles enseignes',p:'Roadside, Big M, G La Dalle, Speed Burger, Brut Butcher, Master Poulet, Krousty Sabaïdi, Crousty Game, Nachos, Fresh Burritos, Bagelstein, Pokawa, Sushi Shop, Côté Sushi, Class\'croute, La Croissanterie et d\'autres ont maintenant leur nom sur la carte : tu les trouves en tapant leur nom, et la carte estime leur affluence.'},
  {d:'2026-12-21',t:'Restos fermés',p:'Un fast-food a fermé mais il est toujours sur la carte ? Ouvre sa fiche, tout en bas dans « Plus d\'infos » : Signaler un problème, puis Fermé définitivement. Quand 3 personnes l\'ont signalé (2 s\'il y a déjà des signes de fermeture), il disparaît de la carte. Il est toujours ouvert ? Dis-le au même endroit.'},
  {d:'2026-12-21',t:'Les fast-foods des youtubeurs',p:'Pepe Chicken, Mealy, Starsmash, Burgouzz et La Kazdalerie sont maintenant reconnus sur la carte avec leur nom, comme les grandes enseignes. Tu es devant ? Dis s\'il y a du monde.'},
@@ -2099,7 +2156,7 @@ async function connect(){
 let FFI=null,BOI=null,ffBusy=0;const ffTiles=new Map(),ZK='narabu-zc';let ZC={};try{ZC=JSON.parse(store.get(ZK)||'{}')||{}}catch(e){ZC={}}
 function zMake(a,tile){const [ref,lat,lon,name,c,addr,cp,city,d,oh,dr]=a,b='z'+(ZCAT[c]?c:'au'),ct=CATS[BR[b].cat];
  const r={id:'z'+ref,b,lat,lon,name,addr,cp,city,d,oh,dr,cur:0,f:[0,0,0,0,0,0,0,0,0,0,0,0],z:ZONE[d]||null,cat:BR[b].cat,st:{cur:0,src:'none'},ind:1,bk:c==='bo'?1:0,tile,row:a};
- r._oh=rsParseOH(oh)||null;r.key=' '+norm([ct.n,...ct.al,name,city,cp,c==='bo'?'boulangerie':'independant'].join(' '))+' ';return r}
+ r._oh=rsParseOH(oh)||null;r.key=' '+stx(norm([ct.n,...ct.al,name,city,cp,c==='bo'?'boulangerie':'independant'].join(' ')))+' ';return r}
 function zAdd(rows,tile){let n=0;if(!Array.isArray(rows))return 0;for(const a of rows){if(!Array.isArray(a)||typeof a[0]!=='string'||!Number.isFinite(a[1])||!Number.isFinite(a[2]))continue;const id='z'+a[0];if(byId[id]||FV.x.has(id))continue;const r=zMake(a,tile);byId[id]=r;R.push(r);n++}return n}
 function zKeep(r){if(!r||!r.ind||!r.row)return;ZC[r.id]=[r.row,r.tile,Date.now()];const fav=new Set(FAV.map(f=>f.id));for(const k of Object.keys(ZC).sort((a,b)=>ZC[b][2]-ZC[a][2]).slice(60))if(!fav.has(k))delete ZC[k];store.set(ZK,JSON.stringify(ZC))}
 function ffGet(k){if(!ffTiles.has(k))ffTiles.set(k,fetch(k[0]==='b'?`data/bo/${k.slice(1)}.json`:`data/ff/${k}.json`).then(x=>{if(!x.ok)throw 0;return x.json()}).then(a=>zAdd(a,k)).catch(()=>0));return ffTiles.get(k)}
@@ -2138,7 +2195,7 @@ function rsParseOH(s){if(!s)return null;s=s.trim();if(s==='24/7')return '24/7';c
 const rsKey=(lon,lat)=>`${Math.floor(lon/.25)}_${Math.floor(lat/.25)}`;
 const rsSubKey=(lon,lat)=>`s${Math.floor(lon/.05+1e-9)}_${Math.floor(lat/.05+1e-9)}`;
 function rsMake(a,tile){const [lat,lon,name,ty,oh,res,opt,addr,cp,city,tel,web,lab,id]=a;
- const r={id:'rs'+id,osm:id,lat,lon,name,ty,oh,res,opt,addr,cp,city,tel,web,lab,tile,rs:1};r._oh=rsParseOH(oh);r.key=' '+norm([name,lab,RT[ty],city,cp].join(' '))+' ';return r}
+ const r={id:'rs'+id,osm:id,lat,lon,name,ty,oh,res,opt,addr,cp,city,tel,web,lab,tile,rs:1};r._oh=rsParseOH(oh);r.key=' '+stx(norm([name,lab,RT[ty],city,cp].join(' ')))+' ';return r}
 function rsGet(k){if(!rsTiles.has(k))rsTiles.set(k,fetch(`data/rs/${k}.json`).then(x=>{if(!x.ok)throw 0;return x.json()}).then(a=>{const l=a.map(x=>rsMake(x,k));for(const r of l)rsById[r.id]=r;rsAskSvc(k);return l}).catch(()=>[]));return rsTiles.get(k)}
 let rsCur=[],rsBusy=0;
 async function rsLoad(){if(TAB!=='rs'||!map||!RSI)return;const z=map.getZoom();if(z<10.5){rsCur=[];rsBuild();return}
@@ -2270,10 +2327,10 @@ let rsCallOpen=false;
 function rsDetail(){const r=rsSel;if(!r)return;view='rsdetail';navSet('carte');const st=r.st=rsState(r),o=rsFrom(),d=ME?distM(ME.lat,ME.lon,r.lat,r.lon):null,sv=svcOf(r),c=RLV[st.lv].c;
  const big=st.closed?['Fermé',st.oh?st.oh.t:'']:st.off?['Hors des heures de repas','Horaires pas indiqués pour ce resto']:st.full?['Complet',st.live.via==='appel'?`Complet ce ${st.live.sv||rsService(new Date())}, d'après quelqu'un qui a appelé`:'D\'après quelqu\'un sur place']:st.req?['Sur réservation','Il faut réserver pour manger ici']:st.live?(st.live.s==='direct'?['Table tout de suite','Pas d\'attente']:[`Attente : ${st.wait} min`,'Il y a une table au bout']):[RLV[st.lv].n,RLV[st.lv].s];
  const tel=r.tel?r.tel.split(';')[0].trim():'',web=r.web;
- let h=`<button class="back" id="backBtn">← Retour</button><div class="brand" style="color:${FG.rs}">${esc(r.lab||RT[r.ty])}${r.opt&4?' · resto connu':''}${r.opt&1?' · terrasse':''}</div><h2>${esc(r.name)}</h2>${favBtn('rs',r.id)}
- <p class="mut" style="margin:0">${esc([r.addr,[r.cp,r.city].filter(Boolean).join(' ')].filter(Boolean).join(' - '))}${d!=null?` · à ${dTxt(d)}${walkTxt(d)?' ('+walkTxt(d)+')':''}`:''}</p>
+ let h=`<button class="back" id="backBtn">← Retour</button><div class="fhd"><span class="brand" style="color:${FG.rs}">${esc(r.lab||RT[r.ty])}${r.opt&4?' · resto connu':''}${r.opt&1?' · terrasse':''}</span>${favBtn('rs',r.id)}</div><h2>${esc(r.name)}</h2>
  ${st.oh?`<p style="margin:4px 0 0;font-weight:700;color:${st.oh.o?'var(--ok)':'var(--mut)'}">${esc(st.oh.t)}</p>`:'<p class="mut" style="margin:4px 0 0">Horaires pas indiqués</p>'}
  <div class="st${st.est||st.closed||st.off?' est':''}" style="--c:${c};background:${c}"><small style="font-weight:700">Sans réserver</small><strong>${big[0]}</strong><small>${esc(big[1]||'')}</small></div>
+ <p class="mut" style="margin:8px 0 0">${esc([r.addr,[r.cp,r.city].filter(Boolean).join(' ')].filter(Boolean).join(' - '))}${d!=null?` · à ${dTxt(d)}${walkTxt(d)?' ('+walkTxt(d)+')':''}`:''}</p>
  <p class="srcl">${st.closed||st.off?'':esc(rsWhy(r,st))}</p>
  <div class="go">${tel?`<a href="tel:${esc(tel.replace(/[^\d+]/g,''))}">Appeler</a>`:''}${web?`<a href="${esc(web)}" target="_blank" rel="noopener">Réserver / site</a>`:''}<a href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}" target="_blank" rel="noopener">Y aller</a></div>
  ${matchLine(r)}<h3>⏱ Chrono du service</h3><p style="margin:0"><b style="font-size:18px">Servi en ${sv.n>=2?'':'environ '}${sv.m} min</b> <span class="mut">${sv.n>=2?`d'après ${sv.n} personnes`:'(estimation pour ce type de resto)'}</span></p>
@@ -2287,12 +2344,12 @@ function rsDetail(){const r=rsSel;if(!r)return;view='rsdetail';navSet('carte');c
  <p style="margin:12px 0 6px;font-weight:700">Tu as appelé le resto ?</p><div class="chips" style="margin:0"><button class="chip" data-rc="soir">Complet ce soir</button><button class="chip" data-rc="midi">Complet ce midi</button><button class="chip" data-rc="ok">Il reste de la place</button></div>
  <h3>Tu as mangé ici ?</h3><p class="mut" style="margin:0 0 6px;font-size:14px">Temps entre ta commande et ton plat :</p><div class="chips">${[5,10,15,20,30,45,60].map(m=>`<button class="chip" data-rv="${m}">${m} min${m===60?' et +':''}</button>`).join('')}</div>
  <h3>Aujourd'hui, heure par heure (estimation)</h3>${rsDay(r)}
- <p class="mut" style="font-size:12px;margin-top:14px">Fiche tirée d'OpenStreetMap. Une erreur (nom, horaires, fermé) ? <a href="https://www.openstreetmap.org/${{n:'node',w:'way',r:'relation'}[r.osm[0]]}/${r.osm.slice(1)}" target="_blank" rel="noopener">Corrige-la sur OpenStreetMap</a>, Narabu se met à jour chaque semaine.</p>`;
+ <p class="mut" style="font-size:12px;margin-top:14px">Fiche tirée d'OpenStreetMap. Une erreur (nom, horaires, fermé) ? <a href="https://www.openstreetmap.org/${{n:'node',w:'way',r:'relation'}[r.osm[0]]}/${r.osm.slice(1)}" target="_blank" rel="noopener">Corrige-la sur OpenStreetMap</a>, Narabu se met à jour chaque semaine.</p>${mode==='ro'||st.closed?'':disBtn(r,'Tu y es ? Dis s\'il y a de la place')}`;
  $('pin').innerHTML=(view==='home'?newsBan():'')+h;hint()}
 function rsSetSel(r){rsSel=r;if(!map||!map.getLayer('rsselc'))return;const id=r?r.id:'';map.setFilter('rsselc',['==',['get','id'],id]);map.setLayoutProperty('rspins','icon-size',['case',['==',['get','id'],id],1.22,1]);if(r&&!rsGlowOn){rsGlowOn=true;requestAnimationFrame(rsGlow)}}
 let rsGlowOn=false;
 function rsGlow(t){if(!rsSel||!map||!map.getLayer('rsselc')){rsGlowOn=false;return}const k=calme?.5:(Math.sin(t/260)+1)/2;try{map.setPaintProperty('rsselc','circle-radius',26+k*16);map.setPaintProperty('rsselc','circle-opacity',1-k*.6)}catch(e){}if(calme){rsGlowOn=false;return}requestAnimationFrame(rsGlow)}
-function rsOpenR(r,fly){if(!r)return;if(rsSel!==r)rsCallOpen=false;hbPush('det',()=>{if(document.body.classList.contains('det'))back()});rsSetSel(r);setHash('#rs-'+r.id.slice(2)+'-'+r.tile);document.body.classList.add('det');rsDetail();$('panel').scrollTop=0;setPanel('big');
+function rsOpenR(r,fly){if(!r)return;if(rsSel!==r){rsCallOpen=false;$('panel').classList.remove('tall')}hbPush('det',()=>{if(document.body.classList.contains('det'))back()});rsSetSel(r);setHash('#rs-'+r.id.slice(2)+'-'+r.tile);document.body.classList.add('det');rsDetail();$('panel').scrollTop=0;setPanel('big');
  const mob=innerWidth<=820;if(fly||mob)map.flyTo({center:[r.lon,r.lat],zoom:fly?Math.max(map.getZoom(),15.5):map.getZoom(),offset:[0,mob?-map.getContainer().clientHeight*.3:0],duration:700});window.NX&&NX('fiche')}
 function rsBack(){hbDone('det');rsSetSel(null);setHash('');setPanel('mid');document.body.classList.remove('det');rsHome();window.NX&&NX('liste')}
 function rsClick(t){const a=t.closest('[data-rsr]');if(a){rsOpenR(rsById[a.dataset.rsr],true);return true}
@@ -2312,12 +2369,14 @@ function rsFilterClick(k){if(k==='me'){meBtn();return}
  if(k==='rs-pause'){PAUSE=PAUSE?null:45;if(PAUSE&&!ME&&CFG.position&&!ART&&navigator.geolocation)locate();if(PAUSE&&map&&map.getZoom()<13.5&&ME)map.flyTo({center:[ME.lon,ME.lat],zoom:15})}
  else if(k==='rs-ok')RF.ok=!RF.ok;else if(k==='rs-open')RF.open=!RF.open;else if(k==='rs-all')RF.ty=null;else if(k.startsWith('rs-t-')){const t=k.slice(5);RF.ty=RF.ty===t?null:t}
  filters();rsBuild();if(view!=='rsdetail')rsHome()}
-function rsSearch(q){const box=$('res');let i=0,h='';hits=[];
+function rsSearch(q,de){const box=$('res');let i=0,h='';hits=[];
  if(!q){hits=RTF.map(k=>({t:'rst',v:k}));box.innerHTML='<div class="h">Quel type de resto ?</div>'+hits.map(x=>`<button data-i="${i++}"><span class="mini" style="background:#b5651d">${esc(RT[x.v][0])}</span><span><b>${esc(RT[x.v])}</b></span></button>`).join('');box.style.display='block';return}
  const toks=q.split(' '),towns=townsOf(q).slice(0,4),rs=rsCur.filter(r=>toks.every(w=>r.key.includes(' '+w))).slice(0,20);
  const th=rtHits(q);if(th.length)h+='<div class="h">Types de resto</div>'+th.map(k=>{hits.push({t:'rst',v:k});return `<button data-i="${i++}"><span class="mini" style="background:#b5651d">${esc(RT[k][0])}</span><span><b>${esc(RT[k])}</b><br><small class="mut">Afficher seulement ce type</small></span></button>`}).join('');
  if(towns.length)h+='<div class="h">Aller à</div>'+towns.map(t=>{hits.push({t:'town',v:t});return `<button data-i="${i++}"><span class="mini" style="background:#5f6670">${esc(t.d)}</span><span><b>${esc(t.n)}</b><br><small class="mut">${esc(DEP[t.d]?.n||t.d)}</small></span></button>`}).join('');
  if(rs.length)h+='<div class="h">Restaurants sur la carte</div>'+rs.map(r=>{hits.push({t:'rsr',v:r});r.st=r.st||rsState(r);return `<button data-i="${i++}">${rsBadge(r.st)}<span><b>${esc(r.name)}</b><br><small class="mut">${esc(r.lab||RT[r.ty])}${r.city?' · '+esc(r.city):''}</small></span></button>`}).join('');
+ if(!h&&!de)for(const c of corrige(q)){if(townsOf(c).length||rtHits(c).length||rsCur.some(r=>c.split(' ').every(w=>r.key.includes(' '+w))))return rsSearch(c,$('q').value.trim())}
+ if(h&&de)h=corrTxt(q)+h;
  box.innerHTML=h||'<div class="h" style="padding:14px">Rien trouvé. Tape une ville, puis cherche le resto une fois sur place.</div>';box.style.display='block'}
 async function rsRoute(){const m=location.hash.match(/^#rs-(\w+)-(s?-?\d+_-?\d+)$/);if(!m||!RS_ON)return false;if(TAB!=='rs')setTab('rs');const l=await rsGet(m[2]),r=l.find(x=>x.osm===m[1]);if(r){rsCur=[...new Set([...rsCur,...l])];rsBuild();rsOpenR(r,true)}return true}
 /* ===== Mon Narabu : badges, boutique, Gardien des restos ===== */
@@ -2611,8 +2670,8 @@ Promise.all([load('restos.json'),load('deps-noms.json'),load('feat.json'),load('
  for(const [c,n] of Object.entries(dp))DEP[c]={n};
  R=rs.map(([b,lat,lon,name,addr,cp,city,d,oh,dr,ref],i)=>({id:b+ref,b,lat,lon,name,addr,cp,city,d,oh,dr,cur:0,f:ft[i]||[0,0,0,0,0,0,0,0,0,0,0,0],z:ZONE[d]||null,cat:BR[b]?BR[b].cat:null,st:{cur:0,src:'none'}})).filter(r=>BR[r.b]&&!FV.x.has(r.id));
  const tw={},dc={};
- for(const r of R){byId[r.id]=r;const c0=dc[r.d]||(dc[r.d]=[0,0,0]);c0[0]+=r.lat;c0[1]+=r.lon;c0[2]++;r.key=' '+norm([BR[r.b].n,...BR[r.b].al,...CATS[BR[r.b].cat].al,r.name,r.city,r.cp].join(' '))+' ';
-  const k=norm(r.city)+'|'+r.d;if(r.city){const t=tw[k]||(tw[k]={n:r.city,key:norm(r.city),d:r.d,la:0,lo:0,k:0,cp:new Set()});t.la+=r.lat;t.lo+=r.lon;t.k++;if(r.cp)t.cp.add(r.cp)}}
+ for(const r of R){byId[r.id]=r;const c0=dc[r.d]||(dc[r.d]=[0,0,0]);c0[0]+=r.lat;c0[1]+=r.lon;c0[2]++;r.key=' '+stx(norm([BR[r.b].n,...BR[r.b].al,...CATS[BR[r.b].cat].al,r.name,r.city,r.cp].join(' ')))+' ';
+  const k=vkey(r.city)+'|'+r.d;if(r.city){const nv=r.city.replace(/ cedex( \d+)?$/i,''),t=tw[k]||(tw[k]={n:nv,key:vkey(r.city),d:r.d,la:0,lo:0,k:0,cp:new Set()});if(/^ste? /i.test(t.n)&&!/^ste? /i.test(nv))t.n=nv;t.la+=r.lat;t.lo+=r.lon;t.k++;if(r.cp)t.cp.add(r.cp)}}
  for(const d in dc)DEPC[d]=[dc[d][0]/dc[d][2],dc[d][1]/dc[d][2]];
  for(const [id,v] of Object.entries(ZC))if(!byId[id]&&Array.isArray(v)&&Array.isArray(v[0]))zAdd([v[0]],v[1]);
  TOWNS=Object.values(tw).map(t=>({n:t.n,key:t.key,d:t.d,lat:t.la/t.k,lon:t.lo/t.k,k:t.k,cp:[...t.cp]}));
