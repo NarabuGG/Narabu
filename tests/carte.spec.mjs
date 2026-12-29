@@ -90,3 +90,14 @@ test('on reste dans Profil même quand la carte se met à jour', async ({ page }
   await page.waitForTimeout(6000);                                // chargement des données et mises à jour
   await expect(page.locator('#pin')).toContainText('Cette semaine');
 });
+
+for (const h of ['#r-__proto__', '#r-constructor']) test('un lien piégé n\'abîme pas la carte : ' + h, async ({ page }) => {
+  const err = suivreErreurs(page);
+  await sansBase(page);
+  await page.goto('/carte.html' + h);
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(3000);
+  expect(await page.evaluate(() => { const l = []; for (const k in {}) l.push(k); return l; })).toEqual([]);
+  expect(await page.evaluate(() => document.body.classList.contains('det'))).toBe(false);
+  expect(err).toEqual([]);
+});
