@@ -147,3 +147,16 @@ test('page introuvable : message en français et lien vers la carte', async ({ p
   await expect(page.locator('h1')).toContainText("n'existe pas");
   await expect(page.locator('a.b')).toHaveAttribute('href', '/carte.html');
 });
+
+test('fiche : ce que dit une seule personne est affiché sous l\'état', async ({ page }) => {
+  const err = suivreErreurs(page);
+  await page.addInitScript(() => localStorage.setItem('foodloc-r', JSON.stringify([{ r: 'm1286', l: 3, z: 'salle', ts: Date.now() - 120000, u: 'autre', tg: [], p: 0, g: 0, w: 0, q: 0, d: 0, c: 0 }])));
+  await ouvrirCarte(page);
+  await page.waitForTimeout(1500);
+  await page.locator('#q').fill('mcdonald rennes alma');
+  await page.locator('#res button', { hasText: 'Rennes Alma' }).first().click();
+  const etat = page.locator('#pin .st');
+  await expect(etat).toBeVisible();
+  if (!(await etat.innerText()).includes('Fermé')) await expect(page.locator('#pin .dit')).toContainText(/1 personne dit : Blindé, il y a \d+ min/);
+  expect(err).toEqual([]);
+});
