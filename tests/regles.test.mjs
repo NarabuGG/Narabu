@@ -198,8 +198,8 @@ test('faux signalements : 40 infos par jour au plus, compteur remis à zéro le 
 test('ménage : les problèmes signalés de plus de 60 jours peuvent être supprimés, pas les récents', async () => {
   await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await setDoc(doc(f, 'problemes/v'), { r: 'm1', k: 1, ts: Date.now() - 61 * 86400e3, u: 'a' }); await setDoc(doc(f, 'problemes/n'), { r: 'm1', k: 1, ts: Date.now(), u: 'a' }); });
   await assertFails(getDoc(doc(anonyme('robot'), 'problemes/n')));
-  await assertSucceeds(getDoc(doc(anonyme('robot'), 'problemes/v')));
-  await assertSucceeds(getDocs(query(collection(anonyme('robot'), 'problemes'), where('ts', '<', Date.now() - 60 * 86400e3))));
+  await assertFails(getDoc(doc(anonyme('robot'), 'problemes/v')));
+  await assertFails(getDocs(query(collection(anonyme('robot'), 'problemes'), where('ts', '<', Date.now() - 60 * 86400e3))));
   await assertFails(getDocs(query(collection(anonyme('robot'), 'problemes'), where('ts', '<', Date.now()))));
   await assertSucceeds(deleteDoc(doc(anonyme('robot'), 'problemes/v')));
   await assertFails(deleteDoc(doc(anonyme('robot'), 'problemes/n')));
@@ -283,6 +283,9 @@ test('avis et problèmes : lus et supprimés seulement par Romain', async () => 
 });
 test('avis : le ménage supprime ceux de plus de 60 jours, pas les récents', async () => {
   await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await setDoc(doc(f, 'avis/vieux'), avis({ ts: Date.now() - 61 * 86400e3 })); await setDoc(doc(f, 'avis/neuf'), avis()); });
+  // même vieux de plus de 60 jours, un avis (message, e-mail) n'est lisible que par Romain
+  await assertFails(getDoc(doc(anonyme('robot-avis'), 'avis/vieux')));
+  await assertFails(getDocs(query(collection(anonyme('robot-avis'), 'avis'), where('ts', '<', Date.now() - 60 * 86400e3))));
   await assertSucceeds(deleteDoc(doc(anonyme('robot-avis'), 'avis/vieux')));
   await assertFails(deleteDoc(doc(anonyme('robot-avis'), 'avis/neuf')));
 });
@@ -342,4 +345,32 @@ test('votes fermé : un document par compte et par resto, sans le compte en clai
   await assertSucceeds(deleteDoc(doc(anonyme('f1'), id('oloc_A', 'f1'))));
   await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'fermes/zvieux_x'), vote('zvieux', 1, { ts: Date.now() - 61 * 86400e3 })); });
   await assertSucceeds(deleteDoc(doc(anonyme('robot'), 'fermes/zvieux_x')));
+});
+
+// liste du ménage : numéro et date des avis et des problèmes, jamais leur contenu
+test('ménage : la liste suit chaque avis, sans rien dévoiler, et le robot n\'y voit que les vieux', async () => {
+  const poste = (uid, x = {}, id) => { const db = anonyme(uid), b = writeBatch(db), ref = id ? doc(db, 'avis/' + id) : doc(collection(db, 'avis')), a = avis();
+    b.set(ref, a); b.set(doc(db, 'lim/' + uid + '_a'), { t: serverTimestamp() }); b.set(doc(db, 'lim/' + uid + '_j'), { t: serverTimestamp(), j: JOUR, n: 1 });
+    b.set(doc(db, 'menage/' + (x.id || ref.id)), { c: 'avis', ts: a.ts, ...x.d }); return b.commit(); };
+  await assertSucceeds(poste('mg1'));
+  await assertFails(poste('mg2', { d: { ts: 5 } }));
+  await assertFails(poste('mg3', { d: { t: 'message' } }));
+  await assertFails(poste('mg4', { id: 'A'.repeat(20) }));
+  await assertFails(setDoc(doc(anonyme('mg5'), 'menage/' + 'B'.repeat(20)), { c: 'avis', ts: 5 }));
+  await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); await setDoc(doc(f, 'menage/vieux'), { c: 'avis', ts: Date.now() - 61 * 86400e3 }); await setDoc(doc(f, 'menage/neuf'), { c: 'avis', ts: Date.now() }); });
+  await assertSucceeds(getDocs(query(collection(anonyme('robot'), 'menage'), where('ts', '<', Date.now() - 60 * 86400e3))));
+  await assertFails(getDocs(collection(anonyme('robot'), 'menage')));
+  await assertFails(deleteDoc(doc(anonyme('robot'), 'menage/neuf')));
+  await assertSucceeds(deleteDoc(doc(anonyme('robot'), 'menage/vieux')));
+  await assertSucceeds(deleteDoc(doc(romain(), 'menage/neuf')));
+});
+// le numéro d'un document s'affiche dans « Messages reçus » : il ne doit pas pouvoir contenir de code
+test('numéros de document : seulement ceux tirés au hasard par Firebase', async () => {
+  const pose2 = (uid, chemin, data, k) => { const db = anonyme(uid), b = writeBatch(db); b.set(doc(db, chemin), data); b.set(doc(db, 'lim/' + uid + '_' + k), { t: serverTimestamp() });
+    b.set(doc(db, 'lim/' + uid + '_j'), { t: serverTimestamp(), j: JOUR, n: 1 }); if (k === 'f') b.set(doc(db, 'lim/' + uid + '_q_' + data.r), { t: serverTimestamp() }); return b.commit(); };
+  const PIRATE = 'x"><img src=x onerror=alert(1)>', BON = 'Ab3'.repeat(6) + 'Zz';
+  for (const [i, [c, d, k]] of [['avis', () => avis(), 'a'], ['problemes', u => ({ r: 'm1013', k: 2, ts: Date.now(), u }), 'p'], ['reports', u => info(u), 'f'], ['rreports', u => rinfo(u), 'r']].entries()) {
+    await assertFails(pose2('pi' + i, c + '/' + PIRATE, d('pi' + i), k));
+    await assertSucceeds(pose2('po' + i, c + '/' + BON, d('po' + i), k));
+  }
 });
