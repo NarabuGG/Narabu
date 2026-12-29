@@ -130,3 +130,20 @@ test('fiche : le bouton mène aux choix, puis le resto est dans « Vus récemmen
   await expect(page.locator('.vus')).toHaveCount(0);
   expect(err).toEqual([]);
 });
+
+test('hors ligne : un message le dit, puis disparaît', async ({ page, context }) => {
+  const err = suivreErreurs(page);
+  await ouvrirCarte(page);
+  await context.setOffline(true);
+  await expect(page.locator('#hl')).toContainText('hors ligne');
+  await expect(page.locator('#hl')).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.locator('#hl')).toBeHidden({ timeout: 6000 });
+  expect(err).toEqual([]);
+});
+
+test('page introuvable : message en français et lien vers la carte', async ({ page }) => {
+  await page.goto('/404.html');
+  await expect(page.locator('h1')).toContainText("n'existe pas");
+  await expect(page.locator('a.b')).toHaveAttribute('href', '/carte.html');
+});
