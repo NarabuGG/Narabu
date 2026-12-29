@@ -14,7 +14,7 @@ jobs:
   restos:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: python3 scripts/restos.py
       # même si la source des restos est en panne (liste gardée telle quelle), les pages des villes sont refaites
       - if: ${{ !cancelled() }}
@@ -24,4 +24,4 @@ jobs:
           git config user.name "Narabu robot"
           git config user.email "actions@users.noreply.github.com"
           git add data villes fast-food sitemap.xml
-          git diff --cached --quiet || (git commit -m "Mise à jour de la liste des restos" && git push)
+          git diff --cached --quiet || (git commit -m "Mise à jour de la liste des restos" && git pull -q --rebase && git push)

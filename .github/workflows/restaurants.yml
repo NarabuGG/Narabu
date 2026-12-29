@@ -3,11 +3,13 @@
 # les fast-foods indépendants et petites enseignes (data/ff/, onglet Fast-food) et les boulangeries (data/bo/).
 # Source : extraits OpenStreetMap de Geofabrik, région par région (France métropolitaine + outre-mer),
 # téléchargés 6 par 6 et filtrés avec osmium. (Overpass est trop souvent saturé pour toute la France.)
+# Essai chaque jour, mais le travail n'est fait que si la liste a plus de 6 jours (date dans data/osm-maj.json) : Geofabrik refuse
+# parfois un robot GitHub, le suivant passe. Alerte (échec) seulement si la liste a plus de 14 jours.
 # Le site est remis en ligne par la mise à jour horaire qui suit.
 name: Liste des restaurants
 on:
   schedule:
-    - cron: '23 4 * * 2'
+    - cron: '23 4 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,9 +21,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Faut-il y aller, et Geofabrik répond-il ?
+        id: garde
+        run: |
+          age=$(python3 -c "import json,time; print(int((time.time()-json.load(open('data/osm-maj.json'))['maj'])/86400))" 2>/dev/null || echo 99)
+          go=oui
+          if [ "${{ github.event_name }}" = "schedule" ] && [ $age -lt 6 ]; then go=non; echo "Liste à jour ($age jours)."
+          elif ! curl -fsSIL --max-time 30 --retry 4 --retry-delay 45 --retry-all-errors -o /dev/null https://download.geofabrik.de/europe/france/corse/corse-latest.osm.pbf; then
+            go=non; echo "::warning::Geofabrik ne répond pas à ce robot : on garde l'ancienne liste, nouvel essai demain."
+            if [ $age -ge 14 ] && [ $age -ne 99 ]; then exit 1; fi
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+      - if: steps.garde.outputs.go == 'oui'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
       - name: Télécharge et filtre OpenStreetMap
+        if: steps.garde.outputs.go == 'oui'
         run: |
           mkdir -p /tmp/osm/bo && cd /tmp/osm
           cat > un.sh <<'FIN'
@@ -42,15 +57,21 @@ jobs:
                nord-pas-de-calais pays-de-la-loire picardie poitou-charentes provence-alpes-cote-d-azur rhone-alpes \
                guadeloupe martinique guyane reunion mayotte | tr ' ' '\n' | xargs -P 6 -I{} bash un.sh {}
           ls *.echec 2>/dev/null && { echo "Des régions manquent : on garde l'ancienne liste"; exit 1; } || true
-      - run: MINI=20000 python3 scripts/restaurants.py /tmp/osm/*.geojsonseq
-      - run: python3 scripts/enseignes_osm.py /tmp/osm/*.geojsonseq   # fast-foods des enseignes absentes des sites officiels (enseignes.js)
-      - continue-on-error: true   # si ça rate, on garde l'ancienne liste des indépendants sans bloquer le reste
+      - if: steps.garde.outputs.go == 'oui'
+        run: MINI=20000 python3 scripts/restaurants.py /tmp/osm/*.geojsonseq
+      - if: steps.garde.outputs.go == 'oui'
+        run: python3 scripts/enseignes_osm.py /tmp/osm/*.geojsonseq   # fast-foods des enseignes absentes des sites officiels (enseignes.js)
+      - if: steps.garde.outputs.go == 'oui'
+        continue-on-error: true   # si ça rate, on garde l'ancienne liste des indépendants sans bloquer le reste
         run: MINI=5000 python3 scripts/independants.py /tmp/osm/*.geojsonseq   # fast-foods indépendants et petites enseignes (data/ff/)
-      - continue-on-error: true   # si ça rate, on garde l'ancienne liste des boulangeries
+      - if: steps.garde.outputs.go == 'oui'
+        continue-on-error: true   # si ça rate, on garde l'ancienne liste des boulangeries
         run: MINI=10000 python3 scripts/boulangeries.py /tmp/osm/bo/*.geojsonseq   # boulangeries (data/bo/)
-      - run: |
+      - if: steps.garde.outputs.go == 'oui'
+        run: |
+          echo "{\"maj\":$(date +%s)}" > data/osm-maj.json
           git config user.name "Narabu robot"
           git config user.email "actions@users.noreply.github.com"
-          git add -A data/rs data/ff data/osm-enseignes.json
+          git add -A data/rs data/ff data/osm-enseignes.json data/osm-maj.json
           if [ -d data/bo ]; then git add -A data/bo; fi
-          git diff --cached --quiet || (git commit -m "Mise à jour de la liste des restaurants" && git push)
+          git diff --cached --quiet || (git commit -m "Mise à jour de la liste des restaurants" && git pull -q --rebase && git push)

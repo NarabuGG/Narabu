@@ -1,11 +1,12 @@
 # Rappel du midi : une notification vers 11 h 45, du lundi au vendredi (sauf jours fériés), pour les personnes qui l'ont activé.
-# Deux horaires car GitHub compte en heure UTC : le script ne garde que celui qui tombe entre 11 h 25 et 12 h 25 à Paris (hiver comme été).
+# GitHub lance les robots avec jusqu'à 10 h de retard : beaucoup d'horaires, dès la veille au soir. Le premier qui démarre entre
+# 6 h 45 et 12 h 25 attend 11 h 45 (heure de Paris, hiver comme été) puis envoie ; une marque « déjà envoyé » empêche un 2e envoi.
 # Bouton « Run workflow » avec « test » coché : envoie tout de suite une notification de test aux abonnements activés depuis moins de 3 h.
 name: Rappel du midi
 on:
   schedule:
-    - cron: '28 9 * * 1-5'
-    - cron: '28 10 * * 1-5'
+    - cron: '7 19,21,23 * * 0-4'
+    - cron: '7 1,3,5,6,7,8,9,10 * * 1-5'
   workflow_dispatch:
     inputs:
       test:
@@ -15,23 +16,54 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: rappel
+  group: rappel-${{ github.event_name }}   # un test à la main n'attend pas le rappel du jour
   cancel-in-progress: false
 jobs:
   rappel:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 330
+    env:
+      TZ: Europe/Paris
+      NARABU_PUSH: ${{ secrets.NARABU_PUSH }}
+      TEST: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test || 'false' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Est-ce le moment ?
+        id: heure
+        run: |
+          m=$(( 10#$(date +%H) * 60 + 10#$(date +%M) )); go=oui; attente=0
+          if [ -z "$NARABU_PUSH" ]; then go=non; echo "Pas de secret NARABU_PUSH : rien à envoyer."
+          elif [ "$TEST" = "true" ]; then echo "Test : envoi tout de suite."
+          elif [ "$(date +%u)" -gt 5 ] || [ $m -lt 405 ] || [ $m -ge 745 ]; then go=non; echo "Il est $(date +%H:%M) : trop tôt ou trop tard."
+          elif [ $m -lt 705 ]; then attente=$(( (705 - m) * 60 )); echo "Envoi à 11 h 45, dans $((attente / 60)) min."; fi
+          { echo "go=$go"; echo "attente=$attente"; echo "jour=$(date +%F)"; } >> "$GITHUB_OUTPUT"
+      - name: Déjà envoyé aujourd'hui ?
+        id: marque
+        if: steps.heure.outputs.go == 'oui' && env.TEST != 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: envoye.txt
+          key: rappel-${{ steps.heure.outputs.jour }}
+          lookup-only: true
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: steps.heure.outputs.go == 'oui' && steps.marque.outputs.cache-hit != 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.heure.outputs.go == 'oui' && steps.marque.outputs.cache-hit != 'true'
         with:
           node-version: 20
       - name: Envoyer le rappel
+        if: steps.heure.outputs.go == 'oui' && steps.marque.outputs.cache-hit != 'true'
         env:
-          NARABU_PUSH: ${{ secrets.NARABU_PUSH }}
-          TEST: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test || 'false' }}
           WEBPUSH_DIR: /tmp/wp
         run: |
-          if [ -z "$NARABU_PUSH" ]; then echo "Pas de secret NARABU_PUSH : rien à envoyer."; exit 0; fi
-          npm install --prefix /tmp/wp --no-audit --no-fund --silent web-push@3.6.7
+          npm install --prefix /tmp/wp --no-audit --no-fund --silent --ignore-scripts web-push@3.6.7
+          sleep ${{ steps.heure.outputs.attente }}
           node scripts/rappel.mjs midi
+          date > envoye.txt
+      - name: Noter que c'est envoyé
+        if: steps.heure.outputs.go == 'oui' && steps.marque.outputs.cache-hit != 'true' && env.TEST != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: envoye.txt
+          key: rappel-${{ steps.heure.outputs.jour }}
