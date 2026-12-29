@@ -310,8 +310,10 @@ test('notifications : abonnement chiffré, propriétaire seulement, ménage apr�
   await assertFails(setDoc(doc(anonyme('p1'), 'push/p1'), ab({ e: 'https://exemple.fr' })));
   await assertFails(setDoc(doc(anonyme('p1'), 'push/p1'), ab({ c: '{"endpoint":"https://exemple.fr"}' })));
   await assertFails(setDoc(doc(anonyme('p1'), 'push/p1'), ab({ c: '1.' + 'a'.repeat(4000) })));
-  await assertSucceeds(getDoc(doc(anonyme('robot'), 'push/p1')));
-  await assertSucceeds(getDocs(collection(anonyme('robot'), 'push')));
+  // la liste des abonnés dévoilait le numéro interne des comptes : plus personne ne peut la lire
+  await assertSucceeds(getDoc(doc(anonyme('p1'), 'push/p1')));
+  await assertFails(getDoc(doc(anonyme('robot'), 'push/p1')));
+  await assertFails(getDocs(collection(anonyme('robot'), 'push')));
   await assertFails(getDoc(doc(personne(), 'push/p1')));
   await assertFails(deleteDoc(doc(anonyme('robot'), 'push/p1')));
   await assertSucceeds(deleteDoc(doc(anonyme('p1'), 'push/p1')));
@@ -373,4 +375,18 @@ test('numéros de document : seulement ceux tirés au hasard par Firebase', asyn
     await assertFails(pose2('pi' + i, c + '/' + PIRATE, d('pi' + i), k));
     await assertSucceeds(pose2('po' + i, c + '/' + BON, d('po' + i), k));
   }
+});
+test('infos : impossible d\'y cacher du texte, du code ou une adresse', async () => {
+  await assertSucceeds(envoi('t1', 'reports', info('t1', { tg: ['dr', 'bo', 'pl', 'le', 'pe', 'gr'] })));
+  await assertFails(envoi('t2', 'reports', info('t2', { tg: ['<img src=x onerror=alert(1)>'] })));
+  await assertFails(envoi('t3', 'reports', info('t3', { tg: ['a'.repeat(5000)] })));
+  await assertFails(envoi('t4', 'reports', info('t4', { v: 'x'.repeat(5000) })));
+  await assertFails(envoi('t5', 'reports', info('t5', { r: 'm1"><script>' })));
+  await assertFails(envoi('t6', 'reports', info('t6', { dp: '<b>' })));
+  await assertSucceeds(envoi('t7', 'rreports', rinfo('t7', { r: 'w123', t: 's48_-2' }), 'r'));
+  await assertFails(envoi('t8', 'rreports', rinfo('t8', { t: '<b>x</b>' }), 'r'));
+  await assertFails(envoi('t9', 'rreports', rinfo('t9', { v: { a: 'x'.repeat(5000) } }), 'r'));
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'reports/t10'), info('t10')));
+  await assertSucceeds(updateDoc(doc(anonyme('t10'), 'reports/t10'), { tg: ['le'] }));
+  await assertFails(updateDoc(doc(anonyme('t10'), 'reports/t10'), { tg: ['<script>'] }));
 });
