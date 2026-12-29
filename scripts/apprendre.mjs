@@ -402,12 +402,22 @@ async function menage() {
   if (!r.ok) { console.log('Ménage sauté : connexion anonyme refusée.'); return; }
   const jeton = (await r.json()).idToken;
   let n = 0;
-  // infos fast-food, infos de l'onglet Restaurants, problèmes signalés, avis, votes « fermé »
-  for (const col of ['reports', 'rreports', 'problemes', 'avis', 'fermes']) {
+  const effacer = nom => fetch(`${BASE}/v1/${nom}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + jeton } });
+  let ok = true;
+  // infos fast-food, infos de l'onglet Restaurants, votes « fermé », puis avis et problèmes signalés :
+  // pour ces deux-là, le robot ne lit que la liste « menage » (numéro et date), jamais les messages
+  for (const col of ['reports', 'rreports', 'fermes', 'menage']) {
     let vieilles = [];
-    try { vieilles = await chercher([['LESS_THAN', maintenant - GARDE]], 300, jeton, col); } catch (e) { console.log(`Ménage ${col} : ${e.message}`); continue; }
-    for (const v of vieilles) { const d = await fetch(`${BASE}/v1/${v._nom}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + jeton } }); if (d.ok) n++; }
+    try { vieilles = await chercher([['LESS_THAN', maintenant - GARDE]], 300, jeton, col); } catch (e) { ok = false; console.log(`Ménage ${col} : ${e.message}`); continue; }
+    for (const v of vieilles) {
+      if (col === 'menage' && ['avis', 'problemes'].includes(v.c)) {
+        const r2 = await effacer(v._nom.replace(/\/menage\/([^/]+)$/, `/${v.c}/$1`));
+        if (r2.status === 429 || r2.status >= 500) { ok = false; continue; }   // Firebase indisponible : on réessaie au prochain passage
+      }
+      if ((await effacer(v._nom)).ok) n++;
+    }
   }
+  if (ok) ecrire('data/menage.json', { maj: maintenant });
   console.log(`Ménage : ${n} info(s) de plus de 60 jours supprimée(s).`);
   // le compte anonyme du robot ne sert qu'au ménage : on le supprime aussitôt (pas de comptes qui s'accumulent)
   try { await fetch(`${AUTH}/v1/accounts:delete?key=${apiKey}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: jeton }) }); } catch (e) {}
@@ -415,4 +425,6 @@ async function menage() {
 
 await apprendre();
 try { await noms(); } catch (e) { console.log('Pseudos sautés :', e.message); }
-if (process.env.FOODLOC_MENAGE === '1' || new Date().getHours() === 4) await menage();
+// une fois par jour, à n'importe quelle heure : GitHub lance souvent les robots en retard, « à 4 h » ne marchait presque jamais
+const menageVu = (() => { try { return lire('data/menage.json').maj || 0; } catch (e) { return 0; } })();
+if (process.env.FOODLOC_MENAGE === '1' || maintenant - menageVu > 20 * 3600e3) await menage();
