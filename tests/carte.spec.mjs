@@ -160,3 +160,63 @@ test('fiche : ce que dit une seule personne est affiché sous l\'état', async (
   if (!(await etat.innerText()).includes('Fermé')) await expect(page.locator('#pin .dit')).toContainText(/1 personne dit : Blindé, il y a \d+ min/);
   expect(err).toEqual([]);
 });
+
+// Onglet Restaurants : de faux restos et de fausses infos gardées dans le téléphone (jamais dans la base), à 20 h pile.
+const CASE = '-7_192', RESTO = n => [48.11, -1.68, `Chez Test ${n}`, 'fr', '24/7', 0, 0, '1 rue du Test', '35000', 'Rennes', '02 99 00 00 00', '', '', `n${n}`];
+async function ouvrirResto(page, n, infos) {
+  const t = new Date(); t.setHours(20, 0, 0, 0);
+  // seulement l'heure affichée par Date : l'horloge de Playwright bloque les animations de la carte
+  await page.addInitScript(d => { const V = Date; window.Date = class extends V { constructor(...a) { a.length ? super(...a) : super(V.now() + d); } static now() { return V.now() + d; } }; }, +t - Date.now());
+  await page.addInitScript(() => localStorage.setItem('foodloc-onboard', '1'));
+  await page.route(`**/data/rs/${CASE}.json`, r => r.fulfill({ json: Object.keys(infos).map(k => RESTO(k)) }));
+  const l = Object.entries(infos).flatMap(([k, v]) => v.map(([u, s, min, via = 'place', sv = '', m = 0]) => ({ v: 1, r: `rsn${k}`, t: CASE, k: 'tab', s, m, via, sv, ts: +t - min * 60e3, u })));
+  await page.addInitScript(l => { if (!localStorage.getItem('narabu-rr')) localStorage.setItem('narabu-rr', JSON.stringify(l)); }, l);
+  await sansBase(page);
+  await page.goto(`/carte.html#rs-n${n}-${CASE}`);
+  await expect(page.locator('#pin h2').first()).toContainText(`Chez Test ${n}`, { timeout: 20_000 });
+}
+
+test('restaurants : un « complet » suffit, sauf si plus de personnes disent le contraire', async ({ page }) => {
+  const appel = ['a', 'complet', 300, 'appel', 'soir'];
+  const cas = {
+    1: [appel],
+    2: [appel, ['b', 'direct', 1]],
+    3: [appel, ['b', 'direct', 1], ['c', 'attente', 2, 'place', '', 10]],
+    4: [['b', 'direct', 15], ['c', 'direct', 14], ['a', 'complet', 1]],
+    5: [appel, ['b', 'direct', 1], ['b', 'direct', 15]],
+    6: [appel, ['d', 'complet', 15], ['b', 'direct', 1], ['c', 'direct', 2]],
+    7: [['a', 'complet', 15], ['a', 'direct', 1]],
+    8: [appel, ['b', 'direct', 180], ['c', 'direct', 1]],
+    9: [['a', 'complet', 300, 'appel', 'midi']],
+    10: [['b', 'direct', 1]],
+  };
+  await ouvrirResto(page, 3, cas);
+  await expect(page.locator('#pin .st strong')).toHaveText('Table tout de suite', { timeout: 15_000 });
+  await expect(page.locator('#pin .srcl')).toContainText('2 personnes sur 3 disent qu\'il y a de la place');
+  const vu = await page.evaluate(cas => Object.fromEntries(Object.keys(cas).map(k => { const s = rsState(rsMake([48.11, -1.68, 'x', 'fr', '24/7', 0, 0, '', '', '', '', '', '', 'n' + k], '-7_192')); return [k, s.full ? 'complet' : s.live ? s.live.s : 'estimation']; })), cas);
+  expect(vu).toEqual({ 1: 'complet', 2: 'complet', 3: 'direct', 4: 'direct', 5: 'complet', 6: 'complet', 7: 'direct', 8: 'complet', 9: 'estimation', 10: 'direct' });
+});
+
+test('restaurants : aucun point ni défi pour une info', async ({ page }) => {
+  const err = suivreErreurs(page);
+  await ouvrirResto(page, 1, { 1: [] });
+  const lire = () => page.evaluate(() => ({ p: (JSON.parse(localStorage.getItem('foodloc-pts') || '{}').t || 0), rs: JSON.parse(localStorage.getItem('narabu-moi') || '[]').filter(x => x.t === 'rs').length, n: wkStats().n }));
+  const avant = await lire();
+  await page.locator('#pin [data-rc="soir"]').click();
+  await expect(page.locator('#pin .st strong')).toHaveText('Complet');
+  await expect(page.locator('#toast')).toContainText('Merci !');
+  await expect(page.locator('#toast')).not.toContainText('point');
+  const apres = await lire();
+  expect(apres).toEqual({ p: avant.p, rs: avant.rs + 1, n: avant.n });
+  const defis = await page.evaluate(() => ['2026-12-28', '2027-01-04', '2027-01-11'].map(k => wkDefis(k).map(d => d[0])));
+  for (const s of defis) { expect(s).toHaveLength(3); expect(s).not.toContain('rs1'); }
+  expect(defis[0].slice(0, 2)).toEqual(['soir', 'n3']);
+  expect(err).toEqual([]);
+});
+
+test('restaurants : la fiche ouverte reste ouverte quand la carte se met à jour', async ({ page }) => {
+  await ouvrirResto(page, 1, { 1: [['a', 'complet', 300, 'appel', 'soir']] });
+  await expect(page.locator('#pin .st strong')).toHaveText('Complet', { timeout: 15_000 });
+  await page.evaluate(() => refresh());   // lancé toutes les 60 s
+  await expect(page.locator('#pin h2').first()).toContainText('Chez Test 1');
+});
