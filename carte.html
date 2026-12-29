@@ -742,6 +742,7 @@ button,.btn,.go a,a[role=button]{-webkit-tap-highlight-color:transparent;touch-a
 :is(.row,.dri,#res button):active{background:var(--soft)}
 h2,h3{text-wrap:balance}
 .f .ic.ici{margin:0}
+.dit{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;padding:9px 12px;border-radius:12px;background:var(--soft);font-size:14px;line-height:1.4}.dit .ici{flex:none;margin:2px 0 0}
 .ic.ici{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:1px}
 .geo1{display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px}.geo1>span{flex:1}.geo1 b{display:block;font-size:14px}.geo1 small{display:block;font-size:13px;line-height:1.35;margin-top:1px;opacity:.85}.geo1 .geob{width:auto;flex:none;min-height:40px;padding:0 14px;font-size:14px}.geo1 .nx{margin:0;background:none;width:28px}
 #hl{position:fixed;left:50%;top:126px;z-index:2400;transform:translate(-50%,-8px);background:#1f2328;color:#fff;font-size:13px;font-weight:700;padding:8px 14px;border-radius:18px;box-shadow:var(--o2);opacity:0;visibility:hidden;transition:opacity .2s,transform .2s;white-space:nowrap}#hl.on{opacity:1;visibility:visible;transform:translate(-50%,0)}#hl.ok{background:#17794a}
@@ -1215,7 +1216,9 @@ const SRCS={both:['Auto + gens','Estimation automatique, corrigée en direct par
  auto:['Auto','Estimation automatique seule : heure, jour, vacances, jours fériés et ce qu\'il y a autour du resto.'],
  man:['Gens seuls','Uniquement les infos données par les gens sur place, comme sur Waze.']};
 const srcBox=()=>`<div class="srcb"><div class="seg" role="group" aria-label="Source des couleurs">${Object.entries(SRCS).map(([k,v])=>`<button data-s="${k}" aria-pressed="${SRC===k}">${v[0]}</button>`).join('')}</div><p class="mut" style="margin:6px 0 0;font-size:13px">${SRCS[SRC][1]}</p></div>`;
-const stTxt=st=>st.closed?'Fermé':!st.cur?'Pas d\'info':`<span style="color:${LV[st.cur].c};font-weight:800">${LV[st.cur].n}</span> · ${st.est?'estimé':ago(st.c.last)}`;
+/* les gens disent autre chose que l'état affiché (leur info pèse encore moins que l'estimation) */
+const contre=st=>st.src==='mix'&&st.c&&lvOf(st.c.b)!==st.cur;
+const stTxt=st=>st.closed?'Fermé':!st.cur?'Pas d\'info':`<span style="color:${LV[st.cur].c};font-weight:800">${LV[st.cur].n}</span> · ${contre(st)?`estimé (${st.c.n} info${st.c.n>1?'s':''} : ${LV[lvOf(st.c.b)].n})`:st.est?'estimé':ago(st.c.last)}`;
 const stBadge=r=>badge(r.b,r.st.cur,'s'+(r.st.est?' est':'')+(r.st.closed?' off':''));
 /* distance depuis ta position (si tu as appuyé sur « Près de moi ») : 80 m par minute à pied, à peu près */
 const dOf=r=>ME?distM(ME.lat,ME.lon,r.lat,r.lon):null;
@@ -1340,12 +1343,15 @@ function disGo(){const p=$('panel'),l=document.querySelector('#pin .lvl');if(!l)
  let h=l;while(h&&h.tagName!=='H3')h=h.previousElementSibling;const go=b=>p.scrollTo({top:p.scrollTop+(h||l).getBoundingClientRect().top-p.getBoundingClientRect().top-(innerWidth<=820?74:50),behavior:b});
  setTimeout(()=>go(calme?'auto':'smooth'),230);const f=l.querySelector('button:not([disabled])');if(f)setTimeout(()=>f.focus({preventScroll:true}),700)}
 $('panel').addEventListener('scroll',disMaj,{passive:true});if(window.ResizeObserver)new ResizeObserver(disMaj).observe($('panel'));
+/* sous l'état, tant que l'estimation compte encore : ce que les gens ont dit, pour que personne ne croie son info perdue */
+function ditLine(r,st){if(st.src!=='mix'||!st.c)return'';const l=lvOf(st.c.b),us=new Set((repBy.get(r.id)||[]).filter(x=>Date.now()-x.ts<WIN).map(x=>isMe(x)?'moi':x.u)),n=us.size,moi=n===1&&us.has('moi'),lv=`<b class="lvn" style="color:${LV[l].c}">${LV[l].n}</b>`;
+ return `<p class="dit">${ici('gens')}<span>${moi?`Ton info compte : ${lv}, ${ago(st.c.last)}.${contre(st)?' Si d\'autres gens confirment, l\'état peut changer.':''}`:`${n>1?n+' personnes disent plutôt':'1 personne dit'} : ${lv}, ${ago(st.c.last)}.`}</span></p>`}
 function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');const st=r.st=state(r),c=crowd(r.id),oh=openNow(r),mine=mineOf(r),can=mode!=='ro'&&!mine,s=n=>n>1?'s':'';
  if(zone==='drive'&&!r.dr)zone='salle';const bkH=r.bk&&!st.closed;
  const onsite=c&&c.v?` (dont ${c.v} confirmée${s(c.v)} sur place)`:'';
  const col=st.cur?LV[st.cur].c:NONE,prof=profile(r),sub=oh&&oh.t.includes('· ')?oh.t.split('· ')[1]:'';
  const mes=st.c&&st.c.mw&&Date.now()-st.c.mw.ts<30*60e3?st.c.mw:null,fia=st.cur?conf(st):'';
- const head=st.closed?['Fermé',sub?sub[0].toUpperCase()+sub.slice(1):'']:!st.cur?['Pas d\'info','Personne n\'a donné d\'info depuis 1 h 30.']:[LV[st.cur].n,`${ici('gens')} File : ${SRC!=='auto'&&c&&c.q!=null?qTxt(c.q,'personnes'):LVQ[st.cur]+(st.est?' (estimé)':'')}`,mes?`${ici('watch')} Commande : servie en ${mes.w} min (chronométré)`:c&&c.o?`${ici('watch')} Commande : servie en ${oTxt(c.o)} ${nTxt(c.o.n)}`:''];
+ const head=st.closed?['Fermé',sub?sub[0].toUpperCase()+sub.slice(1):'']:!st.cur?['Pas d\'info','Personne n\'a donné d\'info depuis 1 h 30.']:[LV[st.cur].n,`${ici('gens')} File : ${SRC!=='auto'&&c&&c.q!=null?qTxt(c.q,'personnes'):LVQ[st.cur]+(st.est||contre(st)?' (estimé)':'')}`,mes?`${ici('watch')} Commande : servie en ${mes.w} min (chronométré)`:c&&c.o?`${ici('watch')} Commande : servie en ${oTxt(c.o)} ${nTxt(c.o.n)}`:''];
  if(bkH)head.splice(0,3,...(st.cur?[LV[st.cur].n,`${ici('gens')} File : ${c&&c.q!=null?qTxtB(c.q):LVQB[st.cur]}`,c&&c.o?`${ici('watch')} Attente : ${oTxtB(c.o)} ${nTxt(c.o.n)}`:'']:['Pas d\'info','Personne n\'a donné d\'info depuis 40 min.']));
  const src=st.src==='auto'?`Estimation automatique${st.bi&&st.bi.n?`, ajustée avec ${st.bi.n} info${s(st.bi.n)} passée${s(st.bi.n)} sur ce resto`:''}.`:st.src==='live'?`D'après ${c.n} info${s(c.n)} des gens${onsite}, la dernière ${ago(c.last)}.`:st.src==='mix'?`Estimation corrigée par ${c.n} info${s(c.n)} des gens${onsite}, la dernière ${ago(c.last)}.`:'';
  const reasons=!r.ind&&st.cur&&SRC!=='man'?[...why(r,new Date()),...wxWhy(r)]:[],tg=c&&SRC!=='auto'?Object.entries(c.tg):[],tp=r.ind?'':tip(r,st);
@@ -1365,7 +1371,7 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
  $('pin').innerHTML=`<button class="back" id="backBtn">← Retour</button>
  <div class="fhd"><span>${badge(r.b,0,'s')}<span class="brand" style="color:${BR[r.b].t}">${BR[r.b].n}</span></span>${favBtn('ff',r.id)}</div><h2>${esc(r.name)}</h2>
  <div class="mut" style="margin-top:2px">${oh?`<b style="color:${oh.o?'var(--ok)':'var(--bad)'}">${oh.t}</b>`:'Horaires inconnus'}${r.dr?' · Drive':''}</div>
- <div class="st${st.est?' est':''}" style="--c:${col};background:${col}"><strong>${head[0]}</strong><small>${head[1]}</small>${head[2]?`<small style="display:block;margin-top:3px">${head[2]}</small>`:''}</div>${st.closed?'':slowBox(st,r)}${r.dr&&!st.closed?zoneBox(r):''}
+ <div class="st${st.est||contre(st)?' est':''}" style="--c:${col};background:${col}"><strong>${head[0]}</strong><small>${head[1]}</small>${head[2]?`<small style="display:block;margin-top:3px">${head[2]}</small>`:''}</div>${ditLine(r,st)}${st.closed?'':slowBox(st,r)}${r.dr&&!st.closed?zoneBox(r):''}
  <div class="mut" style="margin-top:8px">${esc(r.addr)}${r.addr?', ':''}${esc(r.cp)} ${esc(r.city)}${ME?` · <b style="color:var(--ink)">à ${dTxt(dOf(r))}</b>${walkTxt(dOf(r))?' ('+walkTxt(dOf(r))+')':''}`:''}</div>${ordAsk(r)}
  <h3>${ici(r.dr&&zone==='drive'?'auto':'gens')} Tu y es ? ${r.dr&&zone==='drive'?'Combien de voitures dans la file ?':'Combien de monde dans la file ?'}</h3><p class="mut" style="margin:-4px 0 8px;font-size:14px">Compte les ${r.dr&&zone==='drive'?'voitures':'personnes'} devant toi. ${r.bk?'Ton temps d\'attente':'Le temps de ta commande'}, on te le demande juste après.</p>
  ${(cz=>cz&&can&&SRC!=='auto'?`<p class="note cf">Quelqu'un a dit « ${LV[lvOf(cz.b)].n} »${r.dr?(zone==='drive'?' au drive':' en salle'):''} ${ago(cz.last)}. Toujours vrai ? <button class="chip" data-l="${lvOf(cz.b)}">Oui, pareil</button><button class="chip" data-nope>Non, c'est différent</button></p>`:'')(r.dr?crowd(r.id,Date.now(),zone):c)}
