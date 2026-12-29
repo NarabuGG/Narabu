@@ -101,3 +101,32 @@ for (const h of ['#r-__proto__', '#r-constructor']) test('un lien piégé n\'ab�
   expect(await page.evaluate(() => document.body.classList.contains('det'))).toBe(false);
   expect(err).toEqual([]);
 });
+
+test('la recherche pardonne les fautes', async ({ page }) => {
+  await ouvrirCarte(page);
+  await page.waitForTimeout(1500);
+  const res = page.locator('#res');
+  for (const [q, attendu] of [['macdonald renes', "McDonald's à Rennes"], ['st malo', 'Saint Malo'], ['monpelier', 'Montpellier'], ['subwey', 'Subway'], ['larochelle', 'La Rochelle']]) {
+    await page.locator('#q').fill(q);
+    await expect(res).toContainText(attendu);
+  }
+  await page.locator('#q').fill('xqzwk');
+  await expect(res).toContainText('Rien trouvé');
+});
+
+test('fiche : le bouton mène aux choix, puis le resto est dans « Vus récemment »', async ({ page }) => {
+  const err = suivreErreurs(page);
+  await ouvrirCarte(page);
+  await page.waitForTimeout(1500);
+  await page.locator('#q').fill('mcdonald rennes alma');
+  await page.locator('#res button', { hasText: 'Rennes Alma' }).first().click();
+  await expect(page.locator('#backBtn')).toBeVisible();
+  await page.waitForTimeout(1200);
+  const b = page.locator('[data-dis]');
+  if (await b.count() && await b.isVisible()) { await b.click(); await page.waitForTimeout(1200); await expect(page.locator('#pin .lvl')).toBeInViewport(); await expect(b).toBeHidden(); }
+  await page.locator('#backBtn').click();
+  await expect(page.locator('.vus button').first()).toContainText('Rennes Alma');
+  await page.locator('[data-vuclr]').click();
+  await expect(page.locator('.vus')).toHaveCount(0);
+  expect(err).toEqual([]);
+});
