@@ -24,6 +24,8 @@ service cloud.firestore {
       return dx * dx + dy * dy <= km * km;
     }
     // Romain (compte Google narabu.fr@gmail.com, e-mail vérifié) : seul à lire les avis et les problèmes signalés
+    // numéro de document tiré au hasard par Firebase (20 lettres ou chiffres) : on ne peut pas y cacher autre chose
+    function idAuto(id) { return id.matches('^[A-Za-z0-9]{20}$'); }
     function estMoi() {
       return request.auth != null && request.auth.token.get('email', '') == 'narabu.fr@gmail.com'
         && request.auth.token.get('email_verified', false) == true;
@@ -34,7 +36,7 @@ service cloud.firestore {
     match /reports/{id} {
       allow read: if true;
       // une info = un resto, un niveau 1 à 3, l'heure du moment, et rien d'autre
-      allow create: if request.auth != null
+      allow create: if request.auth != null && idAuto(id)
         && request.resource.data.keys().hasOnly(['v','r','l','z','ts','u','tg','p','g','w','q','c','d','dp','st','sk'])
         && request.resource.data.u == codeMois()
         && request.resource.data.r is string && request.resource.data.r.size() < 40
@@ -88,9 +90,9 @@ service cloud.firestore {
     }
     // problèmes signalés sur un resto : on peut en envoyer, personne ne peut les lire depuis le site (tu les lis dans la console Firebase)
     match /problemes/{id} {
-      // lecture impossible depuis le site, sauf les vieux signalements (plus de 60 jours) que le robot de ménage supprime
-      allow read: if estMoi() || (request.auth != null && resource.data.ts < request.time.toMillis() - 5184000000);
-      allow create: if request.auth != null
+      // lecture impossible depuis le site, même par le robot de ménage : il passe par la liste « menage » (plus bas)
+      allow read: if estMoi();
+      allow create: if request.auth != null && idAuto(id)
         && request.resource.data.keys().hasOnly(['r', 'k', 'ts', 'u'])
         && request.resource.data.u == request.auth.uid
         && request.resource.data.r is string && request.resource.data.r.size() < 40
@@ -126,7 +128,7 @@ service cloud.firestore {
     // avis (menu ☰ > Donner mon avis) : note 0 à 5, sujet, message, e-mail facultatif. Personne ne peut les lire depuis le site,
     // sauf Romain (estMoi) ; le robot de ménage supprime ceux de plus de 60 jours
     match /avis/{id} {
-      allow create: if request.auth != null
+      allow create: if request.auth != null && idAuto(id)
         && request.resource.data.keys().hasOnly(['n', 's', 't', 'm', 'ts'])
         && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 5
         && request.resource.data.s in ['', 'idee', 'bug', 'jaime', 'jaimepas']
@@ -137,13 +139,27 @@ service cloud.firestore {
         && request.resource.data.ts < request.time.toMillis() + 300000
         && lim('_a').t == request.time
         && lim('_j').t == request.time;
-      allow read, delete: if estMoi() || (request.auth != null && resource.data.ts < request.time.toMillis() - 5184000000);
+      allow read: if estMoi();
+      allow delete: if estMoi() || (request.auth != null && resource.data.ts < request.time.toMillis() - 5184000000);
       allow update: if false;
+    }
+    // liste du ménage : pour chaque avis et chaque problème, juste son numéro et sa date, jamais son contenu.
+    // Le robot y trouve ce qui a plus de 60 jours et le supprime, sans pouvoir lire les messages ni les e-mails.
+    match /menage/{id} {
+      allow read: if estMoi() || (request.auth != null && resource.data.ts < request.time.toMillis() - 5184000000);
+      allow create: if request.auth != null && idAuto(id)
+        && request.resource.data.keys().hasOnly(['c', 'ts'])
+        && request.resource.data.c in ['avis', 'problemes']
+        && request.resource.data.ts is number
+        && !exists(/databases/$(database)/documents/$(request.resource.data.c)/$(id))
+        && getAfter(/databases/$(database)/documents/$(request.resource.data.c)/$(id)).data.ts == request.resource.data.ts;
+      allow update: if false;
+      allow delete: if estMoi() || (request.auth != null && resource.data.ts < request.time.toMillis() - 5184000000);
     }
     // onglet Restaurants : temps pour être servi (k = 'svc') ou table dispo / attente / complet (k = 'tab')
     match /rreports/{id} {
       allow read: if true;
-      allow create: if request.auth != null
+      allow create: if request.auth != null && idAuto(id)
         && request.resource.data.keys().hasOnly(['v', 'r', 't', 'k', 's', 'm', 'via', 'sv', 'ts', 'u'])
         && request.resource.data.u == codeMois()
         && request.resource.data.r is string && request.resource.data.r.size() < 40
