@@ -1580,7 +1580,7 @@ async function gateOk(lat,lon){if(!meFresh()){const a=await posAsk();if(a==='x')
  if(g.left>0){noPosAdd();return true}
  toast('Sans ta position, c\'est 1 info par jour. Active ta position sur place pour en donner autant que tu veux.');return false}
 async function send(l,r=sel,extra){if(!r||busy)return;if(mode==='db'&&limWait('f'))return;busy=true;const gk=await gateOk(r.lat,r.lon);if(!gk){busy=false;if(view==='detail')renderDetail();return}const zz=r===sel?zone:'salle';if(mode==='db'&&limResto(r.id+(zz==='drive'?'_d':''))){busy=false;return}const doc={v:4,r:r.id,l,z:zz,ts:Date.now(),u:mode==='db'?await codeU():'moi',tg:[],p:0,g:geoFlag(r),w:0,q:0,c:0,...extra};if(SKOK(SHOP.eq.dot))doc.sk=SHOP.eq.dot;if(r.d)doc.dp=String(r.d).slice(0,3);
- const flash=!reports.some(x=>x.r===r.id&&Date.now()-x.ts<WIN);let nid=null,okS=0;try{if(mode==='db'){nid=await dbAdd('reports',doc,'f',gateOf(r.lat,r.lon).ok?r:null);zoneAdd(r.d)}else{reports.push(clean(doc));saveLocal()}const np=ptsDay('ff')+ptsDay('rs')>=PTS_FF,cb=np||doc.g===-1?{n:0,t:[]}:ctxBonus(r,doc),gp=np?0:ptsCap(ptsOf(doc)+cb.n);addPts(gp);moiLog({t:'ff',r:r.id,c:r.city,ts:doc.ts,g:doc.g,w:doc.w,f:flash?1:0,l:doc.l,...(np?{np:1}:{})});toast(`Merci ! ${np?`Tu as déjà gagné des points avec ${PTS_FF} infos aujourd'hui : celle-ci aide tout le monde, mais ne rapporte plus de points. Reviens demain !`:gp?`+${gp} points${bnTxt(doc,cb)}.`:`Tu as déjà gagné ${PTS_JOUR} points aujourd'hui avec tes infos, reviens demain.`} ${nomR(r)} : ${LV[l].n}${doc.w?` (⏱ commande en ${doc.w} min)`:''}`);window.NX&&NX('signal',{c:LV[l].c});okS=1;if(!(doc.w>0))taSet({r:r.id,z:zz,ts:doc.ts})}
+ const flash=!reports.some(x=>x.r===r.id&&Date.now()-x.ts<WIN);let nid=null,okS=0;try{if(mode==='db'){nid=await dbAdd('reports',doc,'f',gateOf(r.lat,r.lon).ok?r:null);zoneAdd(r.d)}else{reports.push(clean(doc));saveLocal()}const np=ptsDay('ff')>=PTS_FF,cb=np||doc.g===-1?{n:0,t:[]}:ctxBonus(r,doc),gp=np?0:ptsCap(ptsOf(doc)+cb.n);addPts(gp);moiLog({t:'ff',r:r.id,c:r.city,ts:doc.ts,g:doc.g,w:doc.w,f:flash?1:0,l:doc.l,...(np?{np:1}:{})});toast(`Merci ! ${np?`Tu as déjà gagné des points avec ${PTS_FF} infos aujourd'hui : celle-ci aide tout le monde, mais ne rapporte plus de points. Reviens demain !`:gp?`+${gp} points${bnTxt(doc,cb)}.`:`Tu as déjà gagné ${PTS_JOUR} points aujourd'hui avec tes infos, reviens demain.`} ${nomR(r)} : ${LV[l].n}${doc.w?` (⏱ commande en ${doc.w} min)`:''}`);window.NX&&NX('signal',{c:LV[l].c});okS=1;if(!(doc.w>0))taSet({r:r.id,z:zz,ts:doc.ts})}
  catch(e){if(e&&e.code==='invalid_argument'){mode='ro'}toast(e&&e.code==='narabu-off'?'Tu es hors ligne : rien n\'est parti. Réessaie quand tu as du réseau.':e&&e.code==='narabu-max'?'Tu as déjà donné 40 infos aujourd\'hui, merci ! Reviens demain.':e&&e.code==='narabu-tp'?'Info refusée : ta dernière info sur place était dans une autre ville il y a trop peu de temps. Si tu viens vraiment d\'arriver, réessaie un peu plus tard.':e&&e.code==='quota_exceeded'?'Base pleine, info non envoyée.':e&&e.code==='permission-denied'?'Info refusée : attends quelques secondes et réessaie.':'Info non envoyée, réessaie.')}
  busy=false;refresh();if(okS)qAsk(r,l,zz)}
 /* ===== petits bonus par info (17/12/2026), vérifiés aussi par le robot :
@@ -1749,7 +1749,7 @@ function saveLocal(){store.set('foodloc-r',JSON.stringify(reports.filter(r=>Date
 
 function refresh(){reindex();const now=Date.now();let ch=false;
  for(const r of R){const s=state(r,now),k=s.cur*4+(s.est?2:0)+(s.closed?1:0);r.st=s;r.cur=s.cur;if(k!==r.k){r.k=k;ch=true}}
- if(ch&&map)setSrc();persosLater();view==='detail'?renderDetail():NAV==='carte'?renderHome():0}
+ if(ch&&map)setSrc();persosLater();view==='detail'?renderDetail():view==='rsdetail'?0:NAV==='carte'?renderHome():0}
 setInterval(refresh,60e3);
 /* persos sur les restos : une petite file des persos des gens qui ont donné une info depuis moins d'1 h 30 (pas de pseudo, pas de position).
    Chaque info porte le perso choisi (champ sk). Les infos plus anciennes, sans perso, montrent la Pastille. */
@@ -1838,6 +1838,7 @@ function profView(){
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2026-12-29.2',t:'Restaurants : des infos plus fiables',p:'Dans l\'onglet Restaurants, si quelqu\'un dit « complet » mais que plus de personnes disent qu\'il y a de la place, Narabu suit la majorité. Ces infos ne rapportent plus de points : on les donne juste pour s\'entraider. Et la fiche d\'un restaurant ne se referme plus toute seule.'},
  {d:'2026-12-29',t:'Une carte plus agréable',p:'Des textes plus lisibles, des icônes plus nettes, des fiches plus claires et moins de place prise par les messages. Et si tu perds le réseau, Narabu te le dit.'},
  {d:'2026-12-29',t:'Une recherche qui pardonne',p:'Tu tapes « renes », « macdonald » ou « st malo » ? Narabu comprend et te montre Rennes, McDonald\'s ou Saint-Malo. Tu retrouves aussi tes 3 derniers restos vus sur la carte, et un bouton en bas de chaque fiche pour dire tout de suite s\'il y a du monde.'},
  {d:'2026-12-21',t:'23 nouvelles enseignes',p:'Roadside, Big M, G La Dalle, Speed Burger, Brut Butcher, Master Poulet, Krousty Sabaïdi, Crousty Game, Nachos, Fresh Burritos, Bagelstein, Pokawa, Sushi Shop, Côté Sushi, Class\'croute, La Croissanterie et d\'autres ont maintenant leur nom sur la carte : tu les trouves en tapant leur nom, et la carte estime leur affluence.'},
@@ -1959,7 +1960,7 @@ const FAQ=[
  ['vehicule vehicules trottinette skate velo caddie scooter soucoupe point bleu ma position icone','Mon véhicule, ça sert à quoi ?','Il remplace ton point bleu sur la carte quand ta position est activée, et se retourne dans le sens où tu marches. Toi seul le vois. Choisis-le dans Profil, onglet Personnaliser. D\'autres se débloquent dans la Boutique.'],
  ['persos petits bonhommes personnages sur les restos autres gens voir apparait','C\'est quoi les petits persos sur les restos ?','Ce sont les persos des gens qui ont donné une info sur ce resto depuis moins d\'1 h 30. Pas de pseudo, pas de position : juste le perso. Le tien s\'affiche quand tu donnes une info.'],
  ['chrono chronometre attente commande prete temps minutes','À quoi sert le chrono ?','Le chrono est en pause pour l\'instant. Après ton info, dis simplement en combien de temps ta commande a été servie : ça rapporte 5 points et ça s\'affiche à côté du resto pour tout le monde.'],
- ['point points gagner gagne niveau combien limite','Comment gagner des points ?','Une info donnée sur place = 15 points (5 sans position), plus des bonus si tu donnes la file ou le temps de ta commande. Chaque badge rapporte 25 points et chaque défi de la semaine 30 points. Seules tes 4 premières infos de la journée rapportent des points (80 au maximum). Après, tu peux continuer à en donner : elles aident tout le monde, mais ne rapportent plus de points.'],
+ ['point points gagner gagne niveau combien limite','Comment gagner des points ?','Une info donnée sur place = 15 points (5 sans position), plus des bonus si tu donnes la file ou le temps de ta commande. Les infos de l\'onglet Restaurants ne rapportent pas de points. Chaque badge rapporte 25 points (sauf Gourmet) et chaque défi de la semaine 30 points. Seules tes 4 premières infos de la journée rapportent des points (80 au maximum). Après, tu peux continuer à en donner : elles aident tout le monde, mais ne rapportent plus de points.'],
  ['depenser boutique acheter perso personnage cadre couleur effet personnaliser equiper','À quoi servent les points ?','Dans la Boutique, tu débloques des persos (ils apparaissent sur le resto quand tu donnes une info), des cadres de pseudo, des couleurs et des effets. Tu les équipes ensuite dans Personnaliser. Dépenser des points ne fait pas baisser ton niveau.'],
  ['pseudo nom changer modifier','Comment changer mon pseudo ?','Dans la Boutique, partie « Ton pseudo » : choisis un mot dans chaque liste (130 points le changement). Les autres le voient d\'ici une heure.'],
  ['gardien couronne resto classement','C\'est quoi un Gardien ?','Chaque fast-food a son Gardien : la personne qui a donné le plus d\'infos fiables sur ce resto ce mois-ci. Les infos sur place et les attentes chronométrées comptent le plus. Le classement repart de zéro chaque mois.'],
@@ -2238,11 +2239,14 @@ function rsDemand(r,d){const h=d.getHours()+d.getMinutes()/60,w=d.getDay();
  return Math.min(1.1,v+matchB(r,d))}
 const rsMeal=d=>{const h=d.getHours()+d.getMinutes()/60;return (h>=11.5&&h<15)||(h>=18.5&&h<23.5)};
 const rsService=d=>d.getHours()<16?'midi':'soir';
-function rsLive(r,now=Date.now()){const d=new Date(now),sv=rsService(d),day=ymd(d);let best=null;
+/* une info « complet » suffit pour afficher complet ; si plus de personnes disent qu'il y a de la place, c'est elles qui comptent (choix de Romain, 29/12/2026).
+   Une personne = une voix : sa dernière info encore valable. */
+function rsLive(r,now=Date.now()){const d=new Date(now),sv=rsService(d),day=ymd(d),voix=new Map();
  for(const x of rsRep){if(x.r!==r.id||x.k!=='tab')continue;const age=now-x.ts;
   const ok=x.via==='appel'&&x.s==='complet'&&x.sv?(ymd(new Date(x.ts))===day&&x.sv===sv):age<2*3600e3;
-  if(ok&&(!best||x.ts>best.ts))best=x}
- return best}
+  if(!ok)continue;const u=x.u||'?'+x.ts,a=voix.get(u);if(!a||x.ts>a.ts)voix.set(u,x)}
+ const l=[...voix.values()].sort((a,b)=>b.ts-a.ts),c=l.filter(x=>x.s==='complet'),p=l.filter(x=>x.s!=='complet');
+ return c.length&&p.length<=c.length?c[0]:p.length?{...p[0],pour:p.length,sur:c.length?l.length:0}:null}
 function rsState(r,now=Date.now()){const d=new Date(now),oh=openNow(r,d);
  if(oh&&!oh.o)return{lv:0,closed:true,oh};
  if(!oh&&!rsMeal(d))return{lv:0,off:true,oh};
@@ -2255,7 +2259,7 @@ const RSVC={fr:15,it:12,cr:10,as:10,mo:12,au:15},REAT={fr:25,it:20,cr:20,as:15,m
 const soir=()=>new Date().getHours()>=16;
 function svcOf(r){const a=rsSvc.get(r.id);if(a&&a.length>=2){const s=[...a].sort((x,y)=>x-y);return{m:s[Math.floor(s.length/2)],n:a.length}}return{m:RSVC[r.ty]+(r.opt&4?5:0)+(soir()?5:0),n:a?a.length:0}}
 const eatOf=r=>REAT[r.ty]+(r.opt&4?10:0)+(soir()?20:0);
-const rsWhy=(r,st)=>{if(st.live)return st.live.via==='appel'?`Quelqu'un a appelé ${ago(st.live.ts)}`:`Info des gens · ${ago(st.live.ts)}`;
+const rsWhy=(r,st)=>{if(st.live){const y=st.live.via==='appel'?`Quelqu'un a appelé ${ago(st.live.ts)}`:`Info des gens · ${ago(st.live.ts)}`,z=st.live.sur?` · ${st.live.pour} personnes sur ${st.live.sur} disent qu'il y a de la place`:'';return y+z}
  if(st.req)return'Réservation obligatoire d\'après la fiche du resto';const d=new Date(),w=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'][d.getDay()],l=[`${w} ${rsService(d)}`];
  if(r.opt&4)l.push('resto connu');if(r.res===2)l.push('réservation conseillée');return'Estimation : '+l.join(', ')};
 
@@ -2320,7 +2324,7 @@ async function rsSend(k,s,m,via,sv){const r=rsSel;if(!r||rsBusySend)return;
  rsBusySend=true;const doc={v:1,r:r.id,t:r.tile,k,s:s||'',m:Math.round(m||0),via:via||'place',sv:sv||'',ts:Date.now(),u:db&&!rsLocal?await codeU():'moi'};
  try{if(db&&!rsLocal)await dbAdd('rreports',doc,'r',doc.via==='place'&&gateOf(r.lat,r.lon).ok?r:null);else{rsRep.push(doc);store.set('narabu-rr',JSON.stringify(rsRep.filter(x=>Date.now()-x.ts<60*86400e3)))}
   if(k==='svc'){const a=rsSvc.get(r.id)||[];a.push(doc.m);rsSvc.set(r.id,a)}else if(rsLocal===false&&!rsRep.includes(doc))rsRep.push(doc);
-  last[key]=Date.now();store.set('narabu-rlast',JSON.stringify(last));const lim4=ptsDay('ff')+ptsDay('rs')>=PTS_RS;addPts(lim4?0:ptsCap(k==='svc'?5:10));moiLog({t:'rs',r:r.id,c:r.city||'',ts:doc.ts,g:doc.via==='place'?1:0,w:0,n:String(r.name||'').slice(0,60)});toast(lim4?`Merci ! Tu as déjà gagné des points avec ${PTS_RS} infos aujourd'hui : celle-ci aide tout le monde, mais ne rapporte plus de points.`:k==='svc'?'Merci ! +5 points. Ça aide les gens pressés.':'Merci ! +10 points. Ton info est visible par tout le monde.');window.NX&&NX('signal',{svc:k==='svc'})}
+  last[key]=Date.now();store.set('narabu-rlast',JSON.stringify(last));moiLog({t:'rs',r:r.id,c:r.city||'',ts:doc.ts,g:doc.via==='place'?1:0,w:0,n:String(r.name||'').slice(0,60)});toast(k==='svc'?'Merci ! Ça aide les gens pressés.':'Merci ! Ton info est visible par tout le monde.');window.NX&&NX('signal',{svc:k==='svc'})}
  catch(e){toast(e&&e.code==='narabu-off'?'Tu es hors ligne : rien n\'est parti. Réessaie quand tu as du réseau.':e&&e.code==='narabu-max'?'Tu as déjà donné 40 infos aujourd\'hui, merci ! Reviens demain.':e&&e.code==='narabu-tp'?'Info refusée : ta dernière info sur place était dans une autre ville il y a trop peu de temps. Si tu viens vraiment d\'arriver, réessaie un peu plus tard.':'Envoi impossible pour le moment. Réessaie dans un instant.')}
  rsBusySend=false;rsBuild();rsDetail()}
 
@@ -2523,7 +2527,7 @@ const PICO={
 const ici=k=>ico(k).replace('class="ic"','class="ic ici"');   /* dans une phrase */
 const ico=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${PICO[k]||''}</svg>`;
 Object.assign(PICO,{city:'<path d="M3 21h18M5 21V9l5-3v15M10 21V4h9v17M13 8h3M13 12h3M13 16h3M7 12h1M7 16h1"/>',fire:'<path d="M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z"/><path d="M8 18a5 5 0 0 0 8 0"/>'});
-/* badges : chacun rapporte 25 points la première fois */
+/* badges : chacun rapporte 25 points la première fois, sauf Gourmet (onglet Restaurants : aucun point) */
 const BDG=[
  ['premier','flag','Première info','Donne ta toute première info',m=>[m.n,1]],
  ['flash','bolt','Premier sur le coup','La première info sur un resto depuis 1 h 30',m=>[m.flash,1]],
@@ -2548,22 +2552,22 @@ const BDG=[
  ['atlante','wave','Atlante','Tu as trouvé le fast-food de l\'Atlantide',m=>[SHOP.x&&SHOP.x.atl?1:0,1],1]];
 const jourDe=ts=>new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris'}).format(new Date(ts));
 /* limites de points par jour (comme le classement calculé par le robot) : au-delà, l'info compte pour les autres mais ne rapporte rien */
-const PTS_FF=4,PTS_RS=4,PTS_JOUR=80;   /* 4 infos par jour rapportent des points, fast-foods, boulangeries et restaurants confondus */
+const PTS_FF=4,PTS_JOUR=80;   /* 4 infos par jour rapportent des points, fast-foods et boulangeries confondus. Onglet Restaurants : aucun point (choix de Romain, 29/12/2026) */
 /* plafond de points par jour pour les infos (les défis, badges et chronos restent en plus) */
 function ptsCap(n){const j=jourDe(Date.now());let c;try{c=JSON.parse(store.get('narabu-ptsj')||'null')}catch(e){}if(!c||c.j!==j)c={j,p:0};const g=Math.max(0,Math.min(n,PTS_JOUR-c.p));c.p+=g;store.set('narabu-ptsj',JSON.stringify(c));return g}
 const ptsDay=t=>{const j=jourDe(Date.now());return MOI.filter(x=>x.t===t&&jourDe(x.ts)===j).length};
 const noPts=m=>!!(m&&MOI.some(x=>x.t==='ff'&&x.r===m.r&&x.ts===m.ts&&x.np));
 const heureDe=ts=>+new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',hour:'2-digit',hourCycle:'h23'}).format(new Date(ts)).slice(0,2);
 function mesGardes(){if(!RANK||!RANK.g||RANK.mois!==mois()||!myH)return[];return Object.entries(RANK.g).filter(([,g])=>g[0]===myH).map(([id,g])=>[id,g[1]])}
-function bdgStats(){const ff=MOI.filter(x=>x.t==='ff'),parR={},jours=new Set(MOI.map(x=>jourDe(x.ts)));for(const x of ff)parR[x.r]=(parR[x.r]||0)+1;
+function bdgStats(){const ff=MOI.filter(x=>x.t==='ff'),parR={},jours=new Set(ff.map(x=>jourDe(x.ts)));for(const x of ff)parR[x.r]=(parR[x.r]||0)+1;
  let serie=0;for(const j of jours){let k=0,d=new Date(j+'T12:00:00');while(jours.has(jourDe(d.getTime()-k*86400e3)))k++;serie=Math.max(serie,k)}
  const rk=RANK&&RANK.pts&&RANK.mois===mois()&&myH?Object.entries(RANK.pts).sort((a,b)=>b[1]-a[1]).findIndex(x=>x[0]===myH):-1;
- return{n:ff.length,flash:ff.filter(x=>x.f).length,place:ff.filter(x=>x.g===1).length,chrono:ff.filter(x=>x.w>0).length,matin:MOI.filter(x=>{const h=heureDe(x.ts);return h>=5&&h<9}).length,
-  nuit:MOI.filter(x=>heureDe(x.ts)<5).length,fidele:Math.max(0,...Object.values(parR)),villes:new Set(MOI.map(x=>norm(x.c||'')).filter(Boolean)).size,serie,rs:MOI.filter(x=>x.t==='rs').length,
+ return{n:ff.length,flash:ff.filter(x=>x.f).length,place:ff.filter(x=>x.g===1).length,chrono:ff.filter(x=>x.w>0).length,matin:ff.filter(x=>{const h=heureDe(x.ts);return h>=5&&h<9}).length,
+  nuit:ff.filter(x=>heureDe(x.ts)<5).length,fidele:Math.max(0,...Object.values(parR)),villes:new Set(ff.map(x=>norm(x.c||'')).filter(Boolean)).size,serie,rs:MOI.filter(x=>x.t==='rs').length,
   gard:mesGardes().length,podium:rk>=0&&rk<3&&Object.keys(RANK.pts).length>=3?1:0}}
 let CELQ=[];
-function bdgCheck(){const m=bdgStats();let neuf=0;for(const [id,e,n] of BDG){if(SHOP.b[id])continue;const [c,t]=BDG.find(b=>b[0]===id)[4](m);if(c>=t){SHOP.b[id]=Date.now();neuf++;CELQ.push({e,n,id})}}
- if(neuf){addPts(25*neuf);shopSave();celShow()}}
+function bdgCheck(){const m=bdgStats();let neuf=0,vu=0;for(const [id,e,n] of BDG){if(SHOP.b[id])continue;const [c,t]=BDG.find(b=>b[0]===id)[4](m);if(c>=t){SHOP.b[id]=Date.now();const p=id==='gourmet'?0:25;neuf+=p;CELQ.push({e,n,id,p});vu=1}}
+ if(vu){addPts(neuf);shopSave();celShow()}}
 function moiLog(o){MOI.push(o);if(MOI.length>800)MOI=MOI.slice(-800);store.set('narabu-moi',JSON.stringify(MOI));bdgCheck();wkCheck();cloudPush();fxPlay()}
 /* noms : ton pseudo choisi (boutique), sinon le pseudo tiré au hasard. Le cadre se voit dans le classement et sur les restos */
 const nomDe=h=>{if(!h)return SHOP.nom&&SHOP.nom[0]>=0?`${PSA[SHOP.nom[0]]} ${PSB[SHOP.nom[1]]}`:'Toi';const p=h===myH&&SHOP.nom?SHOP.nom:RANK&&RANK.n&&RANK.n[h];
@@ -2625,7 +2629,7 @@ function fxPlay(kind){kind=kind||SHOP.eq.fx;if(calme||kind==='fx0')return;const 
   x.globalAlpha=1;f++;if(vivant&&f<380)requestAnimationFrame(step);else{x.clearRect(0,0,W,H);c.style.display='none'}})()}
 /* ===== badge obtenu : petite notification en bas, qui part toute seule ===== */
 function celShow(){if(!CELQ.length||$('cel'))return;const b=CELQ.shift(),el=document.createElement('div');el.id='cel';
- el.innerHTML=`<button class="celc" data-celok><span class="celb">${ico(b.e)}</span><span class="celt"><small>${b.k||'Badge obtenu'}</small><b>${esc(b.n)}</b></span><span class="celp">+${b.p||25}</span></button>`;
+ el.innerHTML=`<button class="celc" data-celok><span class="celb">${ico(b.e)}</span><span class="celt"><small>${b.k||'Badge obtenu'}</small><b>${esc(b.n)}</b></span>${b.p===0?'':`<span class="celp">+${b.p||25}</span>`}</button>`;
  document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('on'));
  const fin=()=>{if(!el.isConnected)return;el.classList.remove('on');setTimeout(()=>{el.remove();if(view==='home'&&TAB!=='rs')renderHome();if($('prof'))profRender();setTimeout(celShow,200)},300)};
  const tm=setTimeout(fin,3200);el.addEventListener('click',()=>{clearTimeout(tm);fin()})}
@@ -2651,7 +2655,7 @@ function profRender(){const el=$('prof');if(!el)return;const i=NIVEAUX.findLastI
  const tabs=`<div class="ptabs">${[['perso','Personnaliser'],['shop','Boutique'],['badges','Badges'],['gard','Gardien']].map(([k,n])=>`<button data-ptab="${k}" aria-pressed="${PTAB===k}">${n}</button>`).join('')}</div>`;
  let body='';
  if(PTAB==='badges'){const m=bdgStats();body=boCard()+saisonBox()+`<h3 class="sh">Tous les badges</h3><div class="bgrid">${BDG.filter(b=>!b[5]||SHOP.b[b[0]]).map(([id,e,n,d,f])=>{const ok=SHOP.b[id],[c,t]=f(m),p=Math.min(100,Math.round(Math.min(c,t)/t*100));
-   return`<div class="bdg${ok?' ok':''}"><div class="be">${ico(e)}</div><b>${n}</b><small>${ok?'Obtenu le '+new Date(ok).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):d}</small>${ok?'':`<div class="bp"><i style="width:${p}%"></i></div><small class="bn">${Math.min(c,t)}/${t}</small>`}</div>`}).join('')}</div><p class="mut pnote">Chaque badge rapporte 25 points. Tes badges sont enregistrés sur ce téléphone.</p>`}
+   return`<div class="bdg${ok?' ok':''}"><div class="be">${ico(e)}</div><b>${n}</b><small>${ok?'Obtenu le '+new Date(ok).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):d}</small>${ok?'':`<div class="bp"><i style="width:${p}%"></i></div><small class="bn">${Math.min(c,t)}/${t}</small>`}</div>`}).join('')}</div><p class="mut pnote">Chaque badge rapporte 25 points, sauf Gourmet. Tes badges sont enregistrés sur ce téléphone.</p>`}
  else if(PTAB==='shop'||PTAB==='perso'){const sec=(t,titre,sous)=>`<h3 class="sh">${titre}</h3>${sous?`<p class="mut pnote" style="margin-top:0">${sous}</p>`:''}<div class="sgrid">${ITEMS.filter(x=>x.t===t&&(!x.sec||SHOP.own.includes(x.id))&&(PTAB==='perso'?x.p===0||SHOP.own.includes(x.id):!/^dot[1-6]$/.test(x.id))).sort((a,b)=>PTAB==='perso'&&t==='dot'?dRk(a)-dRk(b):0).map(x=>{const own=SHOP.own.includes(x.id),eq=SHOP.eq[t]===x.id;
    return`<button class="sit${eq?' eq':''}${own?' own':''}" data-buy="${x.id}"><span class="sp ${t==='pos'?'dot':t}" ${t==='dot'||t==='pos'?`data-sk="${x.id}"`:''} ${t==='acc'?`data-a="${x.id}"`:''}>${t==='cad'?`<span class="nm cd${x.id.slice(3)}">${esc(nomDe(myH).split(' ')[0])}</span>`:t==='fx'?ico(x.id==='fx1'?'confetti':x.id==='fx2'?'spark':'none'):''}</span><b>${x.n}</b><small>${x.d}</small><span class="pr">${eq?'Utilisé':own||!x.p?'Utiliser':x.p+' points'}</span></button>`}).join('')}</div>`;
   if(PTAB==='perso')body=persoBody(sec);else{const nt=NOMTMP||SHOP.nom||[-1,-1];
@@ -2726,9 +2730,9 @@ const WK_POOL=[
 const WK_PTS=30;
 function wkKey(ts=Date.now()){const j=jourDe(ts),d=new Date(j+'T12:00:00Z'),wd=(d.getUTCDay()+6)%7;return new Date(d.getTime()-wd*86400e3).toISOString().slice(0,10)}
 function wkDefis(k=wkKey()){let s=+k.replace(/-/g,'')%2147483647||1;const rnd=()=>(s=s*16807%2147483647)/2147483647;
- const pool=WK_POOL.filter(d=>RS_ON||d[0]!=='rs1'),out=[];while(out.length<3&&pool.length){const i=Math.floor(rnd()*pool.length),d=pool.splice(i,1)[0];
+ const pool=[...WK_POOL],out=[];while(out.length<3&&pool.length){const i=Math.floor(rnd()*pool.length),d=pool.splice(i,1)[0];if(d[0]==='rs1')continue;   /* plus de défi Restaurants ; il reste dans la liste pour ne pas changer les autres défis tirés */
   if((d[0]==='n6'&&out.some(x=>x[0]==='n3'))||(d[0]==='n3'&&out.some(x=>x[0]==='n6')))continue;out.push(d)}return out}
-function wkStats(k=wkKey()){const l=MOI.filter(x=>jourDe(x.ts)>=k),ff=l.filter(x=>x.t==='ff'),hm=ts=>{const d=new Date(ts),p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d).split(':');return +p[0]*60+ +p[1]};
+function wkStats(k=wkKey()){const l=MOI.filter(x=>x.t==='ff'&&jourDe(x.ts)>=k),ff=l.filter(x=>x.t==='ff'),hm=ts=>{const d=new Date(ts),p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d).split(':');return +p[0]*60+ +p[1]};
  return{n:l.length,place:l.filter(x=>x.g===1).length,chrono:ff.filter(x=>x.w>0).length,restos:new Set(l.map(x=>x.r)).size,midi:l.filter(x=>{const m=hm(x.ts);return m>=690&&m<840}).length,
   soir:l.filter(x=>heureDe(x.ts)>=19).length,rs:l.filter(x=>x.t==='rs').length,jours:new Set(l.map(x=>jourDe(x.ts))).size}}
 function wkCheck(){const k=wkKey();if(!SHOP.wk||SHOP.wk.k!==k)SHOP.wk={k,ok:[]};const m=wkStats(k);let neuf=0;
