@@ -84,11 +84,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
-      # ROBOT_MAIL et ROBOT_PASS : compte réservé au robot (facultatif, sinon compte anonyme jetable)
+      # NARABU_PUSH contient la clé du robot : elle lui ouvre les pseudos et les abonnements (scripts/robot.mjs)
       - name: Apprendre des infos des gens, classement, ménage
         env:
-          ROBOT_MAIL: ${{ secrets.ROBOT_MAIL }}
-          ROBOT_PASS: ${{ secrets.ROBOT_PASS }}
+          NARABU_PUSH: ${{ secrets.NARABU_PUSH }}
         run: |
           if node scripts/apprendre.mjs; then echo ok > /tmp/apprendre; else echo echec > /tmp/apprendre; echo "Apprentissage sauté (voir le message au-dessus)"; fi
       # votes « fermé » : retire de la carte les restos signalés fermés (data/fermes-votes.json)
