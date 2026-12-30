@@ -8,6 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { prouver, oublier } from './robot.mjs';
 
 const RACINE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const lire = f => JSON.parse(fs.readFileSync(path.join(RACINE, f), 'utf8'));
@@ -58,8 +59,9 @@ async function connexion() {
   const r = await fetch(`${AUTH}/v1/accounts:signUp?key=${apiKey}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) });
   if (!r.ok) throw new Error('connexion anonyme refusée (' + r.status + ')');
   jeton = (await r.json()).idToken;
+  await prouver(DOCS, jeton);   // la liste des abonnements n'est lisible que par le robot
 }
-async function deconnexion() { if (!jeton) return; try { await fetch(`${AUTH}/v1/accounts:delete?key=${apiKey}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: jeton }) }); } catch (e) {} }
+async function deconnexion() { if (!jeton) return; await oublier(DOCS, jeton); try { await fetch(`${AUTH}/v1/accounts:delete?key=${apiKey}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: jeton }) }); } catch (e) {} }
 const CLE = crypto.createPrivateKey({ key: S.cle, format: 'jwk' });
 function ouvrir(c) {
   const [v, e, iv, ct] = String(c).split('.');
@@ -134,7 +136,7 @@ async function midi() {
     const lots = l.filter(a => TEST ? a.ts > maintenant - 3 * 3600e3 : a.m).map(a => {
       if (TEST) return [a, { t: '🔔 Test Narabu', b: 'Les notifications marchent. Rendez-vous vers 11 h 45 en semaine.', u: 'carte.html', k: 'narabu-test' }];
       const [t, b] = VAR[jour % VAR.length], f = a.f.length ? a.f[jour % a.f.length] : null;
-      return [a, { t, b: b(f && f.n), u: 'carte.html' + (f ? f.h : ''), k: 'narabu-midi' }];
+      return [a, { t, b: b(f && f.n), u: 'carte.html' + (f ? f.h : '#mange'), k: 'narabu-midi' }];
     });
     const n = await envoyerTous(lots);
     console.log(`Rappel${TEST ? ' (test)' : ''} : ${lots.length} téléphone(s) sur ${l.length} abonnement(s) ; envoyés ${n.ok}, périmés ${n.perimes}, erreurs ${n.erreurs}.`);
