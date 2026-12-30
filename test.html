@@ -477,6 +477,26 @@ details.more>summary::-webkit-details-marker{display:none}
 @keyframes rsdrop{from{transform:translate(-50%,-160px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.rsb i,.qgm .qgi,.eggspin{animation:none}}
 /* « Tu as faim ? » : les 3 fast-foods où on mange le plus vite (marche + attente sur place) */
+.mgb{gap:9px;height:54px;font-size:17px;border-radius:14px;margin:12px 0 4px;display:flex;align-items:center;justify-content:center}
+.mgb .ic{width:22px;height:22px}
+.mgw{display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 0 34px}
+.mgw img{border-radius:16px;animation:mgw 1s ease-in-out infinite alternate}
+@keyframes mgw{to{transform:translateY(-8px)}}
+.mgc{margin-top:-6px}
+.mgc .st{margin:10px 0 4px;padding:10px 14px}
+.mgc .st strong{display:inline;font-size:20px;margin-right:8px}
+.mgt{margin:0;font-weight:700;color:var(--red-t)}
+.mgc h2{margin:2px 0 0;font-size:24px;line-height:1.2;text-wrap:balance}
+.mgc .st span{font-weight:600}
+.mgl{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 0 6px;font-weight:600}
+.mgl span{display:inline-flex;align-items:center;gap:5px}
+.mgl .ic{width:17px;height:17px;flex:none}
+.mgf{margin:0 0 4px;font-size:13px}
+.mgo{display:flex;align-items:center;justify-content:center;text-decoration:none;height:50px;font-size:16px;margin-top:12px}
+.mg2{display:flex;gap:8px;margin-top:10px}
+.mg2 .chip{flex:1;justify-content:center;min-height:44px}
+@media(max-width:820px){#panel:has(.mgc):not(.reduit):not(.drag):not([style*=height]){height:auto;max-height:82%}}
+@media (prefers-reduced-motion:reduce){.mgw img{animation:none}}
 .faimc{border:2px solid var(--tint-b);border-radius:16px;padding:12px 12px 6px;margin:12px 0 4px;background:linear-gradient(135deg,var(--tint),var(--bg) 70%)}
 .faimc h3{margin:0;font-size:16px}
 .faimc .fs{font-size:13px;color:var(--mut);margin:2px 0 6px;line-height:1.35}
@@ -1296,8 +1316,8 @@ function renderHome(){if(TAB==='rs')return rsHome();view='home';navSet('carte');
  if(z>=10.5){const b=map.getBounds(),ctr=map.getCenter(),dist=r=>ctr.distanceTo(new maplibregl.LngLat(r.lon,r.lat)),conf=r=>r.st.cur&&!r.st.est?1:0;const list=R.filter(r=>visible(r)&&b.contains([r.lon,r.lat]));
   list.sort((a,b)=>(conf(b)-conf(a))||dist(a)-dist(b));
   const prs=ME&&distM(ME.lat,ME.lon,ctr.lat,ctr.lng)<2500;
-  h+=`<div class="hrow"><h2>${prs?'Autour de toi':list.length+' resto'+(list.length>1?'s':'')+' ici'}</h2></div>${actToday()}${prs?`<p class="mut" style="margin:0">${list.length} resto${list.length>1?'s':''} sur la carte</p>`:''}${rushBox()}${faimBox()}${instCard()}${pushCard()}${favHome()}${vuHome()}${geoCard()}${calmBox()}${fastBox()}${nearBox()}${ME||calmBox()?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
- else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div>${actToday()}<p class="mut" style="margin:0">Tape ta ville en haut, ou touche ${ici('cible')} Près de moi.</p>${rushBox()}${faimBox()}${instCard()}${pushCard()}${favHome()}${vuHome()}${geoCard()}${calmBox()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
+  h+=`<div class="hrow"><h2>${prs?'Autour de toi':list.length+' resto'+(list.length>1?'s':'')+' ici'}</h2></div>${actToday()}${prs?`<p class="mut" style="margin:0">${list.length} resto${list.length>1?'s':''} sur la carte</p>`:''}${mgBtn()}${rushBox()}${faimBox()}${instCard()}${pushCard()}${favHome()}${vuHome()}${geoCard()}${calmBox()}${fastBox()}${nearBox()}${ME||calmBox()?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
+ else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div>${actToday()}<p class="mut" style="margin:0">Tape ta ville en haut, ou touche ${ici('cible')} Près de moi.</p>${mgBtn()}${rushBox()}${faimBox()}${instCard()}${pushCard()}${favHome()}${vuHome()}${geoCard()}${calmBox()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
  const now=Date.now(),hot=[...new Set(reports.filter(x=>now-x.ts<WIN&&byId[x.r]).sort((a,b)=>b.ts-a.ts).map(x=>x.r))].slice(0,3);
  const ab=actBox();h+=`<h3>En direct, par les gens</h3>${ab}`+(hot.length?hot.map(id=>rowLive(byId[id])).join(''):ab.includes('act0')?'':'<p class="note">Rien ces 90 dernières minutes. Tu es dans un fast-food ? Clique dessus et dis-le.</p>');
  $('pin').innerHTML=(view==='home'?newsBan():'')+h;hint()}
@@ -1653,6 +1673,39 @@ async function promoTry(){const el=$('promoIn');if(!el)return;const c=promoNorm(
  const p=Math.max(0,Math.min(500,+x.p||0));if(p){addPts(p);l.push(`+${p} points`)}shopSave();el.value='';
  toast(`🎁 Code validé${l.length?' : '+l.join(' et '):''} !${x.m?' '+x.m:''}`);if(NAV==='code'&&view==='code')$('pin').innerHTML=codeView();if(!calme)try{fxPlay('fx1')}catch(e){}}
 document.addEventListener('submit',e=>{if(e.target.closest('[data-promof]')){e.preventDefault();promoTry()}});
+/* ===== « Je mange où ? » (30/12/2026) : un clic, une seule réponse. Le fast-food ouvert où l'on a son plateau le plus vite.
+   Même calcul que « Tu as faim ? » (trajet + attente sur place), en cherchant de plus en plus loin : 2 km, 6 km, puis 20 km.
+   Position demandée seulement au clic. Refusée : on prend la zone affichée, ou on demande la ville. */
+let MG=null;
+const mgBtn=()=>`<button class="btn mgb" data-mg="go">${ico('fork')}<span>Je mange où ?</span></button>`;
+const mgTrajet=d=>d<=2000?{m:d/80,i:'🚶',t:'à pied',g:'walking'}:{m:4+Math.min(d,4000)/500+Math.max(0,d-4000)/900,i:'🚗',t:'en voiture',g:'driving'};
+function mgListe(o){const now=Date.now();let l=[];
+ for(const [max,a,b] of [[2000,.02,.04],[6000,.06,.1],[20000,.19,.32]]){l=[];
+  for(const r of R){if(r.bk||Math.abs(r.lat-o.lat)>a||Math.abs(r.lon-o.lon)>b||!visible(r)||FV.n[r.id])continue;const d=distM(o.lat,o.lon,r.lat,r.lon);if(d>max)continue;
+   const st=state(r,now);if(!st.cur||st.closed)continue;const ord=ordOf(r),sur=Math.max(waitOfB(st.b),ord?ord.m:0),tr=mgTrajet(d);l.push({r,d,st,sur,tr,tot:sur+tr.m})}
+  if(l.length>2)break}
+ return l.sort((x,y)=>x.tot-y.tot||x.d-y.d).slice(0,6)}
+function mgVue(){view='mange';navSet('carte');const m=n=>Math.max(1,Math.round(n)),back='<button class="back" data-mg="x">← Retour</button>';
+ if(!MG||MG.att)return`${back}<div class="mgw" role="status"><img src="icons/icon-192.png" alt="" width="64" height="64"><b>Je cherche autour de toi…</b></div>`;
+ if(MG.ville)return`${back}<h2>Tu es où ?</h2><p class="mut" style="margin:4px 0 10px">Sans ta position, choisis ta ville. Elle n'est pas dans la liste ? Tape-la en haut, puis relance « Je mange où ? ».</p><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-mgc="${n}">${n}</button>`).join('')}</div>`;
+ const x=MG.l[MG.i];if(!x)return`${back}<h2>Rien d'ouvert ${MG.o.me?'près de toi':'par ici'}</h2><p class="mut">Aucun fast-food ouvert à moins de 20 km en ce moment${F.sel?', avec tes filtres':''}. ${F.sel?'Enlève un filtre pour voir plus large.':'Réessaie un peu plus tard.'}</p>`;
+ const {r,st,d,tr,sur}=x,c=st.c,live=st.src!=='auto'&&c&&c.n,b=faimBest(r,st),me=MG.o.me,tot=me?x.tot:sur;
+ return`${back}<div class="mgc"><p class="mgt">${MG.i?'Sinon, va là':'Va là'}</p><h2>${esc(nomR(r))}</h2>
+ <div class="st" style="background:${LV[st.cur].c}"><strong>${LV[st.cur].n}</strong><span>${me?`Environ ${m(tot)} min en tout`:`Environ ${m(sur)} min d'attente`}</span></div>
+ <p class="mgl">${me?`<span>${tr.i} ${m(tr.m)} min ${tr.t} (${dTxt(d)})</span><span>${ico('watch')} ${m(sur)} min sur place</span>`:`<span>${ico('pin')} ${esc(r.city||'')}</span>`}</p>
+ <p class="mgf">${live?`<span class="fq ${conf(st)==='élevée'?'h':'m'}">d'après ${c.n} info${c.n>1?'s':''}, ${ago(c.last)}</span>`:'<span class="fq l">estimation</span>'}${b?` <span class="fbest">${b.n==='calme'?'Calme':'Moins de monde'} vers ${hmTxt(b.ts)}</span>`:''}</p>
+ <a class="btn mgo" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}&travelmode=${me?tr.g:'walking'}" target="_blank" rel="noopener">Y aller</a>
+ <div class="mg2">${MG.l.length>1?`<button class="chip" data-mg="autre">Un autre</button>`:''}<button class="chip" data-r="${r.id}">Voir la fiche</button></div></div>`}
+function mgRendu(){$('pin').innerHTML=mgVue();$('panel').scrollTop=0;const x=MG&&MG.l&&MG.l[MG.i];if(x&&map){setSel(x.r);map.easeTo({center:[x.r.lon,x.r.lat],zoom:Math.max(14.5,Math.min(16,map.getZoom())),offset:[0,innerWidth<=820?50-$('panel').offsetHeight/2:0],duration:calme?0:700})}}
+function mgFin(o){MG={o,i:0,l:mgListe(o)};mgRendu()}
+function mangeOu(){if(TAB==='rs')setTab('ff');if(view==='home')HSC=$('panel').scrollTop;setSel(null);document.body.classList.add('det');setPanel('big');hbPush('det',()=>{if(document.body.classList.contains('det'))back()});
+ MG={att:1};const t=MG,ok=()=>MG===t&&view==='mange';mgRendu();
+ const sans=()=>{if(!ok())return;const z=map?map.getZoom():0;if(z>=11){const c=map.getCenter();return mgFin({lat:c.lat,lon:c.lng})}MG={ville:1};mgRendu()};
+ if(meFresh())return mgFin({lat:ME.lat,lon:ME.lon,me:1});
+ if(!geoUse()||GEO==='denied')return sans();
+ navigator.geolocation.getCurrentPosition(p=>{GEO='granted';setMe.vu=1;setMe(p);startWatch();if(ok())mgFin({lat:ME.lat,lon:ME.lon,me:1})},e=>{if(e.code===1)GEO='denied';sans()},{enableHighAccuracy:true,timeout:9e3,maximumAge:60e3})}
+document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const c=t.closest('[data-mgc]');if(c){const w=bestTown(c.dataset.mgc);if(w)mgFin({lat:w.lat,lon:w.lon});return}
+ const b=t.closest('[data-mg]');if(!b)return;const k=b.dataset.mg;if(k==='go')mangeOu();else if(k==='x')back();else if(k==='autre'&&MG&&MG.l){MG.i=(MG.i+1)%MG.l.length;mgRendu()}});
 /* ===== « j'ai faim » dans la recherche : la mascotte traverse l'écran et la carte va sur le fast-food le plus calme près de toi ===== */
 function faimQ(){const t=nrmT($('q').value).replace(/[^a-z]/g,'');if(t!=='jaifaim')return;$('q').value='';$('res').style.display='none';$('q').blur();faim()}
 function faim(){if(!calme){const d=document.createElement('div');d.className='faim';d.setAttribute('aria-hidden','true');d.innerHTML='<img src="icons/icon-192.png" alt=""><b>J\'arrive !</b>';document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
@@ -1748,7 +1801,7 @@ function saveLocal(){store.set('foodloc-r',JSON.stringify(reports.filter(r=>Date
 
 function refresh(){reindex();const now=Date.now();let ch=false;
  for(const r of R){const s=state(r,now),k=s.cur*4+(s.est?2:0)+(s.closed?1:0);r.st=s;r.cur=s.cur;if(k!==r.k){r.k=k;ch=true}}
- if(ch&&map)setSrc();persosLater();view==='detail'?renderDetail():view==='rsdetail'?0:NAV==='carte'?renderHome():0}
+ if(ch&&map)setSrc();persosLater();view==='detail'?renderDetail():view==='rsdetail'||view==='mange'?0:NAV==='carte'?renderHome():0}
 setInterval(refresh,60e3);
 /* persos sur les restos : une petite file des persos des gens qui ont donné une info depuis moins d'1 h 30 (pas de pseudo, pas de position).
    Chaque info porte le perso choisi (champ sk). Les infos plus anciennes, sans perso, montrent la Pastille. */
@@ -1837,6 +1890,7 @@ function profView(){
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2026-12-30',t:'« Je mange où ? »',p:'Un gros bouton sur la carte : un clic, et Narabu te donne une seule réponse, le fast-food ouvert où tu seras servi le plus vite. Pas convaincu ? Touche « Un autre ».'},
  {d:'2026-12-29.2',t:'Restaurants : des infos plus fiables',p:'Dans l\'onglet Restaurants, si quelqu\'un dit « complet » mais que plus de personnes disent qu\'il y a de la place, Narabu suit la majorité. Ces infos ne rapportent plus de points : on les donne juste pour s\'entraider. Et la fiche d\'un restaurant ne se referme plus toute seule.'},
  {d:'2026-12-29',t:'Une carte plus agréable',p:'Des textes plus lisibles, des icônes plus nettes, des fiches plus claires et moins de place prise par les messages. Et si tu perds le réseau, Narabu te le dit.'},
  {d:'2026-12-29',t:'Une recherche qui pardonne',p:'Tu tapes « renes », « macdonald » ou « st malo » ? Narabu comprend et te montre Rennes, McDonald\'s ou Saint-Malo. Tu retrouves aussi tes 3 derniers restos vus sur la carte, et un bouton en bas de chaque fiche pour dire tout de suite s\'il y a du monde.'},
@@ -2042,7 +2096,7 @@ var FOPEN=false;
 const fMore=n=>`<button class="f" data-f="more" aria-pressed="${FOPEN}">${FOPEN?'Fermer':'Filtres'+(n?' · '+n:'')}</button>`;
 /* bulle d'aide sur la carte : seulement les 3 premières visites */
 var HINTN=(+store.get('narabu-hint-n')||0)+1;store.set('narabu-hint-n',String(HINTN));
-function route(){if(Date.now()-HBnr<500)return;{const am=location.hash.match(/^#ami-([A-Za-z0-9]{10,64})$/);if(am){setHash('');return amiAdd(am[1])}}const m=location.hash.match(/^#r-([\w-]+)$/);if(!m)return;const [id,tile]=m[1].split('--');if(byId[id]){if(!sel||sel.id!==id)openR(byId[id],true);return}
+function route(){if(Date.now()-HBnr<500)return;{const am=location.hash.match(/^#ami-([A-Za-z0-9]{10,64})$/);if(am){setHash('');return amiAdd(am[1])}}if(location.hash==='#mange'){setHash('');geoState.then(()=>{if(ME||GEO==='granted'||geoOnce())mangeOu()});return}const m=location.hash.match(/^#r-([\w-]+)$/);if(!m)return;const [id,tile]=m[1].split('--');if(byId[id]){if(!sel||sel.id!==id)openR(byId[id],true);return}
  if(/^z[nwr]\d{1,12}$/.test(id)&&/^b?s?-?\d{1,4}_-?\d{1,4}$/.test(tile||''))ffGet(tile).then(n=>{if(n)zAfter();if(byId[id]&&(!sel||sel.id!==id))openR(byId[id],true)})}
 addEventListener('hashchange',route);
 /* ===== points, niveaux, classement du mois ===== */
@@ -2872,7 +2926,7 @@ function instCard(){if(ART||matchMedia('(display-mode: standalone)').matches||na
 /* ===== notifications (demande de Romain, 21/12) : rappel du midi en semaine, et alertes Gardien.
    L'abonnement du téléphone est chiffré avant d'être rangé dans la base (collection « push ») : seul le robot a la clé pour le lire.
    Rien n'est demandé sans un appui sur un bouton. Sur iPhone, il faut que Narabu soit installé sur l'écran d'accueil. */
-const PUSH_VAPID='BFwoV2FMRhmPAqJ1plWQSbozilzKhb8105RrOqbybVGqpAHkt-P3xk6Iow-svq7Aw3ab5OGA9iN5R8RznvY-IPw',PUSH_ROBOT='BG2RWyMiMFBUUhlgK-0bWIhfeGADSdwmJMWq5uJIgpbS_QbnAKdY-cyX-HjKep9MnWOCpOl03e5hmzFSbu7QHCg';
+const PUSH_VAPID='BMNw4YhCdFLp5j834UmYhoZpCnI9hmDuM8tRtqvZQhd1uemHwBZBo7LnTH70Yg0V_ELsVmBOOxfpUqJuo7BypWo',PUSH_ROBOT='BHoZVaPHm36yxTA0CROkw7xHI3Re6T06VbQUR9xqicSrfZLhIdoVzUT_QAh2cQWRUu-pOW-F1uwiarA7NNsy7Tk';
 const PUSH_OK=()=>!ART&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:';
 const PUSH_IOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const PUSH_PREF=()=>{try{const p=JSON.parse(store.get('narabu-push')||'null');return p&&typeof p==='object'?{m:!!p.m,g:!!p.g}:{m:false,g:false}}catch(e){return{m:false,g:false}}};
@@ -2888,10 +2942,11 @@ async function pushSeal(o){const S=crypto.subtle,pub=await S.importKey('raw',ub6
 const pushFavs=()=>FAV.filter(x=>x.k==='ff'&&byId[x.id]).slice(0,3).map(x=>({id:x.id,n:String(nomR(byId[x.id])).slice(0,48),h:rHash(byId[x.id])}));
 const swPret=()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,ko)=>setTimeout(()=>ko(new Error('sw')),8000))]);
 async function pushSub(){const reg=await swPret();let s=await reg.pushManager.getSubscription();
+ const k=s&&s.options&&s.options.applicationServerKey;if(k&&b64u(k)!==PUSH_VAPID){try{await s.unsubscribe()}catch(e){}s=null}   /* abonnement d'une ancienne clé */
  if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(PUSH_VAPID)});return s}
 async function pushSave(s){const p=PUSH_PREF(),f=pushFavs(),c=await pushSeal({v:1,s:s.toJSON(),p:{m:p.m?1:0,g:p.g?1:0},f});
  await db.collection('push').doc(uid).set({c,ts:Date.now()});store.set('narabu-push-ts',String(Date.now()));store.set('narabu-push-fk',pushKey())}
-const pushKey=()=>uid+'|'+JSON.stringify(PUSH_PREF())+'|'+pushFavs().map(x=>x.id).join(',');
+const pushKey=()=>PUSH_ROBOT.slice(1,9)+'|'+uid+'|'+JSON.stringify(PUSH_PREF())+'|'+pushFavs().map(x=>x.id).join(',');
 /* k = 'm' (midi) ou 'g' (Gardien) ; on = true pour activer */
 async function pushSet(k,on){
  if(on){if(!PUSH_OK()){if(PUSH_IOS()&&!STANDALONE){toast('Sur iPhone, installe d\'abord Narabu sur ton écran d\'accueil, puis active les notifications dans l\'appli.');if(typeof instView==='function'){view='inst';navSet&&navSet('carte');$('pin').innerHTML=instView();$('panel').scrollTop=0}return}

@@ -2873,7 +2873,7 @@ function instCard(){if(ART||matchMedia('(display-mode: standalone)').matches||na
 /* ===== notifications (demande de Romain, 21/12) : rappel du midi en semaine, et alertes Gardien.
    L'abonnement du téléphone est chiffré avant d'être rangé dans la base (collection « push ») : seul le robot a la clé pour le lire.
    Rien n'est demandé sans un appui sur un bouton. Sur iPhone, il faut que Narabu soit installé sur l'écran d'accueil. */
-const PUSH_VAPID='BFwoV2FMRhmPAqJ1plWQSbozilzKhb8105RrOqbybVGqpAHkt-P3xk6Iow-svq7Aw3ab5OGA9iN5R8RznvY-IPw',PUSH_ROBOT='BG2RWyMiMFBUUhlgK-0bWIhfeGADSdwmJMWq5uJIgpbS_QbnAKdY-cyX-HjKep9MnWOCpOl03e5hmzFSbu7QHCg';
+const PUSH_VAPID='BMNw4YhCdFLp5j834UmYhoZpCnI9hmDuM8tRtqvZQhd1uemHwBZBo7LnTH70Yg0V_ELsVmBOOxfpUqJuo7BypWo',PUSH_ROBOT='BHoZVaPHm36yxTA0CROkw7xHI3Re6T06VbQUR9xqicSrfZLhIdoVzUT_QAh2cQWRUu-pOW-F1uwiarA7NNsy7Tk';
 const PUSH_OK=()=>!ART&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:';
 const PUSH_IOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const PUSH_PREF=()=>{try{const p=JSON.parse(store.get('narabu-push')||'null');return p&&typeof p==='object'?{m:!!p.m,g:!!p.g}:{m:false,g:false}}catch(e){return{m:false,g:false}}};
@@ -2889,10 +2889,11 @@ async function pushSeal(o){const S=crypto.subtle,pub=await S.importKey('raw',ub6
 const pushFavs=()=>FAV.filter(x=>x.k==='ff'&&byId[x.id]).slice(0,3).map(x=>({id:x.id,n:String(nomR(byId[x.id])).slice(0,48),h:rHash(byId[x.id])}));
 const swPret=()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,ko)=>setTimeout(()=>ko(new Error('sw')),8000))]);
 async function pushSub(){const reg=await swPret();let s=await reg.pushManager.getSubscription();
+ const k=s&&s.options&&s.options.applicationServerKey;if(k&&b64u(k)!==PUSH_VAPID){try{await s.unsubscribe()}catch(e){}s=null}   /* abonnement d'une ancienne clé */
  if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(PUSH_VAPID)});return s}
 async function pushSave(s){const p=PUSH_PREF(),f=pushFavs(),c=await pushSeal({v:1,s:s.toJSON(),p:{m:p.m?1:0,g:p.g?1:0},f});
  await db.collection('push').doc(uid).set({c,ts:Date.now()});store.set('narabu-push-ts',String(Date.now()));store.set('narabu-push-fk',pushKey())}
-const pushKey=()=>uid+'|'+JSON.stringify(PUSH_PREF())+'|'+pushFavs().map(x=>x.id).join(',');
+const pushKey=()=>PUSH_ROBOT.slice(1,9)+'|'+uid+'|'+JSON.stringify(PUSH_PREF())+'|'+pushFavs().map(x=>x.id).join(',');
 /* k = 'm' (midi) ou 'g' (Gardien) ; on = true pour activer */
 async function pushSet(k,on){
  if(on){if(!PUSH_OK()){if(PUSH_IOS()&&!STANDALONE){toast('Sur iPhone, installe d\'abord Narabu sur ton écran d\'accueil, puis active les notifications dans l\'appli.');if(typeof instView==='function'){view='inst';navSet&&navSet('carte');$('pin').innerHTML=instView();$('panel').scrollTop=0}return}
