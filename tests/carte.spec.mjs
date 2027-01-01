@@ -254,3 +254,45 @@ test('les conditions d\'utilisation s\'ouvrent et sont liées depuis l\'accueil'
   await page.goto('/cgu.html');
   await expect(page.locator('h1')).toHaveText('Conditions d\'utilisation');
 });
+
+test('téléphone : le panneau suit le doigt et garde l\'élan du geste', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'le panneau du bas n\'existe que sur téléphone');
+  const err = suivreErreurs(page);
+  await ouvrirCarte(page);
+  await page.waitForTimeout(1500);
+  const cdp = await page.context().newCDPSession(page), L = page.viewportSize();
+  const doigt = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: L.width / 2, y }] });
+  const tirer = async (a, b) => { await doigt('touchStart', a); for (let i = 1; i <= 10; i++) { await doigt('touchMove', a + (b - a) * i / 10); await page.waitForTimeout(12); } await doigt('touchEnd'); };
+  const p = page.locator('#panel'), haut = async () => (await p.boundingBox()).y;
+  const h0 = await haut();
+  await tirer(h0 + 40, h0 - 150);
+  await expect(p).toHaveClass(/big/);
+  await expect.poll(haut, { timeout: 8000 }).toBeLessThan(h0 - 80);
+  await page.waitForTimeout(900);
+  const h1 = await haut();
+  await tirer(h1 + 12, h1 + 420);
+  await expect(p).toHaveClass(/reduit/);
+  await expect.poll(haut, { timeout: 8000 }).toBeGreaterThan(h0 + 40);
+  expect(err).toEqual([]);
+});
+
+test('le filtre « Ouvert » marche en un clic et se retire', async ({ page }) => {
+  await ouvrirCarte(page);
+  const f = page.locator('#filters [data-f=open]');
+  await expect(f).toHaveAttribute('aria-pressed', 'false');
+  await f.click();
+  await expect(f).toHaveAttribute('aria-pressed', 'true');
+  await f.click();
+  await expect(f).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('le classement se ferme avec la croix et rend la carte', async ({ page }) => {
+  const err = suivreErreurs(page);
+  await ouvrirCarte(page);
+  await page.locator('[data-nav=rank]').click();
+  await page.locator('#pin [data-pgx]').click();
+  await expect(page.locator('[data-nav=carte]')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('#q')).toBeVisible();
+  await page.locator('#q').click();
+  expect(err).toEqual([]);
+});
