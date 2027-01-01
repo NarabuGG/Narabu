@@ -179,7 +179,8 @@ def main():
                 nom = nom.title()
             lot.append([b, round(y, 5), round(x, 5), nom, adr, cp, ville,
                         (vieux[7] if vieux else "") or departement(x, y, cp), oh, drive, ref_courte(b, p["ref"])])
-        if len(lot) < 0.7 * avant:      # sécurité : si la source est en panne, on ne casse pas la carte
+        # sécurité : si la source est en panne, on ne casse pas la carte. Le 1er janvier 2027, elle avait perdu 89 KFC sur 413 d'un coup.
+        if len(lot) < (0.9 if avant >= 30 else 0.7) * avant:
             print(f"{spider} : seulement {len(lot)} restos contre {avant} avant. On garde l'ancienne liste de cette enseigne.")
             nouveau += [o for o in ancien if o[0] == b]
             continue
@@ -267,7 +268,7 @@ def osm(ancien, par_id, departement, en_france):
         if nom.isupper():
             nom = nom.title()
         lot.append([k, round(y, 5), round(x, 5), nom, rue, cp, ville, (vieux[7] if vieux else "") or departement(x, y, cp), oh, drive, ref])
-    if len(lot) < 0.7 * len(garde):      # sécurité, comme pour les sites officiels
+    if len(lot) < 0.9 * len(garde):      # sécurité, comme pour les sites officiels
         print(f"OpenStreetMap : seulement {len(lot)} restos contre {len(garde)} avant. On garde l'ancienne liste.")
         return garde
     ordre = {e["k"]: i for i, e in enumerate(ENS)}
