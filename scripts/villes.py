@@ -6,11 +6,12 @@ avec adresse et horaires, un lien direct vers chacun sur la carte, un lien vers 
 ceux qui ferment tard ou ont un drive, les villes proches, et des données structurées. Aucune note ni avis inventé.
 sitemap.xml : la date (lastmod) d'une page ne change que si son contenu a changé.
 """
-import json, os, re, unicodedata, html, collections, math, subprocess, datetime, sys
+import json, os, re, statistics, unicodedata, html, collections, math, subprocess, datetime, sys
 
 RAC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://narabu.fr/'
 MIN = 3
+CONNUES = ['m', 'b', 'k', 'q', 'o', 'p', 'f', 'c', 't', 'xsub']
 def _ens():
     t = open(os.path.join(RAC, 'enseignes.js'), encoding='utf-8').read()
     return json.loads(t[t.index('window.NARABU_ENS=') + len('window.NARABU_ENS='):].strip().rstrip(';'))['br']
@@ -258,6 +259,33 @@ def page(titre, desc, canon, corps, ld, racine='../'):
 </html>
 """
 
+def bien_places(l):
+    """sans les restos dont la position est fausse dans la source (un McDo de Lille était au large de l'Afrique) : à plus de 25 km du milieu de la ville"""
+    m = (statistics.median(r['lat'] for r in l), statistics.median(r['lon'] for r in l))
+    return [r for r in l if km(m, (r['lat'], r['lon'])) <= 25] or l
+
+def au_plus(debut, suites, n=60):
+    """debut + la première suite qui tient en n caractères (Google coupe les titres plus longs)"""
+    return next((debut + x for x in suites if len(debut + x) <= n), debut)
+
+def description(morceaux, n=155):
+    """ajoute les phrases tant que ça tient : le plus utile d'abord"""
+    t = ''
+    for m in morceaux:
+        if m and (not t or len(t) + 1 + len(m) <= n): t = (t + ' ' + m).strip()
+    return t
+
+def voisines(gardees, centre):
+    """villes proches à relier : les 12 plus proches (90 km), puis on complète pour qu'aucune ville ne soit oubliée par les autres"""
+    ordre = {k: sorted((x for x in gardees if x != k), key=lambda x: (km(centre[k], centre[x]), x)) for k in gardees}
+    V = {k: [x for x in ordre[k][:12] if km(centre[k], centre[x]) <= 90] for k in gardees}
+    recus = collections.Counter(x for l in V.values() for x in l)
+    for k in sorted(gardees, key=lambda k: (recus[k], k)):
+        for x in ordre[k][:40]:
+            if recus[k] >= 8: break
+            if k not in V[x] and len(V[x]) < 18: V[x].append(k); recus[k] += 1
+    return V, recus
+
 def plage(l):
     """[14, 15, 16] -> « entre 14h et 17h »"""
     return f"entre {l[0]}h et {l[-1] + 1}h"
@@ -302,11 +330,13 @@ def main():
     villes, deps = lire()
     H = heures()
     gardees = {k: v for k, v in villes.items() if len(v) >= MIN}
-    centre = {k: (sum(r['lat'] for r in v) / len(v), sum(r['lon'] for r in v) / len(v)) for k, v in gardees.items()}
+    ici = {k: bien_places(v) for k, v in gardees.items()}
+    centre = {k: (sum(r['lat'] for r in v) / len(v), sum(r['lon'] for r in v) / len(v)) for k, v in ici.items()}
     try: dates = dict(re.findall(r'<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>', open(os.path.join(RAC, 'sitemap.xml'), encoding='utf-8').read()))
     except FileNotFoundError: dates = {}
     jour = datetime.date.today().isoformat()
     nsl = collections.Counter(slug(k[0]) for k in gardees)
+    prox, recus = voisines(gardees, centre)
     sl = {k: slug(k[0]) + ('-' + k[1].lower() if nsl[slug(k[0])] > 1 else '') for k in gardees}
     pardep = collections.defaultdict(list)
     for k in gardees: pardep[k[1]].append(k)
@@ -321,17 +351,21 @@ def main():
         c = collections.Counter(r['b'] for r in l)
         co = [f"{c[b]} {BR[b]}" for b in sorted(c, key=lambda b: (-c[b], ORDRE.index(b)))]
         compte = ', '.join(co) if len(co) <= 8 else ', '.join(co[:7]) + f" et {len(co) - 7} autres enseignes"
-        lat = sum(r['lat'] for r in l) / len(l); lon = sum(r['lon'] for r in l) / len(l)
-        eten = max(max(abs(r['lat'] - lat) for r in l), max(abs(r['lon'] - lon) for r in l) * .7)
+        lat, lon = centre[k]
+        eten = max(max(abs(r['lat'] - lat) for r in ici[k]), max(abs(r['lon'] - lon) for r in ici[k]) * .7)
         z = 14 if eten < .01 else 13 if eten < .03 else 12 if eten < .07 else 11
         url = f"{SITE}villes/{sl[k]}.html"
         mq = sorted(c, key=lambda b: (-c[b], ORDRE.index(b)))
-        titre = f"Fast-food ouvert {a_(ville)} : horaires, affluence"
-        for b in mq[:3]:
-            if len(titre) + 2 + len(court(b)) <= 60: titre += ', ' + court(b)
+        # « ouvert actuellement » : les mots que les gens tapent (Search Console, janvier 2027)
+        titre = au_plus(f"Fast-food ouvert {a_(ville)}", [" actuellement : horaires et queue", " actuellement : horaires", " actuellement", " : horaires"])
         T = tableau(l, H)
         rep = reponses(ville, l, T)
-        desc = f"Quel fast-food est ouvert maintenant {a_(ville)} ? {pluriel(len(l), 'resto')} ({', '.join(court(b) for b in mq[:3])}) : horaires, ouverts tard, heures calmes et affluence avant d'y aller."
+        nuit = sum(1 for r in l if CAT.get(r['b']) in TARD and (tard(r['h']) or 0) > 1440); drv = sum(bool(r['dr']) for r in l)
+        plus = [f"{nuit} {'ferment' if nuit > 1 else 'ferme'} après minuit" if nuit else '', f"{drv} {'ont' if drv > 1 else 'a'} un drive" if drv else '']
+        connues = ([b for b in CONNUES if b in c] + [b for b in mq if b not in CONNUES])[:3]   # les enseignes que les gens cherchent d'abord
+        faits = [pluriel(len(l), 'resto')] + [x for x in plus if x]
+        desc = au_plus(f"{liste([court(b) for b in connues])} {a_(ville)} : lesquels sont ouverts, jusqu'à quelle heure, et y a-t-il la queue ?", [' ' + ', '.join(faits[:n]) + '.' for n in range(len(faits), 0, -1)], 155)
+        desc = description([desc, 'Gratuit, sans pub.'])
         corps = [f'<nav class="fil" aria-label="Fil d\'Ariane"><a href="../">Narabu</a> › <a href="./">Fast-foods par ville</a> › {e(ville)}</nav>',
                  f'<h1>Fast-food ouvert {e(a_(ville))} : y a la queue ?</h1>',
                  f'<p class="chapo">{pluriel(len(l), "fast-food")} {e(a_(ville))}{"" if dn == ville else f" ({e(dn)})"} : {e(compte)}. Regarde sur la carte s\'il y a du monde avant d\'y aller.</p>',
@@ -351,12 +385,14 @@ def main():
             corps.append('</ul>')
         if rep['tard']: corps.append(f'<h2>Quels fast-foods ferment tard {e(a_(ville))} ?</h2><p>{e(rep["tard"])}</p>')
         if rep['drive']: corps.append(f'<h2>Quels fast-foods ont un drive {e(a_(ville))} ?</h2><p>{e(rep["drive"])}</p>')
-        corps.append(f'<h2>Comment savoir s\'il y a la queue maintenant ?</h2><p>Ouvre la <a href="../carte.html#c-{lat:.5f},{lon:.5f},{z}">carte de l\'affluence {e(a_(ville))}</a> : vert, c\'est calme ; orange, il y a du monde ; rouge, c\'est blindé. Une épingle pleine veut dire que quelqu\'un sur place vient de donner l\'info, il y a moins de 90 minutes. Une épingle pâle est une estimation.</p>')
+        corps.append(f'<h2>Comment savoir s\'il y a la queue maintenant ?</h2><p>Ouvre la <a href="../carte.html#c-{lat:.5f},{lon:.5f},{z}">carte de l\'affluence {e(a_(ville))}</a> : vert, c\'est calme ; orange, il y a du monde ; rouge, c\'est blindé. Une épingle pleine veut dire que quelqu\'un sur place vient de donner l\'info, il y a moins de 90 minutes. Une épingle pâle est une estimation.</p><p>Tu cherches plutôt un snack, un kebab ou une pizzeria du coin ? Les indépendants sont aussi sur la carte.</p>')
         # les villes les plus proches, dans tous les départements
-        proches = sorted((x for x in gardees if x != k), key=lambda x: km(centre[k], centre[x]))[:12]
-        proches = [x for x in proches if km(centre[k], centre[x]) <= 90]
+        proches = prox[k]
         if proches:
             corps.append(f'<h2>Fast-foods près {e(de_(ville))}</h2><p class="villes">' + ''.join(f'<a href="{sl[x]}.html">Fast-food {e(a_(x[0]))}</a>' for x in proches) + '</p>')
+        autres_dep = [x for x in sorted(pardep[d]) if x != k and x not in proches]
+        if autres_dep:
+            corps.append(f'<h2>Autres villes : {e(dn)}</h2><p class="villes">' + ''.join(f'<a href="{sl[x]}.html">{e(x[0])}</a>' for x in autres_dep[:40]) + '</p>')
         corps.append(guides.liens(sys.modules[__name__], '../') + '<script src="../ouvert.js" defer></script>')
         ld = {'@context': 'https://schema.org', '@graph': [
             {'@type': 'BreadcrumbList', 'itemListElement': [
@@ -367,7 +403,7 @@ def main():
                 {'@type': 'ListItem', 'position': i + 1, 'item': {
                     '@type': SCHEMA.get(CAT.get(r['b']), 'FastFoodRestaurant'), 'name': f"{BR[r['b']]} {r['nom']}", 'brand': {'@type': 'Brand', 'name': BR[r['b']]},
                     'address': {'@type': 'PostalAddress', 'streetAddress': r['adr'], 'postalCode': r['cp'], 'addressLocality': r['ville'], 'addressCountry': 'FR'},
-                    'geo': {'@type': 'GeoCoordinates', 'latitude': r['lat'], 'longitude': r['lon']},
+                    **({'geo': {'@type': 'GeoCoordinates', 'latitude': r['lat'], 'longitude': r['lon']}} if r in ici[k] else {}),
                     **({'openingHours': [x.strip() for x in r['oh'].split(';') if x.strip()]} if r['h'] and r['oh'] != '24/7' else {}),
                     'url': f"{SITE}carte.html#r-{r['id']}"}} for i, r in enumerate(l)]}]}
         if ecrire(os.path.join(RAC, 'villes', sl[k] + '.html'), page(titre, desc, url, '\n'.join(corps), ld)) or url not in dates: dates[url] = jour
@@ -380,7 +416,7 @@ def main():
         {'@type': 'ListItem', 'position': 1, 'name': 'Narabu', 'item': SITE}, {'@type': 'ListItem', 'position': 2, 'name': 'Villes', 'item': SITE + 'villes/'}]}
     if ecrire(os.path.join(RAC, 'villes', 'index.html'),
         page('Affluence des fast-foods par ville : McDo, KFC… | Narabu', f"Affluence dans les fast-foods de {len(gardees)} villes de France : McDo, KFC, Burger King, O'Tacos… Choisis ta ville et vois s'il y a la queue.", SITE + 'villes/', '\n'.join(corps), ld)) or SITE + 'villes/' not in dates: dates[SITE + 'villes/'] = jour
-    autres = guides.faire(sys.modules[__name__], villes, gardees, sl, H, dates, jour)   # fast-food/ : autour de moi, ouverts tard, une page par enseigne
+    autres = guides.faire(sys.modules[__name__], villes, gardees, sl, H, dates, jour, recus)   # fast-food/ : autour de moi, ouverts tard, une page par enseigne
     # plan du site
     urls = [SITE, SITE + 'carte.html'] + autres + [SITE + 'villes/'] + [f"{SITE}villes/{sl[k]}.html" for k in sorted(gardees, key=lambda k: sl[k])] + [SITE + 'mentions.html']
     open(os.path.join(RAC, 'sitemap.xml'), 'w', encoding='utf-8').write(

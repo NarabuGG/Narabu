@@ -24,7 +24,7 @@ def usuel(l, j):
     top = lambda x: collections.Counter(x).most_common(1)[0][0]
     return top([x[0][0] for x in p]), top([x[-1][1] for x in p])
 
-def faire(V, villes, gardees, sl, H, dates, jour):
+def faire(V, villes, gardees, sl, H, dates, jour, recus):
     e, SITE = V.e, V.SITE
     rep = os.path.join(V.RAC, 'fast-food'); os.makedirs(rep, exist_ok=True)
     tous = [r for l in villes.values() for r in l]
@@ -52,9 +52,9 @@ def faire(V, villes, gardees, sl, H, dates, jour):
     FERIE = '<h2>Et les jours fériés ?</h2><p>Les horaires changent souvent, et Narabu ne connaît que les horaires habituels. Ces jours-là, vérifie sur le site de l\'enseigne ou appelle le resto avant d\'y aller.</p>'
     QUEUE = '<h2>Ouvert, mais est-ce qu\'il y a la queue ?</h2><p>C\'est ce que montre la <a href="../carte.html">carte de l\'affluence</a> : vert, c\'est calme ; orange, il y a du monde ; rouge, c\'est blindé. Les infos viennent des gens sur place, sinon d\'une estimation.</p>'
     # 1. autour de moi
-    pub('index.html', 'Fast-food ouvert maintenant autour de moi | Narabu',
-        f"Trouve un fast-food ouvert maintenant près de toi : McDo, Burger King, KFC, Quick, O'Tacos… {nb(len(tous))} restos, leurs horaires et l'affluence. Gratuit.", '', [
-        '<h1>Fast-food ouvert maintenant autour de moi</h1>',
+    pub('index.html', 'Fast-food ouvert actuellement autour de moi : la liste',
+        V.description(["Un bouton, et tu vois les fast-foods ouverts près de toi, à quelle heure ils ferment et s'il y a la queue.", "McDo, KFC, Burger King, O'Tacos…", 'Gratuit, sans pub.']), '', [
+        '<h1>Fast-food ouvert actuellement autour de moi</h1>',
         '<p class="chapo">Appuie sur le bouton : tu vois les fast-foods ouverts les plus proches, à quelle heure ils ferment, et s\'il y a du monde.</p>',
         BOUTON.format(''), '<p class="pt">Ta position reste sur ton téléphone, elle sert juste à trier cette liste.</p>',
         '<h2>Par enseigne</h2>' + marques(), '<h2>Par ville</h2>' + chips(),
@@ -71,8 +71,9 @@ def faire(V, villes, gardees, sl, H, dates, jour):
         s = page_de.get(l[0]['id'])
         nom = f'<a href="../villes/{s}.html">{e(v)}</a>' if s else e(v)
         corps.append(f'<p class="lt"><b>{nom}</b> : ' + ', '.join(f"{e(V.court(r['b']))} {e(r['nom'])} ({'24h/24 certains jours' if V.tard(r['h']) == 9999 else V.hm(V.tard(r['h']))})" for r in sorted(l, key=lambda r: -V.tard(r['h']))) + '</p>')
-    pub('ouvert-tard-24h.html', 'Fast-food ouvert tard et 24h/24 : McDo, Burger King…', f"Les fast-foods ouverts 24h/24 et ceux qui ferment après 1h du matin en France, ville par ville : McDo, Burger King, KFC, O'Tacos…", 'Ouverts tard et 24h/24', corps + [FERIE, QUEUE])
+    pub('ouvert-tard-24h.html', 'Fast-food ouvert 24h/24 ou après minuit : la liste par ville', V.description([f"{len(toujours)} fast-foods ouverts 24h/24 et {nb(len(vrai_tard))} qui ferment à 1h du matin ou plus tard, ville par ville : McDo, Burger King, KFC, O'Tacos…", 'Trouve le plus proche.']), 'Ouverts tard et 24h/24', corps + [FERIE, QUEUE])
     # 3. une page par enseigne
+    deja = collections.Counter()
     for b in MARQUES:
         l = [r for r in tous if r['b'] == b]
         if len(l) < 20: continue
@@ -80,8 +81,7 @@ def faire(V, villes, gardees, sl, H, dates, jour):
         ho = [r for r in l if r['h']]; di = sum(any(6 in js for js, _ in r['h']) for r in ho); dr = sum(bool(r['dr']) for r in l)
         if dr < .05 * len(l): dr = 0
         j24 = sorted((r for r in ho if r['h'] == H24 and b != 'xsub'), key=lambda r: r['ville']); s24 = [r for r in ho if r['h'] != H24 and V.tard(r['h']) == 9999]
-        titre = f"{c} ouvert autour de moi : horaires" + (', drive' if dr else '') + (', 24h/24' if j24 else '') + ', affluence'
-        if len(titre) > 60: titre = titre[:-len(', affluence')]
+        titre = V.au_plus(f"{c} ouvert autour de moi", ([' : 24h/24, horaires, drive'] if j24 and dr else []) + ([' : horaires, drive, dimanche'] if dr else []) + [' : horaires, dimanche', ' : horaires'])
         corps = [f'<h1>{n} ouvert maintenant : horaires et affluence</h1>',
                  f'<p class="chapo">{nb(len(l))} {n} dans {nb(len({(r["ville"], r["d"]) for r in l}))} villes de France. Vois lequel est ouvert près de toi, à quelle heure il ferme et s\'il y a du monde.</p>',
                  BOUTON.format(f' data-b="{b}"')]
@@ -93,9 +93,12 @@ def faire(V, villes, gardees, sl, H, dates, jour):
         if q: corps.append(f'<h2>Quand y a-t-il le moins de monde chez {n} ?</h2><p>{e(q)}</p>' + V.grille(T))
         if j24: corps.append(f'<h2>Quels {n} sont ouverts 24h/24 ?</h2><p>{len(j24)} {n} {"affichent" if len(j24) > 1 else "affiche"} 24h/24, 7j/7' + (f', et {len(s24)} autres certains jours seulement' if s24 else '') + '. Parfois, seul le drive reste ouvert la nuit.</p><ul class="l">' + ''.join(map(ligne, j24)) + '</ul>')
         if dr: corps.append(f'<h2>Est-ce que {n} a un drive ?</h2><p>{nb(dr)} {n} sur {nb(len(l))} ont un drive, d\'après les infos de l\'enseigne. Les horaires du drive peuvent être différents de ceux de la salle.</p>')
-        cv = sorted(((sum(r['b'] == b for r in gardees[k]), k) for k in gardees), key=lambda x: (-x[0], x[1]))[:40]
+        cv = sorted(((sum(r['b'] == b for r in gardees[k]), k) for k in gardees), key=lambda x: (-x[0], x[1]))
+        # les 40 villes qui en ont le plus, puis 20 villes peu reliées ailleurs (Google trouve les pages en suivant les liens)
+        cv = cv[:40] + sorted((x for x in cv[40:] if x[0]), key=lambda x: (recus[x[1]] + deja[x[1]], x[1]))[:20]
+        deja.update(k for _, k in cv)
         corps.append(f'<h2>{n} par ville</h2><p class="villes">' + ''.join(f'<a href="../villes/{sl[k]}.html#{b}">{n} {e(V.a_(k[0]))} ({x})</a>' for x, k in cv if x) + '</p>')
         corps += [FERIE, QUEUE, '<h2>Les autres enseignes</h2>' + marques(b)]
-        pub(fichier(V, b), titre, f"Quel {c} est ouvert maintenant ? {nb(len(l))} restos en France : horaires, dimanche, " + ('drive, ' if dr else '') + ('24h/24, ' if j24 else '') + "heures calmes et affluence avant d'y aller.", c, corps)
+        pub(fichier(V, b), titre, V.description([f"Trouve un {c} ouvert près de toi : à quelle heure il ferme, s'il ouvre le dimanche, et s'il y a la queue.", f"{nb(len(l))} {c} en France.", 'Gratuit, sans pub.']), c, corps)
     V.ecrire(os.path.join(rep, 'autour.json'), json.dumps([[r['b'], r['id'], f"{V.BR[r['b']]} {r['nom']}", round(r['lat'], 5), round(r['lon'], 5), V.code(r['h'])] + ([V.TZ[r['d']]] if r['d'] in V.TZ else []) for r in tous], ensure_ascii=False, separators=(',', ':')))
     return urls
