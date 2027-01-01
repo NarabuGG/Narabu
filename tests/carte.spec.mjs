@@ -220,3 +220,37 @@ test('restaurants : la fiche ouverte reste ouverte quand la carte se met à jour
   await page.evaluate(() => refresh());   // lancé toutes les 60 s
   await expect(page.locator('#pin h2').first()).toContainText('Chez Test 1');
 });
+
+test('un lien vers une enseigne ajoutée ouvre bien sa fiche', async ({ page }) => {
+  await sansBase(page);
+  const liste = JSON.parse(fs.readFileSync(new URL('../data/restos.json', import.meta.url), 'utf8'));
+  const x = liste.find(o => String(o[10]).startsWith(':'));
+  await page.addInitScript(() => localStorage.setItem('foodloc-onboard', '1'));
+  await page.goto('/carte.html#r-' + x[0] + x[10]);
+  await expect(page.locator('#pin h2').first()).toHaveText(x[3], { timeout: 20_000 });
+});
+
+test('aucun resto n\'a un identifiant que la base refuserait', () => {
+  const liste = JSON.parse(fs.readFileSync(new URL('../data/restos.json', import.meta.url), 'utf8'));
+  const mauvais = liste.map(o => o[0] + o[10]).filter(id => id.length >= 40 || !/^[A-Za-z0-9:_.-]+$/.test(id));
+  expect(mauvais).toEqual([]);
+});
+
+test('« Je mange où ? » donne une réponse ou demande la ville', async ({ page }) => {
+  const err = suivreErreurs(page);
+  await ouvrirCarte(page);
+  await page.locator('[data-mg=go]').first().click();
+  await expect(page.locator('#pin h2').first()).toHaveText(/Tu es où|Rien d'ouvert|\S+/, { timeout: 15_000 });
+  await expect(page.locator('#pin [data-mg=x]')).toBeVisible();
+  await page.locator('#pin [data-mg=x]').click();
+  await expect(page.locator('[data-mg=go]').first()).toBeVisible();
+  expect(err).toEqual([]);
+});
+
+test('les conditions d\'utilisation s\'ouvrent et sont liées depuis l\'accueil', async ({ page }) => {
+  await sansBase(page);
+  await page.goto('/');
+  await expect(page.locator('footer a[href="cgu.html"]')).toHaveCount(1);
+  await page.goto('/cgu.html');
+  await expect(page.locator('h1')).toHaveText('Conditions d\'utilisation');
+});
