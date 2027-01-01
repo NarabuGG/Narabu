@@ -12,21 +12,31 @@
 <style>
 :root{color-scheme:light dark}
 body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;background:light-dark(#fff,#16181b);color:light-dark(#1f2328,#eef0f2)}
-main{max-width:720px;margin:0 auto;padding:24px 18px 60px}
-h1{font-size:28px;line-height:1.15;margin:8px 0 4px}h2{font-size:20px;margin:34px 0 8px}h3{font-size:16px;margin:20px 0 4px}
-a{color:#d6281f}.back{display:inline-block;margin-bottom:10px;font-weight:700;text-decoration:none}
+main{overflow-wrap:anywhere;max-width:720px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:clamp(22px,7vw,28px);line-height:1.15;margin:8px 0 4px}h2{font-size:20px;margin:34px 0 8px}h3{font-size:16px;margin:20px 0 4px}
+a{color:light-dark(#b84d00,#ffc53d)}.back{display:inline-block;margin-bottom:10px;font-weight:700;text-decoration:none}
 .mut{color:light-dark(#5f6670,#a2a9b1);font-size:14px}
-table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid light-dark(#e3e5e8,#30343a);padding:8px 6px;text-align:left;vertical-align:top}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{overflow-wrap:anywhere;border-bottom:1px solid light-dark(#e3e5e8,#30343a);padding:8px 6px;text-align:left;vertical-align:top}
 mark{background:#ffe9a8;color:#3a2a00;padding:0 3px;border-radius:3px}
+/* téléphone : une fiche par donnée au lieu de 3 colonnes serrées */
+@media (max-width:560px){table,tbody,tr,td{display:block}tr:first-child{display:none}tr{border:1px solid light-dark(#e3e5e8,#30343a);border-radius:12px;padding:10px 12px;margin:0 0 10px}td{border:0;padding:3px 0}td:first-child{font-weight:600}td:nth-child(2)::before{content:"À quoi ça sert : ";font-weight:700}td:nth-child(3)::before{content:"Gardé : ";font-weight:700}}
 </style>
 <meta name="description" content="Mentions légales de Narabu et ce qui est fait de tes données (infos envoyées, compte facultatif, statistiques de visite).">
 <link rel="canonical" href="https://narabu.fr/mentions.html">
+<link rel="icon" href="icons/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#fd8b03">
+<meta property="og:title" content="Mentions légales et confidentialité · Narabu">
+<meta property="og:description" content="Qui édite Narabu et ce qui est fait de tes données.">
+<meta property="og:url" content="https://narabu.fr/mentions.html">
+<meta property="og:image" content="https://narabu.fr/img/partage.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
 <main>
 <a class="back" href="./">← Retour à Narabu</a>
 <h1>Mentions légales et confidentialité</h1>
-<p class="mut">Dernière mise à jour : 6 décembre 2026</p>
+<p class="mut">Dernière mise à jour : 1er janvier 2027 · <a href="cgu.html">Conditions d'utilisation</a></p>
 
 <h2>Qui édite ce site</h2>
 <!-- Deux possibilités, garde celle qui te correspond et supprime l'autre.

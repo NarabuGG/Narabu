@@ -125,7 +125,7 @@
    COLOUR and TYPE: blanc + gris, rouge Narabu pour les actions, vert/orange/rouge réservés à l'affluence; Figtree
    LAYOUT: barre de recherche en haut, filtres, panneau liste/fiche (gauche sur PC, bas sur mobile), légende fixe */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#16181b);--soft:light-dark(#f3f4f6,#22252a);--ink:light-dark(#1f2328,#eef0f2);
---mut:light-dark(#5f6670,#a2a9b1);--line:light-dark(#e3e5e8,#30343a);--red:light-dark(#fd8b03,#ffc53d);--on-red:light-dark(#2b1300,#1b1500);--red-t:light-dark(#b84d00,#ffc53d);--grad:linear-gradient(180deg,#ffc02e,#fd8b03);--o1:0 1px 3px #0002;--o2:0 4px 14px #0000001f;--o3:0 12px 32px #0003;--ok:#1e9e5a;--mid:#ef8a17;--bad:#d93025;--none:#8d959e}
+--mut:light-dark(#5f6670,#a2a9b1);--line:light-dark(#e3e5e8,#30343a);--red:light-dark(#fd8b03,#ffc53d);--on-red:light-dark(#2b1300,#1b1500);--red-t:light-dark(#b84d00,#ffc53d);--grad:linear-gradient(180deg,#ffc02e,#fd8b03);--o1:0 1px 3px #0002;--o2:0 4px 14px #0000001f;--o3:0 12px 32px #0003;--ok:light-dark(#157a45,#4fd18b);--mid:#ef8a17;--bad:light-dark(#c5221f,#ff8a80);--none:#8d959e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -186,10 +186,10 @@ h3{font-size:16px;margin:20px 0 8px;font-weight:800}
 .cities button{border:1px solid var(--line);border-radius:18px;height:36px;padding:0 12px;font-weight:600;font-size:14px}
 .cities button:hover{background:var(--soft)}
 .back{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--red-t);height:40px;margin:-6px 0 6px}
-.brand{font-size:13px;font-weight:800}
+.brand{font-size:13px;font-weight:800;color:light-dark(var(--b),color-mix(in srgb,var(--b) 45%,#fff))}
 .st{border-radius:12px;padding:12px 14px;color:#fff;margin:14px 0 4px}
 .st strong{display:block;font-size:24px;line-height:1.15}
-.st small{font-size:14px;opacity:.95}
+.st small{font-size:14px}
 .st .mut{color:inherit;opacity:.85}
 .wave{display:flex;align-items:flex-end;gap:3px;height:56px;margin:8px 0 2px}
 .wave div{flex:1;border-radius:3px 3px 0 0;background:var(--line);min-height:3px}
@@ -285,7 +285,9 @@ h3{font-size:16px;margin:20px 0 8px;font-weight:800}
 .pin.off{opacity:.45}
 .lp{width:11px;height:11px;background:var(--c);border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:inline-block;flex:none;margin:0 2px}
 .srcb{margin:10px 0 14px}.srcb .seg{margin:0;display:flex}.srcb .seg button{flex:1;padding:0 6px}
-.st.est{background:color-mix(in srgb,var(--c) 16%,var(--bg))!important;color:var(--ink)}.st.est strong{color:var(--c)}
+.st.est{background:color-mix(in srgb,var(--c) 16%,var(--bg))!important;color:var(--ink)}.st.est strong{color:light-dark(color-mix(in srgb,var(--c) 62%,#000),color-mix(in srgb,var(--c) 72%,#fff))}
+/* état confirmé : vert un peu plus foncé sous le texte blanc, texte foncé sur l'orange */
+.st[style*="#1e9e5a"]:not(.est){background:#178049!important}.st[style*="#8d959e"]:not(.est){background:#666e77!important}.st[style*="#ef8a17"]:not(.est),.st[style*="#e07b0a"]:not(.est){color:#2b1300}
 .srcl{font-size:13px;color:var(--mut);margin:6px 0 0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .chip{border:1px solid var(--line);border-radius:18px;min-height:36px;padding:0 12px;font-size:13px;font-weight:600;background:var(--bg)}
@@ -479,6 +481,26 @@ details.more>summary::-webkit-details-marker{display:none}
 @keyframes rsdrop{from{transform:translate(-50%,-160px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.rsb i,.qgm .qgi,.eggspin{animation:none}}
 /* « Tu as faim ? » : les 3 fast-foods où on mange le plus vite (marche + attente sur place) */
+.mgb{gap:9px;height:54px;font-size:17px;border-radius:14px;margin:12px 0 4px;display:flex;align-items:center;justify-content:center}
+.mgb .ic{width:22px;height:22px}
+.mgw{display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 0 34px}
+.mgw img{border-radius:16px;animation:mgw 1s ease-in-out infinite alternate}
+@keyframes mgw{to{transform:translateY(-8px)}}
+.mgc{margin-top:-6px}
+.mgc .st{margin:10px 0 4px;padding:10px 14px}
+.mgc .st strong{display:inline;font-size:20px;margin-right:8px}
+.mgt{margin:0;font-weight:700;color:var(--red-t)}
+.mgc h2{margin:2px 0 0;font-size:24px;line-height:1.2;text-wrap:balance}
+.mgc .st span{font-weight:600}
+.mgl{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 0 6px;font-weight:600}
+.mgl span{display:inline-flex;align-items:center;gap:5px}
+.mgl .ic{width:17px;height:17px;flex:none}
+.mgf{margin:0 0 4px;font-size:13px}
+.mgo{display:flex;align-items:center;justify-content:center;text-decoration:none;height:50px;font-size:16px;margin-top:12px}
+.mg2{display:flex;gap:8px;margin-top:10px}
+.mg2 .chip{flex:1;justify-content:center;min-height:44px}
+@media(max-width:820px){#panel:has(.mgc):not(.reduit):not(.drag):not([style*=height]){height:auto;max-height:82%}}
+@media (prefers-reduced-motion:reduce){.mgw img{animation:none}}
 .faimc{border:2px solid var(--tint-b);border-radius:16px;padding:12px 12px 6px;margin:12px 0 4px;background:linear-gradient(135deg,var(--tint),var(--bg) 70%)}
 .faimc h3{margin:0;font-size:16px}
 .faimc .fs{font-size:13px;color:var(--mut);margin:2px 0 6px;line-height:1.35}
@@ -546,6 +568,7 @@ details.more>summary::-webkit-details-marker{display:none}
 .accb{display:flex;gap:8px;flex-wrap:wrap;width:100%}
 .gbtn{display:inline-flex;gap:8px;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;color:#1f2328;border-radius:18px;min-height:40px;padding:0 14px;font-weight:700;font-size:14px}
 .inp{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
+.pwf{position:relative;width:100%}.pwf .inp{padding-right:72px}.pwv{position:absolute;right:0;top:0;height:44px;min-width:64px;border:0;background:none;color:var(--red-t);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .acc .btn{margin-top:0}.accl{width:100%;margin:0;font-size:13px;color:var(--mut)}
 .agree{font-size:13px;margin:6px 0 0;color:light-dark(#176c40,#8fe0b3);font-weight:600}.agree span{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#1e9e5a;color:#fff;font-size:11px;margin-right:4px}
 .agree.dis{color:var(--mut)}
@@ -748,7 +771,6 @@ h2,h3{text-wrap:balance}
 .geo1{display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px}.geo1>span{flex:1}.geo1 b{display:block;font-size:14px}.geo1 small{display:block;font-size:13px;line-height:1.35;margin-top:1px;opacity:.85}.geo1 .geob{width:auto;flex:none;min-height:40px;padding:0 14px;font-size:14px}.geo1 .nx{margin:0;background:none;width:28px}
 #hl{position:fixed;left:50%;top:126px;z-index:2400;transform:translate(-50%,-8px);background:#1f2328;color:#fff;font-size:13px;font-weight:700;padding:8px 14px;border-radius:18px;box-shadow:var(--o2);opacity:0;visibility:hidden;transition:opacity .2s,transform .2s;white-space:nowrap}#hl.on{opacity:1;visibility:visible;transform:translate(-50%,0)}#hl.ok{background:#17794a}
 #q::-webkit-search-cancel-button{display:none}#res .corr{padding:11px 14px;font-size:14px;color:var(--mut);border-bottom:1px solid var(--line)}#res .corr b{color:var(--ink)}
-:root[data-theme=dark] .brand{filter:brightness(1.75)}
 @media (max-width:374px){.tabs button{font-size:13px!important;padding:0 8px!important}.f{padding:0 11px}}
 .fhd{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}.fhd>span{display:flex;gap:8px;align-items:center}.fhd>button{margin:0}
 .dis{position:sticky;bottom:0;z-index:3;margin:12px -18px -12px;padding:16px 18px 12px;background:linear-gradient(transparent,var(--bg) 14px);transition:opacity .15s}.dis .btn{margin:0;box-shadow:var(--o2)}.dis.off{opacity:0;visibility:hidden;pointer-events:none}
@@ -763,7 +785,7 @@ h2,h3{text-wrap:balance}
 <body>
 <div class="top">
  <button class="mnu" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><i class="mdot" hidden></i></button>
- <a class="logo" href="./" title="Présentation de Narabu"><img class="lgi" src="icons/icon-192.png" alt="">Nara<span>bu</span></a>
+ <a class="logo" href="./" title="Présentation de Narabu"><img class="lgi" src="icons/logo-192.webp" alt="">Nara<span>bu</span></a>
  <div class="search"><input id="q" type="search" placeholder="Ville, enseigne, resto…" autocomplete="off" aria-label="Rechercher"><button id="clr" aria-label="Effacer">×</button><div id="res"></div></div>
  <button class="help" id="locBtn" aria-label="Autour de moi" title="Autour de moi" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="width:20px;height:20px;display:block;margin:auto"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
  <button class="help" id="helpBtn" aria-label="Aide">?</button>
@@ -777,7 +799,7 @@ h2,h3{text-wrap:balance}
 </div>
 <nav class="bnav" id="bnav" aria-label="Navigation"><button data-nav="carte" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Carte</button><button data-nav="fav" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Favoris</button><button data-nav="rank" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 16v5M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a4 4 0 0 1-3.6 4M7 5H4v2a4 4 0 0 0 3.6 4"/></svg>Classement</button><button data-nav="prof" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profil</button></nav>
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="box">
- <img class="mas" src="icons/icon-192.png" alt="" width="84" height="84">
+ <img class="mas" src="icons/logo-192.webp" alt="" width="84" height="84">
  <h2 id="mt" style="text-align:center">Bienvenue sur Narabu</h2>
  <p style="margin:0;text-align:center">Y a la queue ou pas ? Regarde la couleur du fast-food avant d'y aller.</p>
  <div class="lgd" aria-label="Les couleurs"><span class="g">Calme</span><span class="o">Du monde</span><span class="r">Blindé</span></div>
@@ -977,7 +999,7 @@ function vecStyle(){const lyr=(src,lo)=>basemaps.layers(src,basemaps.namedFlavor
 const EMB=CFG.carte==='embarquee',FONT=EMB?'Noto Sans Medium':'Noto Sans Bold',GLY=EMB?'fl://g/{fontstack}/{range}.pbf':'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
 /* carte : données embarquées (page claude.ai) ou OpenFreeMap (vrai site, rues partout, gratuit, sans clé) ; sinon fond image de secours */
 async function pickStyle(){try{if(EMB){if(!window.basemaps)await loadScript('https://cdn.jsdelivr.net/npm/@protomaps/basemaps@5.7.2/dist/basemaps.js');if(!TIDX){const r=await fetch('t/index.json');if(!r.ok)throw 0;TIDX=await r.json()}return vecStyle()}
-  const r=await fetch('https://tiles.openfreemap.org/styles/'+(NUIT()?'dark':'liberty'));if(!r.ok)throw 0;const s=JSON.parse((await r.text()).replaceAll('"name_en"','"name:fr"'));/* relief retiré : environ 1 Mo d'images de moins au démarrage, la carte reste lisible */const ras=new Set(Object.keys(s.sources).filter(k=>s.sources[k].type==='raster'));s.layers=s.layers.filter(l=>!ras.has(l.source));for(const k of ras)delete s.sources[k];return s}   /* noms en français */catch(e){return rasterStyle()}}
+  const r=await fetch('https://tiles.openfreemap.org/styles/'+(NUIT()?'dark':'liberty'));if(!r.ok)throw 0;const s=JSON.parse((await r.text()).replaceAll('"name_en"','"name:fr"'));/* relief retiré : environ 1 Mo d'images de moins au démarrage, la carte reste lisible */const ras=new Set(Object.keys(s.sources).filter(k=>s.sources[k].type==='raster'));s.layers=s.layers.filter(l=>!ras.has(l.source));for(const k of ras)delete s.sources[k];/* noms des pays voisins en français ou en alphabet latin seulement : une vingtaine de fichiers de polices en moins (arabe, cyrillique, grec…) */for(const l of s.layers){const t=l.layout&&l.layout['text-field'];if(t&&JSON.stringify(t).includes('name:nonlatin'))l.layout['text-field']=['coalesce',['get','name:fr'],['get','name:latin'],['get','name']]}return s}   /* noms en français */catch(e){return rasterStyle()}}
 const rasterStyle=()=>({version:8,glyphs:GLY,sources:{e:{type:'raster',tileSize:256,maxzoom:19,tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],attribution:'Fond © Esri, HERE, Garmin, OpenStreetMap'}},layers:[{id:'e',type:'raster',source:'e'}]});
 
 /* pastilles : rendues une fois en images (enseigne × niveau d'affluence) */
@@ -1297,8 +1319,8 @@ function renderHome(){if(TAB==='rs')return rsHome();view='home';navSet('carte');
  if(z>=10.5){const b=map.getBounds(),ctr=map.getCenter(),dist=r=>ctr.distanceTo(new maplibregl.LngLat(r.lon,r.lat)),conf=r=>r.st.cur&&!r.st.est?1:0;const list=R.filter(r=>visible(r)&&b.contains([r.lon,r.lat]));
   list.sort((a,b)=>(conf(b)-conf(a))||dist(a)-dist(b));
   const prs=ME&&distM(ME.lat,ME.lon,ctr.lat,ctr.lng)<2500;
-  h+=`<div class="hrow"><h2>${prs?'Autour de toi':list.length+' resto'+(list.length>1?'s':'')+' ici'}</h2></div>${actToday()}${prs?`<p class="mut" style="margin:0">${list.length} resto${list.length>1?'s':''} sur la carte</p>`:''}${rushBox()}${faimBox()}${instCard()}${pushCard()}${favHome()}${vuHome()}${geoCard()}${calmBox()}${fastBox()}${nearBox()}${ME||calmBox()?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
- else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div>${actToday()}<p class="mut" style="margin:0">Tape ta ville en haut, ou touche ${ici('cible')} Près de moi.</p>${rushBox()}${faimBox()}${instCard()}${pushCard()}${favHome()}${vuHome()}${geoCard()}${calmBox()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
+  h+=`<div class="hrow"><h2>${prs?'Autour de toi':list.length+' resto'+(list.length>1?'s':'')+' ici'}</h2></div>${actToday()}${prs?`<p class="mut" style="margin:0">${list.length} resto${list.length>1?'s':''} sur la carte</p>`:''}${mgBtn()}${rushBox()}${faimBox()}${instCard()}${pushCard()}${favHome()}${vuHome()}${geoCard()}${calmBox()}${fastBox()}${nearBox()}${ME||calmBox()?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
+ else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div>${actToday()}<p class="mut" style="margin:0">Tape ta ville en haut, ou touche ${ici('cible')} Près de moi.</p>${mgBtn()}${rushBox()}${faimBox()}${instCard()}${pushCard()}${favHome()}${vuHome()}${geoCard()}${calmBox()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
  const now=Date.now(),hot=[...new Set(reports.filter(x=>now-x.ts<WIN&&byId[x.r]).sort((a,b)=>b.ts-a.ts).map(x=>x.r))].slice(0,3);
  const ab=actBox();h+=`<h3>En direct, par les gens</h3>${ab}`+(hot.length?hot.map(id=>rowLive(byId[id])).join(''):ab.includes('act0')?'':'<p class="note">Rien ces 90 dernières minutes. Tu es dans un fast-food ? Clique dessus et dis-le.</p>');
  $('pin').innerHTML=(view==='home'?newsBan():'')+h;hint()}
@@ -1358,7 +1380,7 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
  const reasons=!r.ind&&st.cur&&SRC!=='man'?[...why(r,new Date()),...wxWhy(r)]:[],tg=c&&SRC!=='auto'?Object.entries(c.tg):[],tp=r.ind?'':tip(r,st);
  const chrono=CH&&CH.r===r.id?`<p class="note cf" style="margin-top:10px"><b>Chrono en cours : ${chMin()} min.</b><button class="chip" data-chopen>Voir le chrono</button><button class="chip" data-ch="fin">Ma commande est prête</button></p>`
   :'';   /* chrono mis en pause : on demande juste en combien de temps la commande a été servie */
- const extras=mine&&DETOK.has(mine.r+mine.ts)?detDone(mine):mine?`<div class="note"><b>Merci, ton info est ${mode==='local'?'gardée sur cet appareil (mode test local)':'en ligne pour tout le monde'}.</b> Tu pourras en redonner une dans 5 min.${otherZ(r)}${shareNow()}
+ const extras=mine&&DETOK.has(mine.r+mine.ts)?detDone(mine):mine?`<div class="note"><b>Merci, ton info est ${mode==='local'?'gardée sur cet appareil (mode test local)':'en ligne pour tout le monde'}.</b> Tu pourras en redonner une dans 10 min.${otherZ(r)}${shareNow()}
   <div style="margin-top:10px;font-weight:700">Un détail en plus ? <span class="mut" style="font-weight:400">(facultatif)</span></div>
   <div class="chips">${Object.entries(TAGS).filter(([k])=>r.bk?['le','pe','gr'].includes(k):k!=='dr'||r.dr).map(([k,v])=>`<button class="chip" data-tg="${k}" aria-pressed="${mine.tg.includes(k)}">${v}</button>`).join('')}</div>
   <div style="font-weight:700">${ici('gens')} La file : combien de personnes devant toi ?</div>
@@ -1370,7 +1392,7 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
   ${CFG.photo&&!ART&&!r.bk?`<div class="cf" style="margin:10px 0 0"><button class="chip" data-ph>Compter avec une photo</button>${mine.c?`<b>${mine.c} comptée${mine.c>1?'s':''}</b>`:''}<span class="mut" style="font-size:13px">L'IA compte dans ton téléphone : la photo n'est ni envoyée ni gardée.</span></div>`:''}<button class="btn" data-detok style="margin-top:14px;width:100%">Valider</button></div>`
   :mode==='ro'?'<p class="note">Tu es en lecture seule.</p>':mode==='local'?'<p class="note">Mode test local : ton info reste sur cet appareil.</p>':'';
  $('pin').innerHTML=`<button class="back" id="backBtn">← Retour</button>
- <div class="fhd"><span>${badge(r.b,0,'s')}<span class="brand" style="color:${BR[r.b].t}">${BR[r.b].n}</span></span>${favBtn('ff',r.id)}</div><h2>${esc(r.name)}</h2>
+ <div class="fhd"><span>${badge(r.b,0,'s')}<span class="brand" style="--b:${BR[r.b].t}">${BR[r.b].n}</span></span>${favBtn('ff',r.id)}</div><h2>${esc(r.name)}</h2>
  <div class="mut" style="margin-top:2px">${oh?`<b style="color:${oh.o?'var(--ok)':'var(--bad)'}">${oh.t}</b>`:'Horaires inconnus'}${r.dr?' · Drive':''}</div>
  <div class="st${st.est||contre(st)?' est':''}" style="--c:${col};background:${col}"><strong>${head[0]}</strong><small>${head[1]}</small>${head[2]?`<small style="display:block;margin-top:3px">${head[2]}</small>`:''}</div>${ditLine(r,st)}${st.closed?'':slowBox(st,r)}${r.dr&&!st.closed?zoneBox(r):''}
  <div class="mut" style="margin-top:8px">${esc(r.addr)}${r.addr?', ':''}${esc(r.cp)} ${esc(r.city)}${ME?` · <b style="color:var(--ink)">à ${dTxt(dOf(r))}</b>${walkTxt(dOf(r))?' ('+walkTxt(dOf(r))+')':''}`:''}</div>${ordAsk(r)}
@@ -1628,7 +1650,7 @@ function eggMap(e){const x=SHOP.x||{};if(!x.rs||x.is||x.eg2||!map)return;const p
  /* au doigt, la 2e tape ne donne pas de « click » (elle sert au zoom) : on compte les touchers, et on ignore le « click » qui suit un toucher */
  if(e.type==='touchstart'){if(e.points&&e.points.length>1)return;QGT=now}else if(now-QGT<800)return;
  if(d>45){QGC=null;return}if(QGC&&now-QGC.t<650&&QGC.z<=7.5){QGC=null;if(e.type==='touchstart')e.preventDefault();return qgShow()}QGC={t:now,z:map.getZoom()}}
-function qgShow(){if(QGM||!map)return;const el=document.createElement('div');el.className='qgm';el.innerHTML='<div class="qgi"><img src="icons/icon-192.png" alt=""><b>QG de Narabu</b></div>';el.setAttribute('role','button');el.setAttribute('aria-label','QG de Narabu');
+function qgShow(){if(QGM||!map)return;const el=document.createElement('div');el.className='qgm';el.innerHTML='<div class="qgi"><img src="icons/logo-192.webp" alt=""><b>QG de Narabu</b></div>';el.setAttribute('role','button');el.setAttribute('aria-label','QG de Narabu');
  el.addEventListener('click',ev=>{ev.stopPropagation();if(QGM){QGM.remove();QGM=null}rsGot('is')});QGM=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(QG).addTo(map);toast('🤫 Le QG de Narabu… tape dessus !')}
 /* la salade : rester appuyé 3 s sur ses points (Profil) */
 let LPT=null;
@@ -1654,9 +1676,42 @@ async function promoTry(){const el=$('promoIn');if(!el)return;const c=promoNorm(
  const p=Math.max(0,Math.min(500,+x.p||0));if(p){addPts(p);l.push(`+${p} points`)}shopSave();el.value='';
  toast(`🎁 Code validé${l.length?' : '+l.join(' et '):''} !${x.m?' '+x.m:''}`);if(NAV==='code'&&view==='code')$('pin').innerHTML=codeView();if(!calme)try{fxPlay('fx1')}catch(e){}}
 document.addEventListener('submit',e=>{if(e.target.closest('[data-promof]')){e.preventDefault();promoTry()}});
+/* ===== « Je mange où ? » (30/12/2026) : un clic, une seule réponse. Le fast-food ouvert où l'on a son plateau le plus vite.
+   Même calcul que « Tu as faim ? » (trajet + attente sur place), en cherchant de plus en plus loin : 2 km, 6 km, puis 20 km.
+   Position demandée seulement au clic. Refusée : on prend la zone affichée, ou on demande la ville. */
+let MG=null;
+const mgBtn=()=>`<button class="btn mgb" data-mg="go">${ico('fork')}<span>Je mange où ?</span></button>`;
+const mgTrajet=d=>d<=2000?{m:d/80,i:'🚶',t:'à pied',g:'walking'}:{m:4+Math.min(d,4000)/500+Math.max(0,d-4000)/900,i:'🚗',t:'en voiture',g:'driving'};
+function mgListe(o){const now=Date.now();let l=[];
+ for(const [max,a,b] of [[2000,.02,.04],[6000,.06,.1],[20000,.19,.32]]){l=[];
+  for(const r of R){if(r.bk||Math.abs(r.lat-o.lat)>a||Math.abs(r.lon-o.lon)>b||!visible(r)||FV.n[r.id])continue;const d=distM(o.lat,o.lon,r.lat,r.lon);if(d>max)continue;
+   const st=state(r,now);if(!st.cur||st.closed)continue;const ord=ordOf(r),sur=Math.max(waitOfB(st.b),ord?ord.m:0),tr=mgTrajet(d);l.push({r,d,st,sur,tr,tot:sur+tr.m})}
+  if(l.length>2)break}
+ return l.sort((x,y)=>x.tot-y.tot||x.d-y.d).slice(0,6)}
+function mgVue(){view='mange';navSet('carte');const m=n=>Math.max(1,Math.round(n)),back='<button class="back" data-mg="x">← Retour</button>';
+ if(!MG||MG.att)return`${back}<div class="mgw" role="status"><img src="icons/logo-192.webp" alt="" width="64" height="64"><b>Je cherche autour de toi…</b></div>`;
+ if(MG.ville)return`${back}<h2>Tu es où ?</h2><p class="mut" style="margin:4px 0 10px">Sans ta position, choisis ta ville. Elle n'est pas dans la liste ? Tape-la en haut, puis relance « Je mange où ? ».</p><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-mgc="${n}">${n}</button>`).join('')}</div>`;
+ const x=MG.l[MG.i];if(!x)return`${back}<h2>Rien d'ouvert ${MG.o.me?'près de toi':'par ici'}</h2><p class="mut">Aucun fast-food ouvert à moins de 20 km en ce moment${F.sel?', avec tes filtres':''}. ${F.sel?'Enlève un filtre pour voir plus large.':'Réessaie un peu plus tard.'}</p>`;
+ const {r,st,d,tr,sur}=x,c=st.c,live=st.src!=='auto'&&c&&c.n,b=faimBest(r,st),me=MG.o.me,tot=me?x.tot:sur;
+ return`${back}<div class="mgc"><p class="mgt">${MG.i?'Sinon, va là':'Va là'}</p><h2>${esc(nomR(r))}</h2>
+ <div class="st" style="background:${LV[st.cur].c}"><strong>${LV[st.cur].n}</strong><span>${me?`Environ ${m(tot)} min en tout`:`Environ ${m(sur)} min d'attente`}</span></div>
+ <p class="mgl">${me?`<span>${tr.i} ${m(tr.m)} min ${tr.t} (${dTxt(d)})</span><span>${ico('watch')} ${m(sur)} min sur place</span>`:`<span>${ico('pin')} ${esc(r.city||'')}</span>`}</p>
+ <p class="mgf">${live?`<span class="fq ${conf(st)==='élevée'?'h':'m'}">d'après ${c.n} info${c.n>1?'s':''}, ${ago(c.last)}</span>`:'<span class="fq l">estimation</span>'}${b?` <span class="fbest">${b.n==='calme'?'Calme':'Moins de monde'} vers ${hmTxt(b.ts)}</span>`:''}</p>
+ <a class="btn mgo" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}&travelmode=${me?tr.g:'walking'}" target="_blank" rel="noopener">Y aller</a>
+ <div class="mg2">${MG.l.length>1?`<button class="chip" data-mg="autre">Un autre</button>`:''}<button class="chip" data-r="${r.id}">Voir la fiche</button></div></div>`}
+function mgRendu(){$('pin').innerHTML=mgVue();$('panel').scrollTop=0;const x=MG&&MG.l&&MG.l[MG.i];if(x&&map){setSel(x.r);map.easeTo({center:[x.r.lon,x.r.lat],zoom:Math.max(14.5,Math.min(16,map.getZoom())),offset:[0,innerWidth<=820?50-$('panel').offsetHeight/2:0],duration:calme?0:700})}}
+function mgFin(o){MG={o,i:0,l:mgListe(o)};mgRendu()}
+function mangeOu(){if(TAB==='rs')setTab('ff');if(view==='home')HSC=$('panel').scrollTop;setSel(null);document.body.classList.add('det');setPanel('big');hbPush('det',()=>{if(document.body.classList.contains('det'))back()});
+ MG={att:1};const t=MG,ok=()=>MG===t&&view==='mange';mgRendu();
+ const sans=()=>{if(!ok())return;const z=map?map.getZoom():0;if(z>=11){const c=map.getCenter();return mgFin({lat:c.lat,lon:c.lng})}MG={ville:1};mgRendu()};
+ if(meFresh())return mgFin({lat:ME.lat,lon:ME.lon,me:1});
+ if(!geoUse()||GEO==='denied')return sans();
+ navigator.geolocation.getCurrentPosition(p=>{GEO='granted';setMe.vu=1;setMe(p);startWatch();if(ok())mgFin({lat:ME.lat,lon:ME.lon,me:1})},e=>{if(e.code===1)GEO='denied';sans()},{enableHighAccuracy:true,timeout:9e3,maximumAge:60e3})}
+document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const c=t.closest('[data-mgc]');if(c){const w=bestTown(c.dataset.mgc);if(w)mgFin({lat:w.lat,lon:w.lon});return}
+ const b=t.closest('[data-mg]');if(!b)return;const k=b.dataset.mg;if(k==='go')mangeOu();else if(k==='x')back();else if(k==='autre'&&MG&&MG.l){MG.i=(MG.i+1)%MG.l.length;mgRendu()}});
 /* ===== « j'ai faim » dans la recherche : la mascotte traverse l'écran et la carte va sur le fast-food le plus calme près de toi ===== */
 function faimQ(){const t=nrmT($('q').value).replace(/[^a-z]/g,'');if(t!=='jaifaim')return;$('q').value='';$('res').style.display='none';$('q').blur();faim()}
-function faim(){if(!calme){const d=document.createElement('div');d.className='faim';d.setAttribute('aria-hidden','true');d.innerHTML='<img src="icons/icon-192.png" alt=""><b>J\'arrive !</b>';document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
+function faim(){if(!calme){const d=document.createElement('div');d.className='faim';d.setAttribute('aria-hidden','true');d.innerHTML='<img src="icons/logo-192.webp" alt=""><b>J\'arrive !</b>';document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
  if(!map)return;const o=meFresh()?{lat:ME.lat,lon:ME.lon,me:1}:(c=>({lat:c.lat,lon:c.lng}))(map.getCenter()),now=Date.now();
  const near=R.filter(r=>!r.bk&&Math.abs(r.lat-o.lat)<.06&&Math.abs(r.lon-o.lon)<.09).map(r=>[r,distM(o.lat,o.lon,r.lat,r.lon)]).filter(x=>x[1]<=5000).sort((a,b)=>a[1]-b[1]).slice(0,80);
  let best=null;for(const [r,d] of near){const st=state(r,now);if(!st.cur||st.closed)continue;const sc=st.b+d/4000;if(!best||sc<best.sc)best={r,d,st,sc}}
@@ -1666,7 +1721,7 @@ function faim(){if(!calme){const d=document.createElement('div');d.className='fa
 const ATL=[-32.5,41.5];let ATLM=null;
 function atlCheck(){if(!map)return;const ok=map.getZoom()>=6.5&&map.getBounds().contains(ATL);
  if(ok&&!ATLM){const el=document.createElement('div');el.className='atl';el.setAttribute('role','button');el.setAttribute('aria-label','Le fast-food de l\'Atlantide');
-  el.innerHTML='<div class="ati"><img src="icons/icon-192.png" alt=""><i></i><i></i><i></i></div><b>Fast-food de l\'Atlantide</b>';
+  el.innerHTML='<div class="ati"><img src="icons/logo-192.webp" alt=""><i></i><i></i><i></i></div><b>Fast-food de l\'Atlantide</b>';
   el.addEventListener('click',ev=>{ev.stopPropagation();atlOpen()});ATLM=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(ATL).addTo(map)}
  else if(!ok&&ATLM){ATLM.remove();ATLM=null}}
 function atlOpen(){SHOP.x=SHOP.x||{};const neuf=!SHOP.x.atl;if(neuf){SHOP.x.atl=Date.now();shopSave();bdgCheck()}
@@ -1706,7 +1761,7 @@ function qaClose(){hbDone('qa');const d=$('qAsk');if(d)d.hidden=true;const f=QA&
 /* détails facultatifs : enregistrés dès qu'on touche un choix, « Valider » referme le bloc et affiche le résumé */
 const DETOK=new Set();
 const detDone=m=>{const a=[],bk=sel&&sel.bk;if(m.q&&qLab({bk},m.q))a.push(`File : ${qLab({bk},m.q)}${qNone({bk},m.q)?'':' personnes'}`);if(m.d)a.push(bk?`Attente : ${DCB[m.d-1]}`:`Commande : ${['moins de 3 min','3 à 6 min','6 à 10 min','10 à 15 min','plus de 15 min'][m.d-1]}`);if(m.p&&PB[m.p])a.push(`Dans le resto : ${PB[m.p][0]}`);if(m.c)a.push(`${m.c} comptée${m.c>1?'s':''} sur photo`);for(const k of m.tg||[])if(TAGS[k])a.push(TAGS[k]);
- return `<div class="note"><b>Merci, ton info est ${mode==='local'?'gardée sur cet appareil (mode test local)':'en ligne pour tout le monde'}.</b> Tu pourras en redonner une dans 5 min.${otherZ(sel)}${shareNow()}<div style="margin-top:8px">${a.length?`<b>Tes détails :</b> ${a.map(esc).join(' · ')}`:'Pas de détail ajouté.'}</div><button class="chip" data-detedit style="margin-top:10px">Modifier</button></div>`};
+ return `<div class="note"><b>Merci, ton info est ${mode==='local'?'gardée sur cet appareil (mode test local)':'en ligne pour tout le monde'}.</b> Tu pourras en redonner une dans 10 min.${otherZ(sel)}${shareNow()}<div style="margin-top:8px">${a.length?`<b>Tes détails :</b> ${a.map(esc).join(' · ')}`:'Pas de détail ajouté.'}</div><button class="chip" data-detedit style="margin-top:10px">Modifier</button></div>`};
 async function detail(fn,r=sel,z,mm){const m=mm||(r&&(z?mineOf(r,z):mineOf(r)));if(!m||busy)return;busy=true;const patch=fn(m),old={tg:m.tg,p:m.p,q:m.q,c:m.c,d:m.d||0},p0=ptsOf(m);Object.assign(m,patch);addPts(noPts(m)?0:ptsOf(m)-p0);
  try{if(mode==='db'&&m._id)await db.collection('reports').doc(m._id).update(patch);else saveLocal()}
  catch(e){addPts(noPts(m)?0:p0-ptsOf(m));Object.assign(m,old);toast('Détail non enregistré, réessaie.')}
@@ -1749,7 +1804,7 @@ function saveLocal(){store.set('foodloc-r',JSON.stringify(reports.filter(r=>Date
 
 function refresh(){reindex();const now=Date.now();let ch=false;
  for(const r of R){const s=state(r,now),k=s.cur*4+(s.est?2:0)+(s.closed?1:0);r.st=s;r.cur=s.cur;if(k!==r.k){r.k=k;ch=true}}
- if(ch&&map)setSrc();persosLater();view==='detail'?renderDetail():view==='rsdetail'?0:NAV==='carte'?renderHome():0}
+ if(ch&&map)setSrc();persosLater();view==='detail'?renderDetail():view==='rsdetail'||view==='mange'?0:NAV==='carte'?renderHome():0}
 setInterval(refresh,60e3);
 /* persos sur les restos : une petite file des persos des gens qui ont donné une info depuis moins d'1 h 30 (pas de pseudo, pas de position).
    Chaque info porte le perso choisi (champ sk). Les infos plus anciennes, sans perso, montrent la Pastille. */
@@ -1835,9 +1890,11 @@ $('panel').addEventListener('click',e=>{const t=e.target;
 function profView(){
  let h=pgHead('Profil')+accBox()+ptsBox()+`<div class="pmenu"><button class="chip" data-dg="perso">Personnaliser</button><button class="chip" data-dg="shop">Boutique</button><button class="chip" data-dg="set">Paramètres</button></div>`+weekBox()+histBox();
  if(!ART)h+=`<h3>Fais découvrir Narabu</h3><div class="shr"><button class="chip" data-shareapp>Partager le lien</button><button class="chip" data-qrapp>QR code de l'appli</button></div>`;
- return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
+ return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a> · <a class="lnk" href="cgu.html">Conditions d'utilisation</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2027-01-01',t:'Plus rapide et plus lisible',p:'La carte charge moins de données, les couleurs se lisent mieux, et les liens vers Subway, NBK et les autres enseignes ajoutées ouvrent enfin directement la bonne fiche. Tu peux aussi voir ton mot de passe quand tu l\'écris, et lire les conditions d\'utilisation.'},
+ {d:'2026-12-30',t:'« Je mange où ? »',p:'Un gros bouton sur la carte : un clic, et Narabu te donne une seule réponse, le fast-food ouvert où tu seras servi le plus vite. Pas convaincu ? Touche « Un autre ».'},
  {d:'2026-12-29.2',t:'Restaurants : des infos plus fiables',p:'Dans l\'onglet Restaurants, si quelqu\'un dit « complet » mais que plus de personnes disent qu\'il y a de la place, Narabu suit la majorité. Ces infos ne rapportent plus de points : on les donne juste pour s\'entraider. Et la fiche d\'un restaurant ne se referme plus toute seule.'},
  {d:'2026-12-29',t:'Une carte plus agréable',p:'Des textes plus lisibles, des icônes plus nettes, des fiches plus claires et moins de place prise par les messages. Et si tu perds le réseau, Narabu te le dit.'},
  {d:'2026-12-29',t:'Une recherche qui pardonne',p:'Tu tapes « renes », « macdonald » ou « st malo » ? Narabu comprend et te montre Rennes, McDonald\'s ou Saint-Malo. Tu retrouves aussi tes 3 derniers restos vus sur la carte, et un bouton en bas de chaque fiche pour dire tout de suite s\'il y a du monde.'},
@@ -1916,7 +1973,7 @@ const drIc=(k,c)=>`<span class="ic" style="--c:${c}"><svg viewBox="0 0 24 24" ar
 const newsN=()=>{const vu=store.get('narabu-news-vu')||'';return NEWS.filter(n=>n.d>vu).length};
 function drRender(){const el=$('dr');if(!el)return;const i=NIVEAUX.findLastIndex(n=>PTS.t>=n[0]),nn=newsN();
  const it=(k,c,t,sub,x)=>`<button class="dri" data-dg="${k}">${drIc(k,c)}<span>${t}${sub?`<small>${sub}</small>`:''}</span>${x||''}</button>`;
- el.querySelector('.drp').innerHTML=`<div class="drh"><img src="icons/icon-192.png" alt=""><b>Nara<span>bu</span></b><button class="drx" data-drx aria-label="Fermer le menu">×</button></div>
+ el.querySelector('.drp').innerHTML=`<div class="drh"><img src="icons/logo-192.webp" alt=""><b>Nara<span>bu</span></b><button class="drx" data-drx aria-label="Fermer le menu">×</button></div>
   <button class="drme" data-dg="prof"><span class="mnd big" data-sk="${SHOP.eq.dot}"></span><span><b>${tagNom(myH)}</b><small>${NIVEAUX[i][1]} · ${PTS.t} point${PTS.t>1?'s':''}</small></span><span class="chev">›</span></button>
   ${it('prof','#ef8a17','Mon profil','Points, défis, classement')}
   ${it('perso','#8e44d8','Personnaliser','Tes persos, cadres et couleurs')}
@@ -1929,7 +1986,7 @@ function drRender(){const el=$('dr');if(!el)return;const i=NIVEAUX.findLastIndex
   ${it('sig','#d93025','Signaler un problème','')}
   ${it('avis','#e8457a','Donner mon avis','Une idée, un bug, ce que tu en penses')}
   ${isMoi()?it('boite','#0f766e','Messages reçus','Avis et problèmes signalés'):''}
-  <div class="drft"><div class="drsw"><span>Mode nuit</span><button class="sw" role="switch" aria-checked="${NUIT()}" aria-label="Mode nuit" data-drth></button></div><a href="mentions.html">Mentions et sources</a></div>`}
+  <div class="drft"><div class="drsw"><span>Mode nuit</span><button class="sw" role="switch" aria-checked="${NUIT()}" aria-label="Mode nuit" data-drth></button></div><a href="mentions.html">Mentions et sources</a> · <a class="lnk" href="cgu.html">Conditions d'utilisation</a></div>`}
 let DRT=0;
 function drOpen(){let el=$('dr');if(!el){el=document.createElement('div');el.id='dr';el.hidden=true;el.innerHTML='<nav class="drp" role="dialog" aria-modal="true" aria-label="Menu"></nav>';document.body.appendChild(el);el.addEventListener('click',drClick);
   {const p=el.querySelector('.drp');let x0=null,y0=0;p.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});p.addEventListener('touchend',e=>{if(x0==null)return;const c=e.changedTouches[0],dx=c.clientX-x0,dy=c.clientY-y0;x0=null;if(dx<-70&&Math.abs(dx)>Math.abs(dy)*1.5)drClose(true)},{passive:true})}}
@@ -1948,7 +2005,7 @@ function setView(){return pgHead('Paramètres')
  +`<h3>Couleurs de la carte</h3>${srcBox()}`
  +(navigator.geolocation&&POS0&&!ART?`<h3>Ma position</h3><p class="mut" style="font-size:13px;margin:0 0 8px">${NOGEO()?'Coupée : Narabu ne l\'utilise pas.':'Utilisée seulement si tu l\'autorises. Elle reste sur ton téléphone.'}</p><button class="chip" data-nogeo>${NOGEO()?'Réautoriser ma position':'Ne plus utiliser ma position'}</button>`:'')
  +pushBox()+instBox()
- +`<p style="margin:18px 0 0"><a class="lnk" href="mentions.html">Mentions et sources</a></p>`+conn()}
+ +`<p style="margin:18px 0 0"><a class="lnk" href="mentions.html">Mentions et sources</a> · <a class="lnk" href="cgu.html">Conditions d'utilisation</a></p>`+conn()}
 /* Aide et commentaires : assistant aux réponses toutes prêtes (gratuit, sans serveur) */
 const FAQ=[
  ['notification notifications rappel alerte midi prevenir gardien','Comment avoir les notifications ?','Menu ☰ puis Paramètres, partie Notifications : le rappel du midi (vers 11 h 45, du lundi au vendredi) et les alertes Gardien. Sur iPhone, il faut d\'abord installer Narabu sur l\'écran d\'accueil. Tu coupes au même endroit quand tu veux.'],
@@ -2043,7 +2100,7 @@ var FOPEN=false;
 const fMore=n=>`<button class="f" data-f="more" aria-pressed="${FOPEN}">${FOPEN?'Fermer':'Filtres'+(n?' · '+n:'')}</button>`;
 /* bulle d'aide sur la carte : seulement les 3 premières visites */
 var HINTN=(+store.get('narabu-hint-n')||0)+1;store.set('narabu-hint-n',String(HINTN));
-function route(){if(Date.now()-HBnr<500)return;{const am=location.hash.match(/^#ami-([A-Za-z0-9]{10,64})$/);if(am){setHash('');return amiAdd(am[1])}}const m=location.hash.match(/^#r-([\w-]+)$/);if(!m)return;const [id,tile]=m[1].split('--');if(byId[id]){if(!sel||sel.id!==id)openR(byId[id],true);return}
+function route(){if(Date.now()-HBnr<500)return;{const am=location.hash.match(/^#ami-([A-Za-z0-9]{10,64})$/);if(am){setHash('');return amiAdd(am[1])}}if(location.hash==='#mange'){setHash('');geoState.then(()=>{if(ME||GEO==='granted'||geoOnce())mangeOu()});return}const m=location.hash.replace(/%3A/gi,':').match(/^#r-([\w:-]+)$/);if(!m)return;const [id,tile]=m[1].split('--');if(byId[id]){if(!sel||sel.id!==id)openR(byId[id],true);return}
  if(/^z[nwr]\d{1,12}$/.test(id)&&/^b?s?-?\d{1,4}_-?\d{1,4}$/.test(tile||''))ffGet(tile).then(n=>{if(n)zAfter();if(byId[id]&&(!sel||sel.id!==id))openR(byId[id],true)})}
 addEventListener('hashchange',route);
 /* ===== points, niveaux, classement du mois ===== */
@@ -2355,7 +2412,7 @@ let rsCallOpen=false;
 function rsDetail(){const r=rsSel;if(!r)return;view='rsdetail';navSet('carte');const st=r.st=rsState(r),o=rsFrom(),d=ME?distM(ME.lat,ME.lon,r.lat,r.lon):null,sv=svcOf(r),c=RLV[st.lv].c;
  const big=st.closed?['Fermé',st.oh?st.oh.t:'']:st.off?['Hors des heures de repas','Horaires pas indiqués pour ce resto']:st.full?['Complet',st.live.via==='appel'?`Complet ce ${st.live.sv||rsService(new Date())}, d'après quelqu'un qui a appelé`:'D\'après quelqu\'un sur place']:st.req?['Sur réservation','Il faut réserver pour manger ici']:st.live?(st.live.s==='direct'?['Table tout de suite','Pas d\'attente']:[`Attente : ${st.wait} min`,'Il y a une table au bout']):[RLV[st.lv].n,RLV[st.lv].s];
  const tel=r.tel?r.tel.split(';')[0].trim():'',web=r.web;
- let h=`<button class="back" id="backBtn">← Retour</button><div class="fhd"><span class="brand" style="color:${FG.rs}">${esc(r.lab||RT[r.ty])}${r.opt&4?' · resto connu':''}${r.opt&1?' · terrasse':''}</span>${favBtn('rs',r.id)}</div><h2>${esc(r.name)}</h2>
+ let h=`<button class="back" id="backBtn">← Retour</button><div class="fhd"><span class="brand" style="--b:${FG.rs}">${esc(r.lab||RT[r.ty])}${r.opt&4?' · resto connu':''}${r.opt&1?' · terrasse':''}</span>${favBtn('rs',r.id)}</div><h2>${esc(r.name)}</h2>
  ${st.oh?`<p style="margin:4px 0 0;font-weight:700;color:${st.oh.o?'var(--ok)':'var(--mut)'}">${esc(st.oh.t)}</p>`:'<p class="mut" style="margin:4px 0 0">Horaires pas indiqués</p>'}
  <div class="st${st.est||st.closed||st.off?' est':''}" style="--c:${c};background:${c}"><small style="font-weight:700">Sans réserver</small><strong>${big[0]}</strong><small>${esc(big[1]||'')}</small></div>
  <p class="mut" style="margin:8px 0 0">${esc([r.addr,[r.cp,r.city].filter(Boolean).join(' ')].filter(Boolean).join(' - '))}${d!=null?` · à ${dTxt(d)}${walkTxt(d)?' ('+walkTxt(d)+')':''}`:''}</p>
@@ -2764,6 +2821,8 @@ const ACCERR={'auth/invalid-email':'Adresse e-mail pas valide.','auth/missing-pa
  'auth/user-not-found':'Pas de compte avec cet e-mail.','auth/too-many-requests':'Trop d\'essais. Réessaie dans quelques minutes.','auth/popup-closed-by-user':'Connexion annulée.','auth/cancelled-popup-request':'Connexion annulée.',
  'auth/network-request-failed':'Pas de connexion internet.','auth/operation-not-allowed':'Ce type de compte n\'est pas encore activé. Réessaie plus tard.','auth/unauthorized-domain':'Connexion pas encore autorisée sur ce site. Réessaie plus tard.',
  'auth/provider-already-linked':'Ce compte est déjà relié.','auth/credential-already-in-use':'Ce compte existe déjà sur un autre appareil.'};
+const CGUL='<p class="accl">En créant un compte, tu acceptes les <a class="lnk" href="cgu.html">conditions d\'utilisation</a>.</p>';
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pwv]');if(!b)return;const i=$('accP'),v=i.type==='password';i.type=v?'text':'password';b.textContent=v?'Cacher':'Voir';b.setAttribute('aria-pressed',v);b.setAttribute('aria-label',v?'Cacher le mot de passe':'Afficher le mot de passe')});
 const accErr=e=>ACCERR[e&&e.code]||'Connexion impossible pour l\'instant.';
 function accBox(){if(ART)return'';const G='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9z"/></svg>';
  if(!AU)return`<div class="acc"><div class="acct"><b>Compte</b><small>${mode==='wait'?'Connexion…':'Indisponible pour l\'instant : pas de connexion au serveur.'}</small></div></div>`;
@@ -2771,11 +2830,11 @@ function accBox(){if(ART)return'';const G='<svg viewBox="0 0 24 24" width="18" h
  if(u){const g=u.providerData.some(p=>p.providerId==='google.com');return`<div class="acc on"><span class="acci">✓</span><div class="acct"><b>Compte connecté</b><small>${esc(u.email||'')}${g?' · Google':''}</small>${g||u.emailVerified?'':'<small><b>Adresse pas encore confirmée.</b> <button class="lnk" data-cpt="verif">Renvoyer le mail</button></small>'}<small>Points, badges, défis et favoris gardés sur tous tes appareils.</small></div><button class="lnk" data-cpt="out">Se déconnecter</button></div>`}
  if(ACCF){const nw=ACCF==='new';return`<div class="acc"><div class="acct"><b>${nw?'Créer mon compte':'Me connecter'}</b></div>
   <input id="accE" class="inp" type="email" autocomplete="email" inputmode="email" placeholder="ton@email.fr" aria-label="E-mail">
-  <input id="accP" class="inp" type="password" autocomplete="${nw?'new-password':'current-password'}" placeholder="${nw?'Mot de passe (8 caractères minimum)':'Mot de passe'}" aria-label="Mot de passe">
+  <div class="pwf"><input id="accP" class="inp" type="password" autocomplete="${nw?'new-password':'current-password'}" placeholder="${nw?'Mot de passe (8 caractères minimum)':'Mot de passe'}" aria-label="Mot de passe"><button class="pwv" type="button" data-pwv aria-pressed="false" aria-label="Afficher le mot de passe">Voir</button></div>
   <button class="btn" data-cpt="${nw?'create':'login'}">${nw?'Créer mon compte':'Me connecter'}</button>
-  <p class="accl">${nw?'Déjà un compte ? <button class="lnk" data-cpt="old">Me connecter</button>':'<button class="lnk" data-cpt="reset">Mot de passe oublié ?</button> · <button class="lnk" data-cpt="new">Créer un compte</button>'} · <button class="lnk" data-cpt="cancel">Annuler</button></p></div>`}
+  <p class="accl">${nw?'Déjà un compte ? <button class="lnk" data-cpt="old">Me connecter</button>':'<button class="lnk" data-cpt="reset">Mot de passe oublié ?</button> · <button class="lnk" data-cpt="new">Créer un compte</button>'} · <button class="lnk" data-cpt="cancel">Annuler</button></p>${nw?CGUL:''}</div>`}
  return`<div class="acc"><div class="acct"><b>Garde tes points partout</b><small>Compte gratuit : tes points, badges, défis et favoris sur tous tes appareils. Rien ne se perd.</small></div>
-  <div class="accb"><button class="gbtn" data-cpt="g">${G}Continuer avec Google</button><button class="chip" data-cpt="new">Avec mon e-mail</button></div></div>`}
+  <div class="accb"><button class="gbtn" data-cpt="g">${G}Continuer avec Google</button><button class="chip" data-cpt="new">Avec mon e-mail</button></div>${CGUL}</div>`}
 function accRe(){if(NAV==='prof'&&view==='prof')$('pin').innerHTML=profView()}
 async function accAfter(msg){const u=AU&&AU.currentUser;if(!u)return;uid=u.uid;ACCF=null;await hashUid();await cloudPull();profSync();if(msg)toast(msg);accRe()}
 async function accGoogle(){const p=new firebase.auth.GoogleAuthProvider(),u=AU.currentUser;p.setCustomParameters({prompt:'select_account'});
@@ -2842,7 +2901,7 @@ async function qrMake(url,titre,sous){await qrLib();const q=qrcode(0,'H');q.addD
  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#ffcc00');g.addColorStop(.55,'#ff8a00');g.addColorStop(1,'#ff5a1f');x.fillStyle=g;x.fillRect(0,0,W,H);
  x.fillStyle='#fff';const R=36,bx=30,by=130,bw=W-60,bh=qs+80;x.beginPath();x.roundRect?x.roundRect(bx,by,bw,bh,R):x.rect(bx,by,bw,bh);x.fill();
  x.fillStyle='#1f2328';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(x0+k*cell,top+r*cell,cell,cell);
- const ic=await imgP('icons/icon-192.png');if(ic){const s=Math.round(qs*.22),ix=(W-s)/2,iy=top+(qs-s)/2;x.fillStyle='#fff';x.beginPath();x.roundRect?x.roundRect(ix-8,iy-8,s+16,s+16,18):x.rect(ix-8,iy-8,s+16,s+16);x.fill();x.save();x.beginPath();x.roundRect?x.roundRect(ix,iy,s,s,14):x.rect(ix,iy,s,s);x.clip();x.drawImage(ic,ix,iy,s,s);x.restore()}
+ const ic=await imgP('icons/logo-192.webp');if(ic){const s=Math.round(qs*.22),ix=(W-s)/2,iy=top+(qs-s)/2;x.fillStyle='#fff';x.beginPath();x.roundRect?x.roundRect(ix-8,iy-8,s+16,s+16,18):x.rect(ix-8,iy-8,s+16,s+16);x.fill();x.save();x.beginPath();x.roundRect?x.roundRect(ix,iy,s,s,14):x.rect(ix,iy,s,s);x.clip();x.drawImage(ic,ix,iy,s,s);x.restore()}
  x.textAlign='center';x.fillStyle='#fff';x.font='800 46px Figtree,system-ui,sans-serif';x.fillText('Y a la queue ?',W/2,70);x.font='600 26px Figtree,system-ui,sans-serif';
  const t=titre.length>34?titre.slice(0,33)+'…':titre;x.fillText(t,W/2,108);
  x.fillStyle='#1f2328';x.font='700 28px Figtree,system-ui,sans-serif';x.fillText(sous,W/2,by+bh+56);x.font='600 22px Figtree,system-ui,sans-serif';x.fillStyle='#fff';x.fillText(SITE.replace(/^https?:\/\//,'').replace(/\/$/,''),W/2,H-24);

@@ -16,11 +16,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="icons/logo-512.webp" as="image" type="image/webp" fetchpriority="high">
 <link href="polices.css" rel="stylesheet">
 <style>
 :root{--red:#c6060a;--red2:#8f0004;--yel:#ffc53d;--ink:#1d1d1f;--mut:#5f6368;--bg:#fff;--line:#ececec;--card:#fff;
- --ok:#1e9e5a;--mid:#ef8a17;--hot:#d93025;--cream:#fff6dc;--mint:#e6f5ec;--night:#121417;--hl:#c6060a}
-@media (prefers-color-scheme:dark){:root{--ink:#f2f2f2;--mut:#a9adb3;--bg:#141517;--line:#2a2d31;--card:#1c1e21;--cream:#221f17;--mint:#16241c;--hl:#ff5a4f}}
+ --ok:#1e9e5a;--mid:#ef8a17;--hot:#d93025;--cream:#fff6dc;--mint:#e6f5ec;--night:#121417;--hl:#c6060a;--ct:#b35a00;--ct2:#157a45;--ct3:#8a5f00}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f2;--mut:#a9adb3;--bg:#141517;--line:#2a2d31;--card:#1c1e21;--cream:#221f17;--mint:#16241c;--hl:#ff5a4f;--ct:#ef8a17;--ct2:#4fd18b;--ct3:#ffc53d}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;font-family:Figtree,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -90,7 +91,7 @@ h2 em{font-style:normal;color:var(--hl)}
 .chif{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:-8px auto 0;position:relative}
 .chif div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 14px;text-align:center}
 .chif b{display:block;font-size:30px;font-weight:900;letter-spacing:-.5px;line-height:1.1}
-.chif div:nth-child(1) b{color:var(--hl)}.chif div:nth-child(2) b{color:var(--mid)}.chif div:nth-child(3) b{color:var(--ok)}.chif div:nth-child(4) b{color:#c98a00}
+.chif div:nth-child(1) b{color:var(--hl)}.chif div:nth-child(2) b{color:var(--ct)}.chif div:nth-child(3) b{color:var(--ct2)}.chif div:nth-child(4) b{color:var(--ct3)}
 .chif small{color:var(--mut);font-size:14px}
 @media (max-width:720px){.chif{grid-template-columns:1fr 1fr}}
 .ens{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px auto 0;max-width:860px}
@@ -306,7 +307,7 @@ footer a{color:var(--mut)}
 </svg>
 
 <header class="top" id="top"><div class="in">
- <img src="icons/icon-192.png" alt="">
+ <img src="icons/logo-192.webp" alt="">
  <b>Nara<span>bu</span></b>
  <span class="sp"></span>
  <a class="lk" href="#comment">Comment ça marche</a>
@@ -317,7 +318,7 @@ footer a{color:var(--mut)}
 
 <div class="hero">
  <div class="in">
-  <img class="logo-h" src="icons/icon-512.png" alt="Le logo Narabu : un burger avec une épingle de carte" width="512" height="512">
+  <img class="logo-h" fetchpriority="high" src="icons/logo-512.webp" alt="Le logo Narabu : un burger avec une épingle de carte" width="512" height="512">
   <h1>Y a la queue<br>ou pas ?</h1>
   <p class="lead">Regarde s'il y a du monde au McDo, au Burger King, au KFC ou à O'Tacos <b>avant</b> d'y aller.</p>
   <div class="cta">
@@ -408,7 +409,7 @@ footer a{color:var(--mut)}
  <h2 class="rv">L'appli <em>en vrai</em></h2>
  <p class="sous rv">Voilà à quoi ressemble Narabu sur ton téléphone.</p>
  <p class="swipe" style="color:#b8bcc2">Fais glisser pour voir les autres →</p>
- <div class="tels">
+ <div class="tels" tabindex="0" role="region" aria-label="Captures d'écran de Narabu">
   <div class="tel rv"><div class="fr"><img src="img/ecran_carte.webp" alt="La carte de Rennes avec les épingles des restos" loading="lazy"></div>
    <h3>La carte</h3><p>Chaque épingle, un resto. Les ronds avec un chiffre, c'est un groupe : clique pour zoomer.</p></div>
   <div class="tel rv"><div class="fr"><img src="img/ecran_fiche.webp" alt="La fiche d'un McDo : du monde, 5 à 15 min d'attente" loading="lazy"></div>
@@ -423,7 +424,7 @@ footer a{color:var(--mut)}
  <h2 class="rv">Les <em>affiches</em></h2>
  <p class="sous rv">Garde-les, partage-les, fais tourner.</p>
  <p class="swipe">Fais glisser pour voir les autres →</p>
- <div class="aff">
+ <div class="aff" tabindex="0" role="region" aria-label="Affiches de Narabu">
   <figure class="af img rv"><img src="img/epingle_chrono.webp" alt="Un burger dans une épingle de carte, avec un chronomètre : la queue au fast-food sur une carte" loading="lazy"><figcaption>Regarde avant d'y aller.<small>Narabu, la carte de la queue.</small></figcaption></figure>
 
   <figure class="af typo t1 rv">
@@ -464,7 +465,7 @@ footer a{color:var(--mut)}
  <div class="inst">
   <div class="ecran rv" aria-hidden="true">
    <div><i></i>Photos</div><div><i></i>Musique</div><div><i></i>Météo</div>
-   <div><i></i>Messages</div><div><img src="icons/icon-192.png" alt="">Narabu</div><div><i></i>Plans</div>
+   <div><i></i>Messages</div><div><img src="icons/logo-192.webp" alt="">Narabu</div><div><i></i>Plans</div>
   </div>
   <div class="box rv"><h3>Android (Chrome)</h3><ol><li>Touche le menu <b>⋮</b> en haut à droite</li><li>Choisis <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b></li><li>C'est fait</li></ol></div>
   <div class="box rv"><h3>iPhone (Safari)</h3><ol><li>Touche le bouton <b>Partager</b> en bas</li><li>Choisis <b>Sur l'écran d'accueil</b></li><li>Touche <b>Ajouter</b></li></ol></div>
@@ -484,12 +485,12 @@ footer a{color:var(--mut)}
   <p>4 425 restos sur la carte. Trouve le plus calme près de toi.</p>
   <a class="btn r" href="carte.html">Ouvrir la carte</a>
  </div>
- <div class="badge rv"><img src="icons/icon-512.png" alt="" loading="lazy"></div>
+ <div class="badge rv"><img src="icons/logo-512.webp" alt="" width="512" height="512" loading="lazy"></div>
 </div></div>
 
 <footer><div class="in">
  <span>Narabu n'est lié à aucune des enseignes affichées. Leurs noms servent seulement à situer les restos.</span>
- <span><a href="villes/">Fast-foods par ville</a> · <a href="mentions.html">Mentions légales et vie privée</a> · Carte © OpenStreetMap</span>
+ <span><a href="villes/">Fast-foods par ville</a> · <a href="mentions.html">Mentions légales et vie privée</a> · <a href="cgu.html">Conditions d'utilisation</a> · Carte © OpenStreetMap</span>
 </div></footer>
 
 <script src="config.js"></script>
