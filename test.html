@@ -779,6 +779,7 @@ h2,h3{text-wrap:balance}
 .maplibregl-ctrl-attrib.maplibregl-compact-show{font-size:10.5px;line-height:1.5;padding:1px 26px 1px 8px;min-height:20px}
 .maplibregl-ctrl-attrib-inner{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
+<link rel="stylesheet" href="fluide.css">
 </head>
 <body>
 <div class="top">
@@ -793,7 +794,7 @@ h2,h3{text-wrap:balance}
 <div class="wrap">
  <div class="mapbox"><div id="map"></div><div id="hint"></div><div id="near"></div><button class="legb" id="legBtn" aria-expanded="false" aria-label="Voir la légende des couleurs"><i style="background:#1e9e5a"></i><i style="background:#ef8a17"></i><i style="background:#d93025"></i>Couleurs</button>
   <div class="legend"><span><i class="lp" style="--c:#1e9e5a"></i>Calme</span><span><i class="lp" style="--c:#e07b0a"></i>Du monde</span><span><i class="lp" style="--c:#d93025"></i>Blindé</span><span><i class="lp" style="--c:#9aa1a9"></i>Fermé ou pas d'info</span><span class="mut">Pâle = estimé</span></div></div>
- <section id="panel" aria-live="polite"><button id="handle" aria-label="Agrandir ou réduire le panneau"></button><div class="pin-in" id="pin"></div></section>
+ <button id="moi" aria-label="Près de moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l7 2.8 2.8 7z"/></svg></button><section id="panel" aria-live="polite"><button id="handle" aria-label="Agrandir ou réduire le panneau"></button><div class="pin-in" id="pin"><div class="sq" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i><p><i class="r"></i><span><i></i><i></i></span></p><p><i class="r"></i><span><i></i><i></i></span></p><p><i class="r"></i><span><i></i><i></i></span></p></div></div></section>
 </div>
 <nav class="bnav" id="bnav" aria-label="Navigation"><button data-nav="carte" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Carte</button><button data-nav="fav" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Favoris</button><button data-nav="rank" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 16v5M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a4 4 0 0 1-3.6 4M7 5H4v2a4 4 0 0 0 3.6 4"/></svg>Classement</button><button data-nav="prof" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profil</button></nav>
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="box">
@@ -1082,7 +1083,7 @@ function hint(){const h=$('hint');if(!map||$('near').style.display==='block'){h.
 /* filtres */
 function selName(){const k=F.sel;if(!k)return'';const c=Object.keys(CATS).find(c=>brOf(c).join()===k.join());return c?CATS[c].n:k.length===1?BR[k[0]].n:k.map(x=>BR[x].n).join(', ')}
 function filters(){if(TAB==='rs'){$('filters').innerHTML=rsFilters();return}const same=c=>F.sel&&brOf(c).join()===F.sel.join(),custom=F.sel&&!Object.keys(CATS).some(same);
- const n=(F.sel?1:0)+(F.open?1:0)+(F.noz&&FFI?1:0),act=(F.sel?`<button class="f" data-f="all" aria-pressed="true" aria-label="Retirer le filtre ${esc(selName())}">${F.sel.length===1?badge(F.sel[0],0):''}${esc(selName())}<span class="x">×</span></button>`:'')+(F.open?`<button class="f" data-f="open" aria-pressed="true" aria-label="Retirer le filtre Ouvert">Ouvert<span class="x">×</span></button>`:'')+(F.noz&&FFI?`<button class="f" data-f="noz" aria-pressed="true" aria-label="Remettre les indépendants">Sans les indépendants<span class="x">×</span></button>`:'');
+ const n=(F.sel?1:0)+(F.open?1:0)+(F.noz&&FFI?1:0),act=(F.sel?`<button class="f" data-f="all" aria-pressed="true" aria-label="Retirer le filtre ${esc(selName())}">${F.sel.length===1?badge(F.sel[0],0):''}${esc(selName())}<span class="x">×</span></button>`:'')+`<button class="f" data-f="open" aria-pressed="${!!F.open}" aria-label="${F.open?'Retirer le filtre Ouvert':'Seulement les restos ouverts'}">Ouvert${F.open?'<span class="x">×</span>':''}</button>`+(F.noz&&FFI?`<button class="f" data-f="noz" aria-pressed="true" aria-label="Remettre les indépendants">Sans les indépendants<span class="x">×</span></button>`:'');
  $('filters').innerHTML=rsTabs()+(POS0&&!ART&&navigator.geolocation?`<button class="f me-f" data-f="me" aria-pressed="${!!ME&&!NOGEO()}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="fl">Près de moi</span></button>`:'')+fMore(n)
   +(FOPEN?`<button class="f" data-f="all" aria-pressed="${!F.sel}">Tout</button>`
   +Object.entries(CATS).filter(([c])=>R.some(r=>BR[r.b].cat===c)).map(([c,v])=>`<button class="f" data-f="c-${c}" aria-pressed="${!!same(c)}">${v.n}</button>`).join('')
@@ -1224,8 +1225,8 @@ function pick(x){$('res').style.display='none';$('q').value='';$('clr').style.di
  let pts=tw?R.filter(r=>vkey(r.city)===tw.key&&r.d===tw.d):R.filter(r=>r.d===x.v);
  if(x.town){const f=pts.filter(visible);if(f.length)pts=f}
  if(pts.length===1)map.flyTo({center:[pts[0].lon,pts[0].lat],zoom:15});else{const bb=new maplibregl.LngLatBounds();for(const r of pts)bb.extend([r.lon,r.lat]);map.fitBounds(bb,{padding:pad(),maxZoom:14.5})}back()}
-const PMF=()=>innerWidth<=600?.31:.4;
-const pad=()=>innerWidth<=820?{top:60,bottom:innerHeight*(PMF()+.02),left:30,right:30}:60;
+const PMF=()=>innerWidth<=600?.31:.36;
+const pad=()=>innerWidth<=820?{top:150,bottom:innerHeight*(PMF()+.02),left:30,right:30}:60;
 $('q').addEventListener('input',()=>{search();eggQ();faimQ()});$('q').addEventListener('focus',()=>search());
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&hits[0]&&$('q').value.trim())pick(hits[0]);if(e.key==='Escape')$('res').style.display='none'});
 $('res').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)pick(+b.dataset.i<0?null:hits[+b.dataset.i])});
@@ -1240,7 +1241,7 @@ const SRCS={both:['Auto + gens','Estimation automatique, corrigée en direct par
 const srcBox=()=>`<div class="srcb"><div class="seg" role="group" aria-label="Source des couleurs">${Object.entries(SRCS).map(([k,v])=>`<button data-s="${k}" aria-pressed="${SRC===k}">${v[0]}</button>`).join('')}</div><p class="mut" style="margin:6px 0 0;font-size:13px">${SRCS[SRC][1]}</p></div>`;
 /* les gens disent autre chose que l'état affiché (leur info pèse encore moins que l'estimation) */
 const contre=st=>st.src==='mix'&&st.c&&lvOf(st.c.b)!==st.cur;
-const stTxt=st=>st.closed?'Fermé':!st.cur?'Pas d\'info':`<span style="color:${LV[st.cur].c};font-weight:800">${LV[st.cur].n}</span> · ${contre(st)?`estimé (${st.c.n} info${st.c.n>1?'s':''} : ${LV[lvOf(st.c.b)].n})`:st.est?'estimé':ago(st.c.last)}`;
+const stTxt=st=>st.closed?'Fermé':!st.cur?'Pas d\'info':`<span class="stp" style="--c:${LV[st.cur].c}">${LV[st.cur].n}</span> ${contre(st)?`estimé (${st.c.n} info${st.c.n>1?'s':''} : ${LV[lvOf(st.c.b)].n})`:st.est?'estimé':ago(st.c.last)}`;
 const stBadge=r=>badge(r.b,r.st.cur,'s'+(r.st.est?' est':'')+(r.st.closed?' off':''));
 /* distance depuis ta position (si tu as appuyé sur « Près de moi ») : 80 m par minute à pied, à peu près */
 const dOf=r=>ME?distM(ME.lat,ME.lon,r.lat,r.lon):null;
@@ -1294,7 +1295,7 @@ function fastBox(){const z=map?map.getZoom():0;let pts;
 function nearBox(){if(!ME)return'';const l=R.filter(visible).map(r=>[r,dOf(r)]).filter(x=>x[1]<15000).sort((a,b)=>a[1]-b[1]).slice(0,8);
  const what=F.sel?selName():'Fast-foods';
  return `<h3 style="margin-top:14px">${esc(what)} près de toi</h3>`+(l.length?l.map(([r,d])=>`<button class="row" data-r="${r.id}">${stBadge(r)}<span class="t"><b>${esc(nomR(r))}</b><small>${stTxt(r.st)}</small></span><span class="dist"><b>${dTxt(d)}</b>${walkTxt(d)?'<small>'+walkTxt(d)+'</small>':''}</span></button>`).join(''):'<p class="note">Aucun resto à moins de 15 km avec tes filtres.</p>')}
-function rowLive(r){const c=crowd(r.id);if(!c)return'';const lv=lvOf(c.b);return `<button class="row" data-r="${r.id}">${badge(r.b,lv,'s')}<span class="t"><b>${esc(nomR(r))}</b><small><span style="color:${LV[lv].c};font-weight:800">${LV[lv].n}</span> · ${ago(c.last)} · ${esc(r.city)}</small></span></button>`}
+function rowLive(r){const c=crowd(r.id);if(!c)return'';const lv=lvOf(c.b);return `<button class="row" data-r="${r.id}">${badge(r.b,lv,'s')}<span class="t"><b>${esc(nomR(r))}</b><small><span class="stp" style="--c:${LV[lv].c}">${LV[lv].n}</span> ${ago(c.last)} · ${esc(r.city)}</small></span></button>`}
 /* activité : montrer que d'autres se servent de Narabu (infos du jour, visites du jour, gens en ce moment) */
 const ACT={j:null,vis:null,t:0};
 function parisMidnight(){const n=new Date(),o={};for(const x of new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(n))o[x.type]=+x.value;return n.getTime()-((o.hour*60+o.minute)*60+o.second)*1e3-n.getMilliseconds()}
@@ -1319,7 +1320,7 @@ function renderHome(){if(TAB==='rs')return rsHome();view='home';navSet('carte');
   list.sort((a,b)=>(conf(b)-conf(a))||dist(a)-dist(b));
   const prs=ME&&distM(ME.lat,ME.lon,ctr.lat,ctr.lng)<2500;
   h+=`<div class="hrow"><h2>${prs?'Autour de toi':list.length+' resto'+(list.length>1?'s':'')+' ici'}</h2></div>${actToday()}${prs?`<p class="mut" style="margin:0">${list.length} resto${list.length>1?'s':''} sur la carte</p>`:''}${mgBtn()}${rushBox()}${faimBox()}${instCard()}${pushCard()}${favHome()}${vuHome()}${geoCard()}${calmBox()}${fastBox()}${nearBox()}${ME||calmBox()?'<h3>Sur la carte</h3>':''}`+(list.length?list.slice(0,60).map(r=>rowR(r)).join(''):'<p class="note">Aucun resto dans cette zone avec tes filtres.</p>')+(list.length>60?'<p class="mut">Zoome pour voir les autres.</p>':'')}
- else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div>${actToday()}<p class="mut" style="margin:0">Tape ta ville en haut, ou touche ${ici('cible')} Près de moi.</p>${mgBtn()}${rushBox()}${faimBox()}${instCard()}${pushCard()}${favHome()}${vuHome()}${geoCard()}${calmBox()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
+ else{h+=`<div class="hrow"><h2>Il y a du monde ?</h2></div>${actToday()}<p class="mut" style="margin:0">Tape ta ville en haut, ou touche le bouton de position.</p>${mgBtn()}${rushBox()}${faimBox()}${instCard()}${pushCard()}${favHome()}${vuHome()}${geoCard()}${calmBox()}${nearBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
  const now=Date.now(),hot=[...new Set(reports.filter(x=>now-x.ts<WIN&&byId[x.r]).sort((a,b)=>b.ts-a.ts).map(x=>x.r))].slice(0,3);
  const ab=actBox();h+=`<h3>En direct, par les gens</h3>${ab}`+(hot.length?hot.map(id=>rowLive(byId[id])).join(''):ab.includes('act0')?'':'<p class="note">Rien ces 90 dernières minutes. Tu es dans un fast-food ? Clique dessus et dis-le.</p>');
  $('pin').innerHTML=(view==='home'?newsBan():'')+h;hint()}
@@ -1390,10 +1391,9 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
   <div class="chips" style="margin-bottom:0">${PB.slice(1).map((p,i)=>`<button class="chip" data-pb="${i+1}" aria-pressed="${mine.p===i+1}">${p[0]}</button>`).join('')}</div>`}
   ${CFG.photo&&!ART&&!r.bk?`<div class="cf" style="margin:10px 0 0"><button class="chip" data-ph>Compter avec une photo</button>${mine.c?`<b>${mine.c} comptée${mine.c>1?'s':''}</b>`:''}<span class="mut" style="font-size:13px">L'IA compte dans ton téléphone : la photo n'est ni envoyée ni gardée.</span></div>`:''}<button class="btn" data-detok style="margin-top:14px;width:100%">Valider</button></div>`
   :mode==='ro'?'<p class="note">Tu es en lecture seule.</p>':mode==='local'?'<p class="note">Mode test local : ton info reste sur cet appareil.</p>':'';
- $('pin').innerHTML=`<button class="back" id="backBtn">← Retour</button>
- <div class="fhd"><span>${badge(r.b,0,'s')}<span class="brand" style="--b:${BR[r.b].t}">${BR[r.b].n}</span></span>${favBtn('ff',r.id)}</div><h2>${esc(r.name)}</h2>
+ $('pin').innerHTML=`<div class="fic"><button class="back" id="backBtn" aria-label="Retour">← Retour</button><div class="fit"><span class="brand" style="--b:${BR[r.b].t}">${BR[r.b].n}</span><h2>${esc(r.name)}</h2></div>${favBtn('ff',r.id)}</div>
  <div class="mut" style="margin-top:2px">${oh?`<b style="color:${oh.o?'var(--ok)':'var(--bad)'}">${oh.t}</b>`:'Horaires inconnus'}${r.dr?' · Drive':''}</div>
- <div class="st${st.est||contre(st)?' est':''}" style="--c:${col};background:${col}"><strong>${head[0]}</strong><small>${head[1]}</small>${head[2]?`<small style="display:block;margin-top:3px">${head[2]}</small>`:''}</div>${ditLine(r,st)}${st.closed?'':slowBox(st,r)}${r.dr&&!st.closed?zoneBox(r):''}
+ <div class="st${st.est||contre(st)?' est':''}" style="--c:${col};background:${col}"><strong>${head[0]}</strong><small>${head[1]}</small>${head[2]?`<small style="display:block;margin-top:3px">${head[2]}</small>`:''}${st.cur&&!st.closed?`<i class="jg n${st.cur}" aria-hidden="true"><b></b><b></b><b></b></i>`:''}</div><div class="go"><a href="https://waze.com/ul?ll=${r.lat},${r.lon}&navigate=yes" target="_blank" rel="noopener">Y aller avec Waze</a><a href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}" target="_blank" rel="noopener">Google Maps</a><a href="#" data-share role="button" aria-label="Partager"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 7.5 12 3.5l4 4M6 11H5v9h14v-9h-1"/></svg></a></div>${ditLine(r,st)}${st.closed?'':slowBox(st,r)}${r.dr&&!st.closed?zoneBox(r):''}
  <div class="mut" style="margin-top:8px">${esc(r.addr)}${r.addr?', ':''}${esc(r.cp)} ${esc(r.city)}${ME?` · <b style="color:var(--ink)">à ${dTxt(dOf(r))}</b>${walkTxt(dOf(r))?' ('+walkTxt(dOf(r))+')':''}`:''}</div>${ordAsk(r)}
  <h3>${ici(r.dr&&zone==='drive'?'auto':'gens')} Tu y es ? ${r.dr&&zone==='drive'?'Combien de voitures dans la file ?':'Combien de monde dans la file ?'}</h3><p class="mut" style="margin:-4px 0 8px;font-size:14px">Compte les ${r.dr&&zone==='drive'?'voitures':'personnes'} devant toi. ${r.bk?'Ton temps d\'attente':'Le temps de ta commande'}, on te le demande juste après.</p>
  ${(cz=>cz&&can&&SRC!=='auto'?`<p class="note cf">Quelqu'un a dit « ${LV[lvOf(cz.b)].n} »${r.dr?(zone==='drive'?' au drive':' en salle'):''} ${ago(cz.last)}. Toujours vrai ? <button class="chip" data-l="${lvOf(cz.b)}">Oui, pareil</button><button class="chip" data-nope>Non, c'est différent</button></p>`:'')(r.dr?crowd(r.id,Date.now(),zone):c)}
@@ -1407,7 +1407,6 @@ function renderDetail(){const r=sel;if(!r)return;view='detail';navSet('carte');c
  ${tg.length||(c&&c.lc&&SRC!=='auto')?`<div>${c.lc&&SRC!=='auto'?`<span class="tagl w">${c.lc.c} personne${c.lc.c>1?'s':''} comptée${c.lc.c>1?'s':''} sur photo ${ago(c.lc.ts)}</span>`:''}${tg.map(([k,n])=>`<span class="tagl w">${TAGS[k]}${n>1?' ×'+n:''}</span>`).join('')}</div>`:''}
  ${tp?`<p class="tip">${tp} <span class="mut" style="font-weight:400">(estimation)</span></p>`:''}
  ${r.bk?'<p class="srcl">Boulangerie (OpenStreetMap). Pas d\'estimation ici : seulement ce que disent les gens sur place, ces 40 dernières minutes.</p>':r.ind?'<p class="srcl">Fast-food indépendant ou petite enseigne (OpenStreetMap). Pas d\'estimation ici : seulement ce que disent les gens sur place.</p>':matchLine(r)}
- <div class="go"><a href="https://waze.com/ul?ll=${r.lat},${r.lon}&navigate=yes" target="_blank" rel="noopener">Y aller avec Waze</a><a href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}" target="_blank" rel="noopener">Google Maps</a>${ART?'':'<a href="#" data-share role="button">Partager</a>'}</div>
  <details class="more"${MORE?' open':''}><summary>Plus d'infos</summary>${reasons.length?`<p class="srcl">Pourquoi : ${reasons.join(' · ')}.</p>`:''}${SRC!=='man'&&!r.ind?`<h3>Aujourd'hui, heure par heure <span class="mut" style="font-weight:400">(estimation)</span></h3>${dayChart(r)}`:''}${attBox(r)}${gardBox(r)}${ART?'':'<p style="margin:14px 0 0"><button class="lnk" data-qr>QR code de ce resto (à imprimer ou envoyer)</button></p>'}${mode==='ro'?'':probBox(r)}</details>${can&&!st.closed?disBtn(r,'Tu y es ? Dis s\'il y a du monde'):''}`;
  disMaj();hint()}
 const bestTown=n=>TOWNS.filter(t=>t.key===vkey(n)).sort((a,b)=>b.k-a.k)[0];
@@ -1420,18 +1419,44 @@ let glowOn=false;const calme=matchMedia('(prefers-reduced-motion: reduce)').matc
 function glow(t){if(!sel||!map||!map.getLayer('selc')){glowOn=false;try{map&&map.getLayer('pins')&&map.setPaintProperty('pins','icon-opacity',['case',['==',['get','c'],1],.45,1])}catch(e){}return}
  const k=calme?.5:(Math.sin(t/260)+1)/2;try{map.setPaintProperty('selc','circle-radius',26+k*16);map.setPaintProperty('selc','circle-opacity',1-k*.6);if(sel.ind&&map.getLayer('selz')){map.setPaintProperty('selz','circle-radius',20+k*13);map.setPaintProperty('selz','circle-opacity',1-k*.6)}map.setPaintProperty('pins','icon-opacity',['case',['==',['get','id'],sel.id],.62+.38*(1-k),['==',['get','c'],1],.45,1])}catch(e){}
  if(calme){glowOn=false;return}requestAnimationFrame(glow)}
-/* panneau du bas (téléphone) : réduit (on voit toute la carte), moyen ou grand. On le tire avec la poignée ou on tape dessus. */
+/* panneau du bas (téléphone) : il suit le doigt, garde l'élan du geste et se pose avec un ressort.
+   On le prend par n'importe quel endroit du haut. Au repos il a sa vraie hauteur ; pendant le mouvement seul transform change. */
 const PS=['mini','mid','big'];let dragged=false;
-function setPanel(st){const p=$('panel');p.classList.remove('drag');p.style.height='';if(st!=='big')p.classList.remove('tall');p.classList.toggle('reduit',st==='mini');p.classList.toggle('big',st==='big');
- if(st==='mini')p.scrollTop=0;document.body.style.setProperty('--ph',st==='mini'?'66px':st==='big'?'64%':'var(--pm,40%)');try{map&&setTimeout(()=>map.resize(),220)}catch(e){}}
-(()=>{const h=$('handle'),p=$('panel');let y0=0,h0=0,on=false;
- h.addEventListener('pointerdown',e=>{if(innerWidth>820)return;on=true;dragged=false;y0=e.clientY;h0=p.getBoundingClientRect().height;p.classList.add('drag');try{h.setPointerCapture(e.pointerId)}catch(_){}});
- h.addEventListener('pointermove',e=>{if(!on)return;const dy=e.clientY-y0;if(Math.abs(dy)>6)dragged=true;if(!dragged)return;const H=p.parentElement.clientHeight;p.classList.remove('reduit');p.style.height=Math.max(66,Math.min(H*.86,h0-dy))+'px'});
- const end=e=>{if(!on)return;on=false;p.classList.remove('drag');if(!dragged){p.style.height='';return}
-  const H=p.parentElement.clientHeight,dy=e.clientY-y0,cur=h0-dy,snaps=[66,H*PMF(),H*.64];
-  let i=snaps.reduce((b,v,j)=>Math.abs(v-cur)<Math.abs(snaps[b]-cur)?j:b,0);const i0=snaps.reduce((b,v,j)=>Math.abs(v-h0)<Math.abs(snaps[b]-h0)?j:b,0);
-  if(i===i0&&Math.abs(dy)>30)i=Math.max(0,Math.min(2,i0+(dy>0?-1:1)));setPanel(PS[i])};
- h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end)})();
+const SHEET=(()=>{const h=$('handle'),p=$('panel'),W=p.parentElement,RM=matchMedia('(prefers-reduced-motion: reduce)'),tel=()=>innerWidth<=820;
+ let vis=0,goal=0,v=0,raf=0,t0=0,L=0,drag=null;
+ const H=()=>W.clientHeight,lay=x=>{L=x;p.style.height=x+'px'};
+ const put=x=>{vis=x;p.style.transform=`translate3d(0,${(L-x).toFixed(1)}px,0)`;const m=$('moi');if(m){const k=Math.max(0,Math.min(1,(H()*.56-x)/60));m.style.transform=`translate3d(0,${(-x).toFixed(1)}px,0) scale(${.8+.2*k})`;m.style.opacity=k;m.style.pointerEvents=k<.5?'none':''}
+  document.body.classList.toggle('haut',tel()&&x>H()-190)};
+ const nat=()=>{const a=p.style.height;p.style.height='';const n=p.offsetHeight;p.style.height=a;return n};
+ const rest=()=>{cancelAnimationFrame(raf);raf=0;p.classList.remove('bouge');p.style.height='';L=p.offsetHeight;put(L);p.style.transform='';if(p.classList.contains('reduit'))p.scrollTop=0};
+ const step=t=>{let dt=Math.min(.064,(t-t0)/1e3);t0=t;let x=vis;for(;dt>0;dt-=.004){const d=Math.min(.004,dt);v+=(-420*(x-goal)-37*v)*d;x+=v*d}
+  if(Math.abs(x-goal)<.4&&Math.abs(v)<12)return rest();put(x);raf=requestAnimationFrame(step)};
+ const run=(to,v0)=>{goal=to;if(v0!=null)v=v0;if(RM.matches||!vis||document.hidden)return rest();lay(Math.max(to,vis,L*(raf?1:0)));put(vis);p.classList.add('bouge');if(!raf){t0=performance.now();raf=requestAnimationFrame(step)}};
+ const sync=v0=>{if(drag)return;if(!tel()){if(raf||p.style.height||p.style.transform){cancelAnimationFrame(raf);raf=0;p.classList.remove('bouge');p.style.height=p.style.transform=''}vis=0;document.body.classList.remove('haut');return}
+  const n=nat();if(raf){if(Math.abs(n-goal)>1||v0!=null)run(n,v0)}else if(!vis)rest();else if(Math.abs(n-vis)>1||v0!=null){v=0;run(n,v0)}};
+ new MutationObserver(()=>sync()).observe(p,{attributes:true,attributeFilter:['class']});
+ new MutationObserver(()=>sync()).observe($('pin'),{childList:true});
+ addEventListener('resize',()=>{if(!drag){vis=0;cancelAnimationFrame(raf);raf=0;sync()}});
+ const page=()=>!!p.querySelector('.pgx');
+ const start=(x,y)=>{const top=p.classList.contains('big')?nat():Math.round(H()*.64);drag={y,h:vis,top,pg:page(),s:[[performance.now(),y]]};cancelAnimationFrame(raf);raf=0;p.classList.remove('reduit');p.classList.add('drag');lay(Math.max(top,vis));put(vis)};
+ const move=y=>{const d=drag;let x=d.h-(y-d.y);if(x>d.top)x=d.top+(x-d.top)*.15;else if(x<66)x=66-(66-x)*.3;d.s.push([performance.now(),y]);if(d.s.length>6)d.s.shift();put(x)};
+ const end=()=>{const d=drag;if(!d)return;const now=performance.now(),s=d.s.filter(a=>now-a[0]<110),a=s[0]||d.s[d.s.length-1],b=d.s[d.s.length-1],sp=b[0]>a[0]?-(b[1]-a[1])/(b[0]-a[0]):0;drag=null;p.classList.remove('drag');
+  const pr=vis+sp*190,sn=d.pg?[66,d.top]:[66,H()*PMF(),d.top];let i=sn.reduce((m,z,j)=>Math.abs(z-pr)<Math.abs(sn[m]-pr)?j:m,0);
+  if(d.pg&&!i){const c=p.querySelector('.pgx');v=sp*1e3;L=p.offsetHeight;c.click();sync(sp*1e3);return}
+  setPanel(d.pg?'big':PS[i],sp*1e3)};
+ let T=null;
+ p.addEventListener('touchstart',e=>{if(!tel()||e.touches.length>1||e.target.closest('input,select,textarea')){T=null;return}const c=e.touches[0];T={x:c.clientX,y:c.clientY,on:0,h:!!e.target.closest('#handle')};if(!vis)rest()},{passive:true});
+ p.addEventListener('touchmove',e=>{if(!T||T.on<0)return;const c=e.touches[0],dx=c.clientX-T.x,dy=c.clientY-T.y;
+  if(!T.on){if(Math.abs(dx)+Math.abs(dy)<3)return;const top=p.classList.contains('big')?nat():H()*.64;
+   T.on=!e.cancelable?-1:T.h?1:Math.abs(dx)>Math.abs(dy)?-1:dy>0?(p.scrollTop<=0?1:-1):(vis<top-3?1:-1);if(T.on<0)return;dragged=true;start(c.clientX,c.clientY)}
+  if(e.cancelable)e.preventDefault();move(c.clientY)},{passive:false});
+ const fin=()=>{if(T&&T.on>0){end();setTimeout(()=>{dragged=false},50)}T=null};p.addEventListener('touchend',fin);p.addEventListener('touchcancel',fin);
+ let M=null;h.addEventListener('pointerdown',e=>{if(!tel()||e.pointerType==='touch')return;if(!vis)rest();dragged=false;M=e.clientY;try{h.setPointerCapture(e.pointerId)}catch(_){}});
+ h.addEventListener('pointermove',e=>{if(M==null)return;if(!drag){if(Math.abs(e.clientY-M)<6)return;dragged=true;start(0,e.clientY)}move(e.clientY)});
+ const me=()=>{if(M==null)return;M=null;if(drag)end()};h.addEventListener('pointerup',me);h.addEventListener('pointercancel',me);
+ return{sync}})();
+function setPanel(st,v0){const p=$('panel');if(st!=='big')p.classList.remove('tall');p.classList.toggle('reduit',st==='mini');p.classList.toggle('big',st==='big');
+ document.body.style.setProperty('--ph',st==='mini'?'66px':st==='big'?'64%':'var(--pm,40%)');SHEET.sync(v0)}
 /* ===== bouton retour du téléphone : chaque fenêtre ouverte ajoute une étape dans l'historique.
    Retour = on ferme la dernière fenêtre ouverte au lieu de quitter Narabu. */
 let HB=[],HBskip=0,HBq=0,HBnr=0;
@@ -1452,7 +1477,7 @@ function swDown(s,close){let y0=null,x0=0,t0=0,dy=0,on=false;
  s.addEventListener('touchend',fin);s.addEventListener('touchcancel',fin)}
 let HSC=0;   /* place dans la liste, retrouvée au retour */
 function openR(r,fly){if(view==='home')HSC=$('panel').scrollTop;if(sel!==r){probOpen=false;$('panel').classList.remove('tall')}vuAdd(r);hbPush('det',()=>{if(document.body.classList.contains('det'))back()});setSel(r);setHash(rHash(r));zKeep(r);zone='salle';document.body.classList.add('det');renderDetail();$('panel').scrollTop=0;setPanel('big');
- const mob=innerWidth<=820;if(fly||mob)map.flyTo({center:[r.lon,r.lat],zoom:fly?Math.max(map.getZoom(),15):map.getZoom(),offset:[0,mob?-map.getContainer().clientHeight*.3:0],duration:700});window.NX&&NX('fiche')}
+ const mob=innerWidth<=820;if(fly||mob)map.flyTo({center:[r.lon,r.lat],zoom:fly?Math.max(map.getZoom(),15):map.getZoom(),offset:[0,mob?-map.getContainer().clientHeight*.2:0],duration:700});window.NX&&NX('fiche')}
 function back(){if(TAB==='rs')return rsBack();hbDone('det');setSel(null);setHash('');setPanel('mid');document.body.classList.remove('det');renderHome();$('panel').scrollTop=HSC;window.NX&&NX('liste')}
 $('panel').addEventListener('click',e=>{const t=e.target;
  if(t.closest('#handle')){if(!dragged)setPanel(PS[($('panel').classList.contains('reduit')?0:$('panel').classList.contains('big')?2:1)+1]||'mini');dragged=false;return}
@@ -1504,7 +1529,7 @@ function meFly(){if(!map||!ME)return;setMe.vu=1;map.flyTo({center:[ME.lon,ME.lat
  const n=+(store.get('narabu-me-tip')||0);if(n<3){store.set('narabu-me-tip',String(n+1));toast('📍 Te voilà ! Touche encore ⌖ pour couper ta position.')}else toast('📍 Recentré sur ta position')}
 function meBtn(){if(!NOGEO()&&ME&&watchId!=null){if(meCentre())return geoAskOff();back();return meFly()}if(NOGEO())geoToggle();try{localStorage.setItem('narabu-geo-on','1')}catch(e){}cloudPush();locate()}
 function geoAskOff(){let d=$('posAsk');if(!d){d=document.createElement('div');d.id='posAsk';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','paT');document.body.appendChild(d)}
- d.innerHTML=`<div class="box"><button class="nx" data-go="x" aria-label="Fermer">×</button><h2 id="paT">${ici('pin')} Ta localisation est activée</h2><button class="btn" data-go="re">Voir les restos près de moi</button><p class="mut pa3" style="margin-top:14px">Tu veux la désactiver ? Narabu ne l'utilisera plus${accUser()?' sur tous les appareils où tu es connecté à ton compte':' sur ce téléphone'}, et tu pourras la réactiver en touchant de nouveau « Près de moi ».</p><button class="chip pa2" data-go="off">Désactiver ma localisation</button></div>`;
+ d.innerHTML=`<div class="box"><button class="nx" data-go="x" aria-label="Fermer">×</button><h2 id="paT">${ici('pin')} Ta localisation est activée</h2><button class="btn" data-go="re">Voir les restos près de moi</button><p class="mut pa3" style="margin-top:14px">Tu veux la désactiver ? Narabu ne l'utilisera plus${accUser()?' sur tous les appareils où tu es connecté à ton compte':' sur ce téléphone'}, et tu pourras la réactiver en touchant de nouveau le bouton de position.</p><button class="chip pa2" data-go="off">Désactiver ma localisation</button></div>`;
  const esc=e=>{if(e.key==='Escape')fin('x')},fin=v=>{d.style.display='none';d.onclick=null;document.removeEventListener('keydown',esc);if(v==='off')geoToggle();else if(v==='re')locate()};
  d.style.display='flex';document.addEventListener('keydown',esc);d.onclick=e=>{if(e.target===d)return fin('x');const b=e.target.closest('[data-go]');if(b)fin(b.dataset.go)};d.querySelector('[data-go=re]').focus()}
 function locate(){if(!navigator.geolocation)return toast('Position non disponible sur cet appareil.');setMe.vu=1;   /* c'est le bouton qui recentre : pas de saut automatique en plus */
@@ -1521,7 +1546,7 @@ function geoToggle(){const off=!NOGEO();try{localStorage.setItem('narabu-nogeo',
 /* à l'ouverture, localisation activée : on se place tout de suite là où on est (sauf lien vers un resto ou un endroit précis) */
 function meJump(lat,lon){if(setMe.vu||!map||sel||/^#(r|rs|c)-/.test(location.hash))return;setMe.vu=1;const c=map.getCenter();
  if(map.getZoom()>=13&&Math.abs(c.lat-lat)<.012&&Math.abs(c.lng-lon)<.018)return;
- map.easeTo({center:[lon,lat],zoom:14.2,offset:[0,innerWidth<=820?-map.getContainer().clientHeight*.18:0],duration:0})}
+ map.easeTo({center:[lon,lat],zoom:14.2,offset:[0,innerWidth<=820?-map.getContainer().clientHeight*.08:0],duration:0})}
 function startWatch(){if(!CFG.position)return;if(!setMe.vu&&!ME&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>meJump(p.coords.latitude,p.coords.longitude),()=>{},{enableHighAccuracy:false,maximumAge:600e3,timeout:6000});if(watchId==null&&navigator.geolocation)watchId=navigator.geolocation.watchPosition(setMe,e=>{if(e.code===1){GEO='denied';if(view==='home')renderHome()}},{enableHighAccuracy:true,maximumAge:20e3})}
 /* l'état de l'autorisation est lu tout de suite (sans rien demander) ; le suivi démarre une fois la carte prête */
 const geoState=(async()=>{if(!navigator.geolocation||!CFG.position||ART)return GEO='denied';
@@ -1687,7 +1712,7 @@ function mgListe(o){const now=Date.now();let l=[];
    const st=state(r,now);if(!st.cur||st.closed)continue;const ord=ordOf(r),sur=Math.max(waitOfB(st.b),ord?ord.m:0),tr=mgTrajet(d);l.push({r,d,st,sur,tr,tot:sur+tr.m})}
   if(l.length>2)break}
  return l.sort((x,y)=>x.tot-y.tot||x.d-y.d).slice(0,6)}
-function mgVue(){view='mange';navSet('carte');const m=n=>Math.max(1,Math.round(n)),back='<button class="back" data-mg="x">← Retour</button>';
+function mgVue(){view='mange';navSet('carte');const m=n=>Math.max(1,Math.round(n)),back='<div class="fic"><button class="back" data-mg="x" aria-label="Retour">← Retour</button><b class="fit">Je mange où ?</b></div>';
  if(!MG||MG.att)return`${back}<div class="mgw" role="status"><img src="icons/logo-192.webp" alt="" width="64" height="64"><b>Je cherche autour de toi…</b></div>`;
  if(MG.ville)return`${back}<h2>Tu es où ?</h2><p class="mut" style="margin:4px 0 10px">Sans ta position, choisis ta ville. Elle n'est pas dans la liste ? Tape-la en haut, puis relance « Je mange où ? ».</p><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-mgc="${n}">${n}</button>`).join('')}</div>`;
  const x=MG.l[MG.i];if(!x)return`${back}<h2>Rien d'ouvert ${MG.o.me?'près de toi':'par ici'}</h2><p class="mut">Aucun fast-food ouvert à moins de 20 km en ce moment${F.sel?', avec tes filtres':''}. ${F.sel?'Enlève un filtre pour voir plus large.':'Réessaie un peu plus tard.'}</p>`;
@@ -1698,7 +1723,7 @@ function mgVue(){view='mange';navSet('carte');const m=n=>Math.max(1,Math.round(n
  <p class="mgf">${live?`<span class="fq ${conf(st)==='élevée'?'h':'m'}">d'après ${c.n} info${c.n>1?'s':''}, ${ago(c.last)}</span>`:'<span class="fq l">estimation</span>'}${b?` <span class="fbest">${b.n==='calme'?'Calme':'Moins de monde'} vers ${hmTxt(b.ts)}</span>`:''}</p>
  <a class="btn mgo" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}&travelmode=${me?tr.g:'walking'}" target="_blank" rel="noopener">Y aller</a>
  <div class="mg2">${MG.l.length>1?`<button class="chip" data-mg="autre">Un autre</button>`:''}<button class="chip" data-r="${r.id}">Voir la fiche</button></div></div>`}
-function mgRendu(){$('pin').innerHTML=mgVue();$('panel').scrollTop=0;const x=MG&&MG.l&&MG.l[MG.i];if(x&&map){setSel(x.r);map.easeTo({center:[x.r.lon,x.r.lat],zoom:Math.max(14.5,Math.min(16,map.getZoom())),offset:[0,innerWidth<=820?50-$('panel').offsetHeight/2:0],duration:calme?0:700})}}
+function mgRendu(){$('pin').innerHTML=mgVue();$('panel').scrollTop=0;const x=MG&&MG.l&&MG.l[MG.i];if(x&&map){setSel(x.r);map.easeTo({center:[x.r.lon,x.r.lat],zoom:Math.max(14.5,Math.min(16,map.getZoom())),offset:[0,innerWidth<=820?95-$('panel').offsetHeight/2:0],duration:calme?0:700})}}
 function mgFin(o){MG={o,i:0,l:mgListe(o)};mgRendu()}
 function mangeOu(){if(TAB==='rs')setTab('ff');if(view==='home')HSC=$('panel').scrollTop;setSel(null);document.body.classList.add('det');setPanel('big');hbPush('det',()=>{if(document.body.classList.contains('det'))back()});
  MG={att:1};const t=MG,ok=()=>MG===t&&view==='mange';mgRendu();
@@ -1876,7 +1901,7 @@ function vuHome(){const fv=new Set(favFF().slice(0,3).map(r=>r.id)),l=VUS.filter
  return l.length?`<div class="vuh"><h3>Vus récemment</h3><button class="lnk" data-vuclr>Effacer</button></div><div class="vus">${l.map(r=>`<button data-r="${r.id}" aria-label="${esc(nomR(r))}">${stBadge(r)}<span><b>${esc(r.name)}</b><small>${stTxt(r.st)}</small></span></button>`).join('')}</div>`:''}
 function favHome(){const l=favFF().slice(0,3);return l.length?'<h3>Tes favoris</h3>'+l.map(rowR).join(''):''}
 function favView(){const ff=favFF(),rs=FAV.filter(f=>f.k==='rs');let h=pgHead('Tes favoris');
- if(!ff.length&&!rs.length)return h+'<p class="note">Aucun favori pour l\'instant. Ouvre un resto et appuie sur <b>☆ Ajouter aux favoris</b> : il sera ici, avec sa couleur en ce moment.</p>';
+ if(!ff.length&&!rs.length)return h+'<p class="note">Aucun favori pour l\'instant. Ouvre un resto et appuie sur <b>☆</b> : il sera ici, avec sa couleur en ce moment.</p>';
  if(ff.length)h+='<h3>Fast-foods</h3>'+ff.map(rowR).join('');
  if(rs.length)h+='<h3>Restaurants</h3>'+rs.map(f=>`<button class="row" data-favrs="${FAV.indexOf(f)}"><span class="mini" style="background:#b5651d;color:#fff;display:grid;place-items:center;font-weight:800">${esc((f.lab||'R')[0])}</span><span class="t"><b>${esc(f.n)}</b><small>${esc(f.lab)}${ME?' · '+dTxt(distM(ME.lat,ME.lon,f.lat,f.lon)):''}</small></span></button>`).join('');
  return h+'<p class="mut" style="font-size:13px;margin-top:12px">Gardés sur ce téléphone.</p>'}
@@ -1892,6 +1917,7 @@ function profView(){
  return h+`<p style="margin:16px 0 0"><button class="lnk" data-dg="aide">Aide</button> · <a class="lnk" href="mentions.html">Mentions et sources</a> · <a class="lnk" href="cgu.html">Conditions d'utilisation</a></p>`+conn()}
 /* nouveautés : ce qui a changé sur Narabu (vrais ajouts, du plus récent au plus ancien) */
 const NEWS=[
+ {d:'2027-01-01.2',t:'Narabu fait peau neuve',p:'La carte prend tout l\'écran, avec la recherche et les filtres posés dessus. Le panneau du bas suit ton doigt : tire-le vers le haut, vers le bas, ou d\'un coup sec. Les fiches sont plus claires, avec une jauge et les boutons pour y aller juste en dessous. Et un nouveau filtre « Ouvert » en un clic.'},
  {d:'2027-01-01',t:'Plus rapide et plus lisible',p:'La carte charge moins de données, les couleurs se lisent mieux, et les liens vers Subway, NBK et les autres enseignes ajoutées ouvrent enfin directement la bonne fiche. Tu peux aussi voir ton mot de passe quand tu l\'écris, et lire les conditions d\'utilisation.'},
  {d:'2026-12-30',t:'« Je mange où ? »',p:'Un gros bouton sur la carte : un clic, et Narabu te donne une seule réponse, le fast-food ouvert où tu seras servi le plus vite. Pas convaincu ? Touche « Un autre ».'},
  {d:'2026-12-29.2',t:'Restaurants : des infos plus fiables',p:'Dans l\'onglet Restaurants, si quelqu\'un dit « complet » mais que plus de personnes disent qu\'il y a de la place, Narabu suit la majorité. Ces infos ne rapportent plus de points : on les donne juste pour s\'entraider. Et la fiche d\'un restaurant ne se referme plus toute seule.'},
@@ -1985,7 +2011,7 @@ function drRender(){const el=$('dr');if(!el)return;const i=NIVEAUX.findLastIndex
   ${it('sig','#d93025','Signaler un problème','')}
   ${it('avis','#e8457a','Donner mon avis','Une idée, un bug, ce que tu en penses')}
   ${isMoi()?it('boite','#0f766e','Messages reçus','Avis et problèmes signalés'):''}
-  <div class="drft"><div class="drsw"><span>Mode nuit</span><button class="sw" role="switch" aria-checked="${NUIT()}" aria-label="Mode nuit" data-drth></button></div><a href="mentions.html">Mentions et sources</a> · <a class="lnk" href="cgu.html">Conditions d'utilisation</a></div>`}
+  <div class="drft"><div class="drsw"><span>Mode nuit</span><button class="sw" role="switch" aria-checked="${NUIT()}" aria-label="Mode nuit" data-drth></button></div><span class="drli"><a href="mentions.html">Mentions et sources</a><a href="cgu.html">Conditions d'utilisation</a></span></div>`}
 let DRT=0;
 function drOpen(){let el=$('dr');if(!el){el=document.createElement('div');el.id='dr';el.hidden=true;el.innerHTML='<nav class="drp" role="dialog" aria-modal="true" aria-label="Menu"></nav>';document.body.appendChild(el);el.addEventListener('click',drClick);
   {const p=el.querySelector('.drp');let x0=null,y0=0;p.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});p.addEventListener('touchend',e=>{if(x0==null)return;const c=e.changedTouches[0],dx=c.clientX-x0,dy=c.clientY-y0;x0=null;if(dx<-70&&Math.abs(dx)>Math.abs(dy)*1.5)drClose(true)},{passive:true})}}
@@ -1997,7 +2023,7 @@ function drClick(e){const t=e.target;if(t.id==='dr'||t.closest('[data-drx]'))ret
  const g=t.closest('[data-dg]');if(g)drGo(g.dataset.dg)}
 $('menuBtn').addEventListener('click',drOpen);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('dr')&&!$('dr').hidden)drClose(true)});
-const pgHead=t=>`<div class="pgh"><button class="back" data-menu aria-label="Retour au menu">← Menu</button><button class="pgx" data-pgx aria-label="Fermer et revenir à la carte">×</button></div><h2>${t}</h2>`;
+const pgHead=t=>`<div class="pgh"><button class="back" data-menu aria-label="Retour au menu">← Menu</button><h2>${t}</h2><button class="pgx" data-pgx aria-label="Fermer et revenir à la carte">×</button></div>`;
 /* Paramètres */
 function setView(){return pgHead('Paramètres')
  +`<h3>Thème</h3><div class="thseg" role="group" aria-label="Thème"><button data-th="jour" aria-pressed="${!NUIT()}"><i class="tj"></i>Mode jour</button><button data-th="nuit" aria-pressed="${NUIT()}"><i class="tn"></i>Mode nuit</button></div>`
@@ -2028,7 +2054,7 @@ const FAQ=[
  ['gratuit payer prix abonnement','Narabu est gratuit ?','Oui, Narabu est gratuit.'],
  ['mcdo mcdonald officiel enseigne lien affilie partenaire','Narabu est lié à McDo ou aux autres enseignes ?','Non. Narabu n\'est pas affilié aux enseignes ni approuvé par elles. Leurs noms servent seulement à désigner les restos.'],
  ['probleme bug erreur ferme faux horaires mal place signaler','Il y a une erreur, je fais comment ?','Pour un resto précis : en bas de sa fiche, « Signaler un problème sur ce resto ». Pour le reste : menu ☰ puis Signaler un problème.'],
- ['favori favoris etoile sauvegarder','Comment garder un resto en favori ?','Sur la fiche du resto, touche « Ajouter aux favoris ». Tes favoris sont dans l\'onglet Favoris en bas.'],
+ ['favori favoris etoile sauvegarder','Comment garder un resto en favori ?','Sur la fiche du resto, touche l\'étoile en haut. Tes favoris sont dans l\'onglet Favoris en bas.'],
 ];
 const faqN=x=>x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ');
 function faqFind(q){const w=faqN(q).split(/\s+/).filter(x=>x.length>2);if(!w.length)return[];
@@ -2386,7 +2412,7 @@ async function rsSend(k,s,m,via,sv){const r=rsSel;if(!r||rsBusySend)return;
 
 /* panneau */
 function rsBadge(st){return `<span class="pin s${st.est?' est':''}${st.closed||st.off?' off':''}" style="background:${BG.rs};color:${FG.rs};box-shadow:0 0 0 3px ${RLV[st.lv].c}">${ICO.rs}</span>`}
-const rsStTxt=st=>st.closed?'Fermé':st.off?'Hors des heures de repas':st.full?`<b style="color:#d93025">Complet</b> · ${ago(st.live.ts)}`:st.req?'<b style="color:#d93025">Sur réservation</b>':st.live?`<b style="color:${RLV[st.lv].c}">${st.live.s==='direct'?'Table tout de suite':'Attente '+st.wait+' min'}</b> · ${ago(st.live.ts)}`:`<b style="color:${RLV[st.lv].c}">${RLV[st.lv].n}</b> · estimé`;
+const rsStTxt=st=>st.closed?'Fermé':st.off?'Hors des heures de repas':st.full?`<b class="stp" style="--c:#d93025">Complet</b> ${ago(st.live.ts)}`:st.req?'<b class="stp" style="--c:#d93025">Sur réservation</b>':st.live?`<b class="stp" style="--c:${RLV[st.lv].c}">${st.live.s==='direct'?'Table tout de suite':'Attente '+st.wait+' min'}</b> ${ago(st.live.ts)}`:`<b class="stp" style="--c:${RLV[st.lv].c}">${RLV[st.lv].n}</b> estimé`;
 function rsRow(r,o,plan){const st=r.st,d=o?distM(o.lat,o.lon,r.lat,r.lon):null;
  return `<button class="row" data-rsr="${r.id}">${rsBadge(st)}<span class="t"><b>${esc(r.name)}</b><small>${esc(r.lab||RT[r.ty])} · ${rsStTxt(st)}</small>${plan?`<small class="plan">${plan.walk} min à pied · ${plan.wait?plan.wait+' min d\'attente · ':''}servi en ${plan.svc} min · ${plan.eat} min pour manger · ${plan.walk} min retour</small>`:''}</span>`
   +(plan?`<span class="dist"><b>${plan.tot} min</b><small>il reste ${PAUSE-plan.tot} min</small></span>`:d!=null?`<span class="dist"><b>${dTxt(d)}</b>${walkTxt(d)?'<small>'+walkTxt(d)+'</small>':''}</span>`:'')+'</button>'}
@@ -2396,7 +2422,7 @@ function rsHome(){if(TAB!=='rs')return;view='home';navSet('carte');const z=map?m
  if(z<10.5||!RSI){h+=`<div class="hrow"><h2>Restaurants</h2></div><p class="mut" style="margin:0">Sans réserver, c'est jouable ? Ta pause déj tient ? ${RSI&&RSI.n?`${RSI.n.toLocaleString('fr-FR')} restaurants en France.`:''} Choisis une ville ou zoome.</p>${pauseBox()}<h3>Villes</h3><div class="cities">${QUICK.filter(n=>bestTown(n)).map(n=>`<button data-c="${n}">${n}</button>`).join('')}</div>`}
  else{const b=map.getBounds(),now=Date.now();let list=rsCur.filter(r=>{r.st=r.st||rsState(r,now);return rsVis(r)&&b.contains([r.lon,r.lat])});
   if(PAUSE){const pl=list.map(r=>[r,rsPlan(r,r.st,o)]).filter(x=>x[1]&&x[1].tot<=PAUSE).sort((a,b)=>a[1].tot-b[1].tot);
-   h+=`<div class="hrow"><h2>${pl.length} resto${pl.length>1?'s':''} pour ta pause</h2></div>${pauseBox()}<p class="mut" style="font-size:13px;margin:8px 0">${o.me?'Depuis ta position.':'Depuis le centre de la carte. Appuie sur « Près de moi » pour partir de ta position.'} Temps estimés, corrigés par les infos des gens.</p>`
+   h+=`<div class="hrow"><h2>${pl.length} resto${pl.length>1?'s':''} pour ta pause</h2></div>${pauseBox()}<p class="mut" style="font-size:13px;margin:8px 0">${o.me?'Depuis ta position.':'Depuis le centre de la carte. Appuie sur le bouton de position pour partir de ta position.'} Temps estimés, corrigés par les infos des gens.</p>`
     +(pl.length?pl.slice(0,40).map(([r,p])=>rsRow(r,null,p)).join(''):`<p class="note">Aucun resto ouvert ne tient dans ${PAUSES.find(p=>p[0]===PAUSE)[1]} par ici. Essaie une pause plus longue ou déplace la carte.</p>`)}
   else{const rank=r=>r.st.closed||r.st.off?9:r.st.full||r.st.req?5:r.st.lv,ctr=map.getCenter(),dd=r=>ctr.distanceTo(new maplibregl.LngLat(r.lon,r.lat));list.sort((a,b)=>rank(a)-rank(b)||(b.opt&4)-(a.opt&4)||dd(a)-dd(b));
    h+=`<div class="hrow"><h2>${list.length} restaurant${list.length>1?'s':''} ici</h2></div>${pauseBox()}<h3>Sans réserver, maintenant</h3>`
@@ -2411,7 +2437,7 @@ let rsCallOpen=false;
 function rsDetail(){const r=rsSel;if(!r)return;view='rsdetail';navSet('carte');const st=r.st=rsState(r),o=rsFrom(),d=ME?distM(ME.lat,ME.lon,r.lat,r.lon):null,sv=svcOf(r),c=RLV[st.lv].c;
  const big=st.closed?['Fermé',st.oh?st.oh.t:'']:st.off?['Hors des heures de repas','Horaires pas indiqués pour ce resto']:st.full?['Complet',st.live.via==='appel'?`Complet ce ${st.live.sv||rsService(new Date())}, d'après quelqu'un qui a appelé`:'D\'après quelqu\'un sur place']:st.req?['Sur réservation','Il faut réserver pour manger ici']:st.live?(st.live.s==='direct'?['Table tout de suite','Pas d\'attente']:[`Attente : ${st.wait} min`,'Il y a une table au bout']):[RLV[st.lv].n,RLV[st.lv].s];
  const tel=r.tel?r.tel.split(';')[0].trim():'',web=r.web;
- let h=`<button class="back" id="backBtn">← Retour</button><div class="fhd"><span class="brand" style="--b:${FG.rs}">${esc(r.lab||RT[r.ty])}${r.opt&4?' · resto connu':''}${r.opt&1?' · terrasse':''}</span>${favBtn('rs',r.id)}</div><h2>${esc(r.name)}</h2>
+ let h=`<div class="fic"><button class="back" id="backBtn" aria-label="Retour">← Retour</button><div class="fit"><span class="brand" style="--b:${FG.rs}">${esc(r.lab||RT[r.ty])}${r.opt&4?' · resto connu':''}${r.opt&1?' · terrasse':''}</span><h2>${esc(r.name)}</h2></div>${favBtn('rs',r.id)}</div>
  ${st.oh?`<p style="margin:4px 0 0;font-weight:700;color:${st.oh.o?'var(--ok)':'var(--mut)'}">${esc(st.oh.t)}</p>`:'<p class="mut" style="margin:4px 0 0">Horaires pas indiqués</p>'}
  <div class="st${st.est||st.closed||st.off?' est':''}" style="--c:${c};background:${c}"><small style="font-weight:700">Sans réserver</small><strong>${big[0]}</strong><small>${esc(big[1]||'')}</small></div>
  <p class="mut" style="margin:8px 0 0">${esc([r.addr,[r.cp,r.city].filter(Boolean).join(' ')].filter(Boolean).join(' - '))}${d!=null?` · à ${dTxt(d)}${walkTxt(d)?' ('+walkTxt(d)+')':''}`:''}</p>
@@ -2434,7 +2460,7 @@ function rsSetSel(r){rsSel=r;if(!map||!map.getLayer('rsselc'))return;const id=r?
 let rsGlowOn=false;
 function rsGlow(t){if(!rsSel||!map||!map.getLayer('rsselc')){rsGlowOn=false;return}const k=calme?.5:(Math.sin(t/260)+1)/2;try{map.setPaintProperty('rsselc','circle-radius',26+k*16);map.setPaintProperty('rsselc','circle-opacity',1-k*.6)}catch(e){}if(calme){rsGlowOn=false;return}requestAnimationFrame(rsGlow)}
 function rsOpenR(r,fly){if(!r)return;if(rsSel!==r){rsCallOpen=false;$('panel').classList.remove('tall')}hbPush('det',()=>{if(document.body.classList.contains('det'))back()});rsSetSel(r);setHash('#rs-'+r.id.slice(2)+'-'+r.tile);document.body.classList.add('det');rsDetail();$('panel').scrollTop=0;setPanel('big');
- const mob=innerWidth<=820;if(fly||mob)map.flyTo({center:[r.lon,r.lat],zoom:fly?Math.max(map.getZoom(),15.5):map.getZoom(),offset:[0,mob?-map.getContainer().clientHeight*.3:0],duration:700});window.NX&&NX('fiche')}
+ const mob=innerWidth<=820;if(fly||mob)map.flyTo({center:[r.lon,r.lat],zoom:fly?Math.max(map.getZoom(),15.5):map.getZoom(),offset:[0,mob?-map.getContainer().clientHeight*.2:0],duration:700});window.NX&&NX('fiche')}
 function rsBack(){hbDone('det');rsSetSel(null);setHash('');setPanel('mid');document.body.classList.remove('det');rsHome();window.NX&&NX('liste')}
 function rsClick(t){const a=t.closest('[data-rsr]');if(a){rsOpenR(rsById[a.dataset.rsr],true);return true}
  if(t.closest('#backBtn')&&view==='rsdetail'){rsBack();return true}
@@ -2906,7 +2932,7 @@ async function qrMake(url,titre,sous){await qrLib();const q=qrcode(0,'H');q.addD
  x.fillStyle='#1f2328';x.font='700 28px Figtree,system-ui,sans-serif';x.fillText(sous,W/2,by+bh+56);x.font='600 22px Figtree,system-ui,sans-serif';x.fillStyle='#fff';x.fillText(SITE.replace(/^https?:\/\//,'').replace(/\/$/,''),W/2,H-24);
  return c}
 async function qrShow(url,titre,sous,fic){let el=$('qrm');if(el)el.remove();el=document.createElement('div');el.id='qrm';el.innerHTML='<div class="qrc"><p class="mut">Préparation du QR code…</p></div>';document.body.appendChild(el);
- hbPush('qr',()=>{const q=$('qrm');if(q)q.remove()});
+ hbPush('qr',()=>{const q=$('qrm');if(q)q.classList.add('bye'),setTimeout(()=>q.remove(),200)});
  el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-qrx]')){el.remove();hbDone('qr')}});
  try{const c=await qrMake(url,titre,sous),src=c.toDataURL('image/png');
   el.querySelector('.qrc').innerHTML=`<img src="${src}" alt="QR code : ${esc(titre)}"><div class="qra"><a class="btn" href="${src}" download="${esc(fic)}.png">Enregistrer l'image</a><button class="chip" data-qrx>Fermer</button></div><p class="mut" style="font-size:13px;margin:8px 0 0">Imprime-le ou envoie-le : en le scannant, on arrive directement ${url.includes('#r-')?'sur ce resto':'sur Narabu'}.</p>`}
@@ -3151,6 +3177,6 @@ if(NAV==='carte')renderHome();
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js?sri" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous" defer></script>
-<script src="anim.js" defer></script>
+<script src="anim.js" defer></script><script src="fluide.js" defer></script>
 </body>
 </html>

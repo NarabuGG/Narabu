@@ -25,7 +25,7 @@
     ? '.lv:not(:disabled),.row,.mnb,.gard,.geoc,.bdg,.sit,.go a'
     : '.et.vu,.box.vu,.chif.vu>div,.af.vu,.btn';
   var PRESS = CARTE
-    ? '.lv,.row,.mnb,.bdg,.sit,.go a,.f,.chip,.cities button,.seg button,.tabs button,.ptabs button,.help,.nx,.mx,.back,.btn,.geob,#near .nb button,#res button,.lnk,.celc,.num'
+    ? '.lv,.row,.mnb,.bdg,.sit,.go a,.f,.chip,.cities button,.seg button,.tabs button,.ptabs button,.help,.nx,.mx,.pgx,.pfx,.drx,.nbx,.rkx,#moi,.mnu,.favb,.vus button,.bnav button,.mgb,.back,.btn,.geob,#near .nb button,#res button,.lnk,.celc,.num'
     : '.btn,.lk,.et,.af,.box';
   var COULEUR_STATUT = '[data-l],[data-nl],[data-rt]';
 
