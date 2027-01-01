@@ -241,6 +241,9 @@ def page(titre, desc, canon, corps, ld, racine='../'):
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{e(canon)}">
 <meta property="og:image" content="{SITE}img/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#fd8b03">
 <link rel="icon" href="{racine}icons/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="{racine}icons/apple-touch-icon.png">
@@ -250,11 +253,11 @@ def page(titre, desc, canon, corps, ld, racine='../'):
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False, separators=(',', ':'))}</script>
 </head>
 <body>
-<header><div class="in"><a class="logo" href="{racine}"><img src="{racine}icons/icon-192.png" alt="" width="32" height="32">Narabu</a><a class="cta" href="{racine}carte.html">Voir la carte</a></div></header>
+<header><div class="in"><a class="logo" href="{racine}"><img src="{racine}icons/logo-192.webp" alt="" width="32" height="32">Narabu</a><a class="cta" href="{racine}carte.html">Voir la carte</a></div></header>
 <main class="in">
 {corps}
 </main>
-<footer><div class="in"><span>Narabu n'est lié à aucune des enseignes affichées. Leurs noms servent seulement à situer les restos.</span><span>Liste des restos : sites officiels des enseignes via All The Places. <a href="{racine}mentions.html">Mentions légales et vie privée</a></span></div></footer>
+<footer><div class="in"><span>Narabu n'est lié à aucune des enseignes affichées. Leurs noms servent seulement à situer les restos.</span><span>Liste des restos : sites officiels des enseignes via All The Places. <a href="{racine}mentions.html">Mentions légales et vie privée</a> · <a href="{racine}cgu.html">Conditions d'utilisation</a></span></div></footer>
 </body>
 </html>
 """
@@ -418,7 +421,7 @@ def main():
         page('Affluence des fast-foods par ville : McDo, KFC… | Narabu', f"Affluence dans les fast-foods de {len(gardees)} villes de France : McDo, KFC, Burger King, O'Tacos… Choisis ta ville et vois s'il y a la queue.", SITE + 'villes/', '\n'.join(corps), ld)) or SITE + 'villes/' not in dates: dates[SITE + 'villes/'] = jour
     autres = guides.faire(sys.modules[__name__], villes, gardees, sl, H, dates, jour, recus)   # fast-food/ : autour de moi, ouverts tard, une page par enseigne
     # plan du site
-    urls = [SITE, SITE + 'carte.html'] + autres + [SITE + 'villes/'] + [f"{SITE}villes/{sl[k]}.html" for k in sorted(gardees, key=lambda k: sl[k])] + [SITE + 'mentions.html']
+    urls = [SITE, SITE + 'carte.html'] + autres + [SITE + 'villes/'] + [f"{SITE}villes/{sl[k]}.html" for k in sorted(gardees, key=lambda k: sl[k])] + [SITE + 'mentions.html', SITE + 'cgu.html']
     open(os.path.join(RAC, 'sitemap.xml'), 'w', encoding='utf-8').write(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc>' + (f'<lastmod>{dates[u]}</lastmod>' if u in dates else '') + '</url>\n' for u in urls) + '</urlset>\n')
     print(f'{len(gardees)} pages de villes, sitemap de {len(urls)} adresses.')

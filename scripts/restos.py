@@ -91,8 +91,8 @@ def adresse(adr, cp, ville):
 
 def ref_courte(k, ref):
     ref = str(ref)
-    if not NOUVELLE(k):
-        return ref
+    if not NOUVELLE(k) and re.fullmatch(r"[A-Za-z0-9:_.-]{1,37}", ref):
+        return ref   # sinon (adresse web, par exemple) : la base refuserait les infos de ce resto, on prend une empreinte
     if len(ref) <= 16 and re.fullmatch(r"[A-Za-z0-9_-]+", ref):
         return ":" + ref
     return ":" + hashlib.sha1(ref.encode()).hexdigest()[:10]
